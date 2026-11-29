@@ -39,6 +39,7 @@ public sealed partial class App : Application
         {
             var services = new ServiceCollection();
             services.AddSingleton(settings);
+            services.AddSingleton(new RecentFiles(new JsonRecentFilesStore(JsonRecentFilesStore.DefaultPath)));
             services.AddSingleton<MainWindow>();
             services.AddSingleton<Window>(sp => sp.GetRequiredService<MainWindow>());
             services.AddSingleton<IShellWindow>(sp => sp.GetRequiredService<MainWindow>());

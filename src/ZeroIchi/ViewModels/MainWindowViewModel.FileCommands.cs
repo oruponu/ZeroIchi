@@ -33,7 +33,8 @@ public partial class MainWindowViewModel
 
     public async Task OpenFileAsync(string path)
     {
-        await TryReplaceDocumentAsync(() => BinaryDocument.Open(path), Strings.FileOpenFailed);
+        if (await TryReplaceDocumentAsync(() => BinaryDocument.Open(path), Strings.FileOpenFailed) && Document is { } document)
+            AddRecentFile(document.FilePath);
     }
 
     private async Task<bool> TryReplaceDocumentAsync(Func<BinaryDocument> factory, string failureMessage)
@@ -101,25 +102,28 @@ public partial class MainWindowViewModel
         var path = await _dialog.PickSaveFileAsync(Strings.FileSaveAsTitle, DisplayFileName(Document));
         if (path is null || !CanStartSave()) return;
 
-        await RunSaveAsync(Document, (d, p) => d.SaveAsAsync(path, p));
+        var document = Document;
+        if (await RunSaveAsync(document, (d, p) => d.SaveAsAsync(path, p)))
+            AddRecentFile(document.FilePath);
     }
 
-    private Task RunSaveAsync(BinaryDocument document, Func<BinaryDocument, IProgress<long>?, Task> save)
+    private Task<bool> RunSaveAsync(BinaryDocument document, Func<BinaryDocument, IProgress<long>?, Task> save)
     {
         IsSaving = true;
-        SaveCompletion = RunAsync();
-        return SaveCompletion;
+        var completion = RunAsync();
+        SaveCompletion = completion;
+        return completion;
 
-        async Task RunAsync()
+        async Task<bool> RunAsync()
         {
             try
             {
                 await PauseBackgroundWorkAsync();
                 try
                 {
-                    if (Document != document) return;
+                    if (Document != document) return false;
                     var progress = new SaveProgress(document.FileSize);
-                    await TryFileOperationAsync(Strings.FileSaveFailed, () => ShowSaveProgressAsync(save(document, progress), progress));
+                    return await TryFileOperationAsync(Strings.FileSaveFailed, () => ShowSaveProgressAsync(save(document, progress), progress));
                 }
                 finally
                 {

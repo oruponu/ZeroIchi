@@ -21,16 +21,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IDialogService _dialog;
     private readonly IClipboardService _clipboard;
     private readonly IWindowService _window;
+    private readonly RecentFiles _recentFiles;
 
     private bool _isSyncingSelection;
     private int _replacingDocumentCount;
     private Func<string>? _statusBarPositionFormat;
 
-    public MainWindowViewModel(IDialogService dialog, IClipboardService clipboard, IWindowService window)
+    public MainWindowViewModel(IDialogService dialog, IClipboardService clipboard, IWindowService window, RecentFiles recentFiles)
     {
         _dialog = dialog;
         _clipboard = clipboard;
         _window = window;
+        _recentFiles = recentFiles;
+        RecentFilePaths = recentFiles.Items;
         Document = BinaryDocument.CreateNew();
         UpdateTitle();
         Localizer.Instance.CultureChanged += OnCultureChanged;
@@ -60,6 +63,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(NewFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenFileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenRecentFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(SaveFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(SaveAsFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(UndoCommand))]

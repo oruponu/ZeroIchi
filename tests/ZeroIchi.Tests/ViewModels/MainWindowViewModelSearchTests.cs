@@ -42,7 +42,7 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     private static (long, byte[]) Ab(long offset) => (offset, [0xAB]);
 
     private MainWindowViewModel CreateGated() =>
-        new(new StubDialogService(), new StubClipboardService(), new StubWindowService())
+        new(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
         {
             SearchFlushInterval = TimeSpan.FromMilliseconds(10),
             SearchBusyDelay = TimeSpan.FromMilliseconds(50),
@@ -55,7 +55,7 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
         };
 
     private static MainWindowViewModel CreateFast() =>
-        new(new StubDialogService(), new StubClipboardService(), new StubWindowService())
+        new(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
         {
             SearchFlushInterval = TimeSpan.FromMilliseconds(10),
         };
@@ -536,7 +536,7 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     [Fact]
     public Task IsSearching_StaysOffForAQuickSearch() => HeadlessTestApp.RunAsync(async () =>
     {
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService())
+        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
         {
             SearchFlushInterval = TimeSpan.FromMilliseconds(10),
             SearchBusyDelay = TimeSpan.FromSeconds(2),
@@ -608,7 +608,7 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     [Fact]
     public Task Search_WhenReadingFails_ShowsAnError() => HeadlessTestApp.RunAsync(async () =>
     {
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService())
+        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
         {
             SearchFlushInterval = TimeSpan.FromMilliseconds(10),
             SearchSource = s => new FailingByteBuffer(s.Length),
