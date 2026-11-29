@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using ZeroIchi.Infrastructure;
 using ZeroIchi.Localization;
@@ -52,11 +53,15 @@ public sealed partial class App : Application
 
             var window = provider.GetRequiredService<MainWindow>();
             window.DataContext = provider.GetRequiredService<MainWindowViewModel>();
+            window.StartupFilePath = GetStartupFilePath(desktop.Args);
             desktop.MainWindow = window;
         }
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    internal static string? GetStartupFilePath(string[]? args) =>
+        args is [var first, ..] && !string.IsNullOrWhiteSpace(first) ? Path.GetFullPath(first) : null;
 
     internal static CultureInfo SelectFontFallbackCulture(CultureInfo displayCulture, CultureInfo systemCulture) =>
         displayCulture.TwoLetterISOLanguageName == "ja" ? displayCulture : systemCulture;
