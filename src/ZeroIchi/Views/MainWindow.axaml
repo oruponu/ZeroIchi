@@ -114,13 +114,19 @@
                   ColumnDefinitions="Auto,*,Auto"
                   DockPanel.Dock="Top">
                 <Menu Grid.Column="0" chrome:WindowDecorationProperties.ElementRole="User">
-                    <MenuItem Header="{l:Localize MenuFile}">
+                    <MenuItem x:Name="FileMenu" Header="{l:Localize MenuFile}">
                         <MenuItem Command="{Binding NewFileCommand}"
                                   Header="{l:Localize MenuFileNew}"
                                   InputGesture="Ctrl+N"/>
                         <MenuItem Command="{Binding OpenFileCommand}"
                                   Header="{l:Localize MenuFileOpen}"
                                   InputGesture="Ctrl+O"/>
+                        <MenuItem x:Name="RecentFilesMenu"
+                                  Header="{l:Localize MenuFileRecent}"
+                                  IsEnabled="{Binding HasRecentFiles}">
+                            <Separator/>
+                            <MenuItem Command="{Binding ClearRecentFilesCommand}" Header="{l:Localize MenuFileRecentClear}"/>
+                        </MenuItem>
                         <MenuItem Command="{Binding SaveFileCommand}"
                                   Header="{l:Localize MenuFileSave}"
                                   InputGesture="Ctrl+S"/>

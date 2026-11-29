@@ -6,19 +6,24 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
 using ZeroIchi.Controls;
+using ZeroIchi.Models;
 using ZeroIchi.ViewModels;
 
 namespace ZeroIchi.Views;
 
 public sealed partial class MainWindow : Window, IShellWindow
 {
+    private const int RecentFileHeaderMaxPathLength = 50;
+
     private bool _isClosingConfirmed;
     private bool _isCloseInProgress;
     private MainWindowViewModel? _viewModel;
+    private readonly List<MenuItem> _recentFileEntries = [];
 
     public string? StartupFilePath { get; set; }
 
@@ -35,6 +40,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         SearchBar.PropertyChanged += OnOverlayBarPropertyChanged;
         GoToOffsetBar.PropertyChanged += OnOverlayBarPropertyChanged;
         StructureTreeList.Tapped += OnStructureTreeTapped;
+        FileMenu.SubmenuOpened += OnFileMenuOpened;
         Opened += (_, _) => HexView.Focus();
         Opened += OnOpenedOpenStartupFile;
 
@@ -71,6 +77,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         _viewModel?.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel?.SearchFocusRequested += OnSearchFocusRequested;
         _viewModel?.GoToOffsetFocusRequested += OnGoToOffsetFocusRequested;
+        UpdateRecentFileEntries();
     }
 
     public void SetModalOverlayVisible(bool visible) => ModalOverlay.Opacity = visible ? 1 : 0;
@@ -85,8 +92,47 @@ public sealed partial class MainWindow : Window, IShellWindow
             case nameof(MainWindowViewModel.IsGoToOffsetVisible) when !_viewModel.IsGoToOffsetVisible:
                 Dispatcher.UIThread.Post(() => HexView.Focus());
                 break;
+            case nameof(MainWindowViewModel.RecentFilePaths):
+                UpdateRecentFileEntries();
+                break;
         }
     }
+
+    private void OnFileMenuOpened(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source == FileMenu)
+            _viewModel?.RefreshRecentFiles();
+    }
+
+    // Entries are reused because removing the clicked item while its command runs keeps the menu from closing.
+    private void UpdateRecentFileEntries()
+    {
+        var paths = _viewModel?.RecentFilePaths ?? [];
+        while (_recentFileEntries.Count > paths.Count)
+        {
+            RecentFilesMenu.Items.Remove(_recentFileEntries[^1]);
+            _recentFileEntries.RemoveAt(_recentFileEntries.Count - 1);
+        }
+
+        for (var i = 0; i < paths.Count; i++)
+        {
+            if (i == _recentFileEntries.Count)
+            {
+                var added = new MenuItem();
+                RecentFilesMenu.Items.Insert(i, added);
+                _recentFileEntries.Add(added);
+            }
+
+            var entry = _recentFileEntries[i];
+            entry.Header = RecentFileHeader(i + 1, paths[i]);
+            entry.Command = _viewModel!.OpenRecentFileCommand;
+            entry.CommandParameter = paths[i];
+            ToolTip.SetTip(entry, paths[i]);
+        }
+    }
+
+    private static string RecentFileHeader(int number, string path) =>
+        $"{(number == 10 ? "1_0" : $"_{number}")} {PathAbbreviation.Shorten(path, RecentFileHeaderMaxPathLength).Replace("_", "__")}";
 
     private void OnOverlayBarPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
