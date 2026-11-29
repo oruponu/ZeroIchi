@@ -3,6 +3,20 @@ using ZeroIchi.Services;
 
 namespace ZeroIchi.Tests;
 
+internal sealed class InMemoryRecentFilesStore : IRecentFilesStore
+{
+    public IReadOnlyList<string> Files { get; set; } = [];
+    public Exception? SaveException { get; set; }
+
+    public IReadOnlyList<string> Load() => Files;
+
+    public void Save(IReadOnlyList<string> files)
+    {
+        if (SaveException is not null) throw SaveException;
+        Files = files;
+    }
+}
+
 internal sealed class StubDialogService : IDialogService
 {
     public Task<string?> PickOpenFileAsync(string title) => Task.FromResult<string?>(null);
