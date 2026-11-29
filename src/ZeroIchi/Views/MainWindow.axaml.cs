@@ -20,6 +20,8 @@ public sealed partial class MainWindow : Window, IShellWindow
     private bool _isCloseInProgress;
     private MainWindowViewModel? _viewModel;
 
+    public string? StartupFilePath { get; set; }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -34,6 +36,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         GoToOffsetBar.PropertyChanged += OnOverlayBarPropertyChanged;
         StructureTreeList.Tapped += OnStructureTreeTapped;
         Opened += (_, _) => HexView.Focus();
+        Opened += OnOpenedOpenStartupFile;
 
         // Registered here instead of XAML because window KeyBindings are evaluated before TextBox handles KeyDown.
         AddEditKeyBinding(Key.Z, KeyModifiers.Control, vm => vm.UndoCommand);
@@ -209,6 +212,19 @@ public sealed partial class MainWindow : Window, IShellWindow
 
     private static void OnDragOver(object? sender, DragEventArgs e) =>
         e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
+
+    private async void OnOpenedOpenStartupFile(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (StartupFilePath is { } path && DataContext is MainWindowViewModel vm)
+                await vm.OpenFileAsync(path);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+        }
+    }
 
     private async void OnDrop(object? sender, DragEventArgs e)
     {
