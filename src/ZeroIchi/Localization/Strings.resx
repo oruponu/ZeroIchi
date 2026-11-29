@@ -190,6 +190,12 @@
   <data name="MenuFileSaveAs" xml:space="preserve">
     <value>Save _As...</value>
   </data>
+  <data name="MenuFileRecent" xml:space="preserve">
+    <value>_Recent Files</value>
+  </data>
+  <data name="MenuFileRecentClear" xml:space="preserve">
+    <value>_Clear Recent Files</value>
+  </data>
   <data name="MenuFileExit" xml:space="preserve">
     <value>E_xit</value>
   </data>

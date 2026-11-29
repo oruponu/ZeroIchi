@@ -190,6 +190,12 @@
   <data name="MenuFileSaveAs" xml:space="preserve">
     <value>名前を付けて保存(_A)...</value>
   </data>
+  <data name="MenuFileRecent" xml:space="preserve">
+    <value>最近使ったファイル(_R)</value>
+  </data>
+  <data name="MenuFileRecentClear" xml:space="preserve">
+    <value>履歴をクリア(_C)</value>
+  </data>
   <data name="MenuFileExit" xml:space="preserve">
     <value>終了(_X)</value>
   </data>
