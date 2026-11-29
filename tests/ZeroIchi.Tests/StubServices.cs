@@ -17,6 +17,20 @@ internal sealed class InMemoryRecentFilesStore : IRecentFilesStore
     }
 }
 
+internal sealed class InMemoryWindowPlacementStore : IWindowPlacementStore
+{
+    public WindowPlacement? Placement { get; set; }
+    public Exception? SaveException { get; set; }
+
+    public WindowPlacement? Load() => Placement;
+
+    public void Save(WindowPlacement placement)
+    {
+        if (SaveException is not null) throw SaveException;
+        Placement = placement;
+    }
+}
+
 internal sealed class StubDialogService : IDialogService
 {
     public Task<string?> PickOpenFileAsync(string title) => Task.FromResult<string?>(null);

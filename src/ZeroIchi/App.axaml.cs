@@ -55,6 +55,7 @@ public sealed partial class App : Application
             var window = provider.GetRequiredService<MainWindow>();
             window.DataContext = provider.GetRequiredService<MainWindowViewModel>();
             window.StartupFilePath = GetStartupFilePath(desktop.Args);
+            WindowPlacementTracker.Attach(window, new JsonWindowPlacementStore(JsonWindowPlacementStore.DefaultPath));
             desktop.MainWindow = window;
         }
 
