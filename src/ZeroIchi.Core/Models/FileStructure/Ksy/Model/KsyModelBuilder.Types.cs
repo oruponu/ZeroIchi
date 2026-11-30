@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 using ZeroIchi.Models.FileStructure.Ksy.Yaml;
@@ -228,7 +229,7 @@ public static partial class KsyModelBuilder
             var ids = new HashSet<string>(StringComparer.Ordinal);
             for (var i = 0; i < sequence.Items.Count; i++)
             {
-                var itemPath = Child(path, i.ToString());
+                var itemPath = Child(path, i.ToString(CultureInfo.InvariantCulture));
                 if (AsItemMapping(sequence.Items[i], itemPath) is not { } item) continue;
                 CheckKeys(item, itemPath, ParamKeys, "a parameter");
 

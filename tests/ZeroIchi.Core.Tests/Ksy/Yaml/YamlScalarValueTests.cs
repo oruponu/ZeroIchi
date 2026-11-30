@@ -1,3 +1,4 @@
+using System.Globalization;
 using ZeroIchi.Models.FileStructure.Ksy.Yaml;
 
 namespace ZeroIchi.Tests.Ksy.Yaml;
@@ -73,7 +74,7 @@ public sealed class YamlScalarValueTests
         var value = Plain(text);
 
         Assert.Equal(YamlScalarKind.Int, value.Kind);
-        Assert.Equal(Int128.Parse(expected), value.Int);
+        Assert.Equal(Int128.Parse(expected, CultureInfo.InvariantCulture), value.Int);
         Assert.Equal(expected, value.ToExpressionSource());
     }
 

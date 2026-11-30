@@ -1,3 +1,4 @@
+using System.Globalization;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
 using static ZeroIchi.Tests.Ksy.Model.KsyTestLoader;
@@ -283,8 +284,8 @@ public sealed class KsyModelBuilderReferenceTests
         const int length = 2000;
         var yaml = new System.Text.StringBuilder("meta:\n  id: x\nseq:\n  - id: a\n    type: t0\ninstances:\n  s:\n    value: sizeof<t0>\ntypes:\n");
         for (var i = 0; i < length; i++)
-            yaml.Append($"  t{i}:\n    seq:\n      - id: a\n        type: t{i + 1}\n");
-        yaml.Append($"  t{length}:\n    seq:\n      - id: v\n        type: u1\n");
+            yaml.Append(CultureInfo.InvariantCulture, $"  t{i}:\n    seq:\n      - id: a\n        type: t{i + 1}\n");
+        yaml.Append(CultureInfo.InvariantCulture, $"  t{length}:\n    seq:\n      - id: v\n        type: u1\n");
         KsyLoadResult? result = null;
 
         var exception = SmallStack.Run(() => result = KsyModelBuilder.Parse(yaml.ToString()));
@@ -302,8 +303,8 @@ public sealed class KsyModelBuilderReferenceTests
         const int depth = 22;
         var yaml = new System.Text.StringBuilder("meta:\n  id: x\nseq:\n  - id: a\n    type: t0\ntypes:\n");
         for (var i = 0; i < depth; i++)
-            yaml.Append($"  t{i}:\n    seq:\n      - id: a\n        type: t{i + 1}\n      - id: b\n        type: t{i + 1}\n");
-        yaml.Append($"  t{depth}:\n    seq:\n      - id: v\n        type: u1\n");
+            yaml.Append(CultureInfo.InvariantCulture, $"  t{i}:\n    seq:\n      - id: a\n        type: t{i + 1}\n      - id: b\n        type: t{i + 1}\n");
+        yaml.Append(CultureInfo.InvariantCulture, $"  t{depth}:\n    seq:\n      - id: v\n        type: u1\n");
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
         var format = Load(yaml.ToString());
