@@ -415,7 +415,7 @@
                                                                FontSize="11"
                                                                IsChecked="{Binding IsHexSearch}"/>
                                     <controls:ModeToggleButton Classes="search-mode"
-                                                               Content="ASCII"
+                                                               Content="UTF-8"
                                                                FontSize="11"
                                                                IsChecked="{Binding !IsHexSearch}"/>
                                 </StackPanel>

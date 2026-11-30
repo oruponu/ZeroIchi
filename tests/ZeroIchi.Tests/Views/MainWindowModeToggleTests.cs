@@ -65,7 +65,7 @@ public sealed class MainWindowModeToggleTests
         }));
 
     [Theory]
-    [InlineData("search", "ASCII")]
+    [InlineData("search", "UTF-8")]
     [InlineData("goto", "Dec")]
     [InlineData("inspector", "BE")]
     public Task ClickingTheOtherMode_SwitchesToIt(string group, string other) => HeadlessTestApp.RunAsync(() =>
