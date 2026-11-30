@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using ZeroIchi.Models;
+using ZeroIchi.Models.Buffers;
 
 namespace ZeroIchi.Tests;
 
@@ -29,6 +31,44 @@ public sealed class DataInspectorTests
         var entries = DataInspector.Inspect(buffer, offset, bigEndian: false);
 
         Assert.Equal("42", entries.Single(e => e.Label == "UInt8").Value);
+    }
+
+    private static string InspectUnder(string culture, byte[] bytes, string label)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            return DataInspector.Inspect(new ArrayByteBuffer(bytes), 0, bigEndian: false).Single(e => e.Label == label).Value;
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("Float", new byte[] { 0x00, 0x00, 0xC0, 0x3F, 0, 0, 0, 0 })]
+    [InlineData("Double", new byte[] { 0, 0, 0, 0, 0, 0, 0xF8, 0x3F })]
+    public void Inspect_FloatingPointUnderACommaDecimalCulture_UsesAPeriod(string label, byte[] bytes)
+    {
+        Assert.Equal("1.5", InspectUnder("de-DE", bytes, label));
+    }
+
+    [Theory]
+    [InlineData("Int8")]
+    [InlineData("Int16")]
+    [InlineData("Int32")]
+    [InlineData("Int64")]
+    public void Inspect_NegativeIntegerUnderACultureWithAnotherMinusSign_UsesAHyphenMinus(string label)
+    {
+        Assert.Equal("-1", InspectUnder("sv-SE", [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF], label));
+    }
+
+    [Fact]
+    public void Inspect_InfinityUnderJapaneseCulture_IsSpelledOut()
+    {
+        Assert.Equal("Infinity", InspectUnder("ja-JP", [0x00, 0x00, 0x80, 0x7F, 0, 0, 0, 0], "Float"));
     }
 
     [Fact]
