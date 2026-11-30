@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using System;
+using System.Globalization;
 using ZeroIchi.Models.FileStructure;
 
 namespace ZeroIchi.Controls;
@@ -355,7 +356,7 @@ public partial class HexViewControl
     {
         Span<char> chars = stackalloc char[16];
         Span<double> xs = stackalloc double[16];
-        byteOffset.TryFormat(chars, out var count, _offsetFormat);
+        byteOffset.TryFormat(chars, out var count, _offsetFormat, CultureInfo.InvariantCulture);
         for (var k = 0; k < count; k++)
             xs[k] = CellPaddingX + k * _charWidth;
         DrawGlyphs(context, OffsetBrush, chars[..count], xs[..count], y);

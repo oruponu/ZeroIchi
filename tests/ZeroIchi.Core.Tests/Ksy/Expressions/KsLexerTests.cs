@@ -1,3 +1,4 @@
+using System.Globalization;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 
 namespace ZeroIchi.Tests.Ksy.Expressions;
@@ -26,7 +27,7 @@ public sealed class KsLexerTests
         var token = Single(source);
 
         Assert.Equal(KsTokenKind.Integer, token.Kind);
-        Assert.Equal(Int128.Parse(expected), token.IntValue);
+        Assert.Equal(Int128.Parse(expected, CultureInfo.InvariantCulture), token.IntValue);
         Assert.Equal(source.Length, token.Length);
     }
 

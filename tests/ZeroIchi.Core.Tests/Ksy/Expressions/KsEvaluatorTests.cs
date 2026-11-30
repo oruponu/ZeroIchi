@@ -1,3 +1,4 @@
+using System.Globalization;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 
 namespace ZeroIchi.Tests.Ksy.Expressions;
@@ -30,7 +31,7 @@ public sealed class KsEvaluatorTests
         var value = Eval(source);
 
         Assert.Equal(KsValueKind.Int, value.Kind);
-        Assert.Equal(Int128.Parse(expected), value.AsInt);
+        Assert.Equal(Int128.Parse(expected, CultureInfo.InvariantCulture), value.AsInt);
     }
 
     [Theory]
