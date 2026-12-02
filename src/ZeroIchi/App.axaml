@@ -8,6 +8,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://ZeroIchi/Views/Icons.axaml"/>
                 <ResourceInclude Source="avares://ZeroIchi/Views/ScrollBarTheme.axaml"/>
             </ResourceDictionary.MergedDictionaries>
             <FontFamily x:Key="DefaultFontFamily">Inter</FontFamily>
@@ -34,6 +35,9 @@
 
     <Application.Styles>
         <FluentTheme/>
+        <Style Selector="PathIcon.icon">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
+        </Style>
         <Style Selector="Window">
             <Setter Property="FontFamily" Value="{DynamicResource DefaultFontFamily}"/>
         </Style>
