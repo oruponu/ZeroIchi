@@ -151,6 +151,12 @@ public sealed class MappedByteBufferTests : IDisposable
     [InlineData(new byte[] { 1, 2, 3 })]
     public void NewBuffer_RejectsWriteAccessFromOthers(byte[] content)
     {
+        // Windows-only: file sharing modes are not enforced on Unix.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         var path = CreateTestFile(content);
         using var buffer = new MappedByteBuffer(path);
 
@@ -162,6 +168,12 @@ public sealed class MappedByteBufferTests : IDisposable
     [InlineData(new byte[] { 1, 2, 3 })]
     public void RestoreMapping_RejectsWriteAccessFromOthersAgain(byte[] content)
     {
+        // Windows-only: file sharing modes are not enforced on Unix.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         var path = CreateTestFile(content);
         using var buffer = new MappedByteBuffer(path);
         buffer.ReleaseMapping();

@@ -253,6 +253,12 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     [Fact]
     public async Task Save_ReplaceBlocked_RestoresMappingAndKeepsFileIntact()
     {
+        // Windows-only: Unix allows replacing a file that another handle has open.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         var original = MakeSequential(100);
         var path = CreateTestFile(original);
 
@@ -520,6 +526,12 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     [Fact]
     public async Task SaveAs_ReplaceBlocked_KeepsDocumentAndTargetIntact()
     {
+        // Windows-only: Unix allows replacing a file that another handle has open.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         var original = MakeSequential(100);
         var sourcePath = CreateTestFile(original);
         byte[] targetContent = [9, 9, 9];
