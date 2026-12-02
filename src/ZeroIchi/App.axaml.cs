@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -24,6 +25,13 @@ public sealed partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+
+        // The macOS backend takes the name and the application menu right after this, before the view model exists
+        if (OperatingSystem.IsMacOS())
+        {
+            Name = "ZeroIchi";
+            NativeMenu.SetMenu(this, new NativeMenu());
+        }
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -53,7 +61,10 @@ public sealed partial class App : Application
             DataTemplates.Add(provider.GetRequiredService<ViewLocator>());
 
             var window = provider.GetRequiredService<MainWindow>();
-            window.DataContext = provider.GetRequiredService<MainWindowViewModel>();
+            var viewModel = provider.GetRequiredService<MainWindowViewModel>();
+            window.DataContext = viewModel;
+            if (OperatingSystem.IsMacOS())
+                MacMenuBuilder.AddAppMenuItems(NativeMenu.GetMenu(this)!, viewModel);
             window.StartupFilePath = GetStartupFilePath(desktop.Args);
             WindowPlacementTracker.Attach(window, new JsonWindowPlacementStore(JsonWindowPlacementStore.DefaultPath));
             desktop.MainWindow = window;

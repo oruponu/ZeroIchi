@@ -98,7 +98,9 @@
             <Grid Height="32"
                   ColumnDefinitions="Auto,*,Auto"
                   DockPanel.Dock="Top">
-                <Menu Grid.Column="0" chrome:WindowDecorationProperties.ElementRole="User">
+                <Menu x:Name="MainMenu"
+                      Grid.Column="0"
+                      chrome:WindowDecorationProperties.ElementRole="User">
                     <MenuItem x:Name="FileMenu" Header="{l:Localize MenuFile}">
                         <MenuItem Command="{Binding NewFileCommand}"
                                   Header="{l:Localize MenuFileNew}"
@@ -187,7 +189,9 @@
                            Opacity="0.7"
                            Text="{Binding Title}"/>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <StackPanel x:Name="CaptionButtons"
+                            Grid.Column="2"
+                            Orientation="Horizontal">
                     <Button chrome:WindowDecorationProperties.ElementRole="MinimizeButton"
                             Classes="caption-button"
                             Click="OnMinimizeClick">

@@ -31,5 +31,7 @@ sealed class Program
             })
             // Clipping to multiple dirty rects slows down redrawing the hex view several times over
             .With(new CompositionOptions { UseRegionDirtyRectClipping = false })
+            // The macOS application menu gets localized Hide, Show All and Quit items from MacMenuBuilder instead
+            .With(new MacOSPlatformOptions { DisableDefaultApplicationMenuItems = true })
             .LogToTrace();
 }
