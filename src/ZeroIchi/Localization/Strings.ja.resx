@@ -322,4 +322,37 @@
   <data name="SettingsClose" xml:space="preserve">
     <value>閉じる</value>
   </data>
+  <data name="MacAppAbout" xml:space="preserve">
+    <value>ZeroIchi について</value>
+  </data>
+  <data name="MacFileClose" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="MacEditFindNext" xml:space="preserve">
+    <value>次を検索</value>
+  </data>
+  <data name="MacEditFindPrevious" xml:space="preserve">
+    <value>前を検索</value>
+  </data>
+  <data name="MacWindow" xml:space="preserve">
+    <value>ウインドウ</value>
+  </data>
+  <data name="MacWindowMinimize" xml:space="preserve">
+    <value>しまう</value>
+  </data>
+  <data name="MacWindowZoom" xml:space="preserve">
+    <value>拡大/縮小</value>
+  </data>
+  <data name="MacAppHide" xml:space="preserve">
+    <value>ZeroIchi を隠す</value>
+  </data>
+  <data name="MacAppHideOthers" xml:space="preserve">
+    <value>ほかを隠す</value>
+  </data>
+  <data name="MacAppShowAll" xml:space="preserve">
+    <value>すべてを表示</value>
+  </data>
+  <data name="MacAppQuit" xml:space="preserve">
+    <value>ZeroIchi を終了</value>
+  </data>
 </root>
