@@ -47,8 +47,6 @@
     <ControlTheme x:Key="ScrollBarLineButtonTheme" TargetType="RepeatButton">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="#8BFFFFFF"/>
-        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
-        <Setter Property="FontSize" Value="8"/>
         <Setter Property="Opacity" Value="0"/>
         <Setter Property="Template">
             <ControlTemplate>
@@ -112,7 +110,10 @@
                                       AutomationProperties.Name="Line up"
                                       Focusable="False"
                                       Theme="{StaticResource ScrollBarLineButtonTheme}">
-                            <TextBlock Text="&#xEDDB;"/>
+                            <PathIcon Width="8"
+                                      Height="8"
+                                      Classes="icon"
+                                      Data="{StaticResource IconCaretUp}"/>
                         </RepeatButton>
 
                         <Track Grid.Row="1"
@@ -152,7 +153,10 @@
                                       AutomationProperties.Name="Line down"
                                       Focusable="False"
                                       Theme="{StaticResource ScrollBarLineButtonTheme}">
-                            <TextBlock Text="&#xEDDC;"/>
+                            <PathIcon Width="8"
+                                      Height="8"
+                                      Classes="icon"
+                                      Data="{StaticResource IconCaretDown}"/>
                         </RepeatButton>
                     </Grid>
                 </ControlTemplate>
@@ -184,7 +188,10 @@
                                       AutomationProperties.Name="Column left"
                                       Focusable="False"
                                       Theme="{StaticResource ScrollBarLineButtonTheme}">
-                            <TextBlock Text="&#xEDD9;"/>
+                            <PathIcon Width="8"
+                                      Height="8"
+                                      Classes="icon"
+                                      Data="{StaticResource IconCaretLeft}"/>
                         </RepeatButton>
 
                         <Track Grid.Column="1"
@@ -223,7 +230,10 @@
                                       AutomationProperties.Name="Column right"
                                       Focusable="False"
                                       Theme="{StaticResource ScrollBarLineButtonTheme}">
-                            <TextBlock Text="&#xEDDA;"/>
+                            <PathIcon Width="8"
+                                      Height="8"
+                                      Classes="icon"
+                                      Data="{StaticResource IconCaretRight}"/>
                         </RepeatButton>
                     </Grid>
                 </ControlTemplate>

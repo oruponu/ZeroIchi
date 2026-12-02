@@ -75,13 +75,13 @@
             <Setter Property="Background" Value="#15FFFFFF"/>
         </Style>
 
-        <Style Selector="TextBlock#RestoreIcon">
+        <Style Selector="PathIcon#RestoreIcon">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="Window[WindowState=Maximized] TextBlock#MaximizeIcon">
+        <Style Selector="Window[WindowState=Maximized] PathIcon#MaximizeIcon">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="Window[WindowState=Maximized] TextBlock#RestoreIcon">
+        <Style Selector="Window[WindowState=Maximized] PathIcon#RestoreIcon">
             <Setter Property="IsVisible" Value="True"/>
         </Style>
         <Style Selector="Window[WindowState=Maximized] DockPanel#RootPanel">
@@ -195,30 +195,34 @@
                     <Button chrome:WindowDecorationProperties.ElementRole="MinimizeButton"
                             Classes="caption-button"
                             Click="OnMinimizeClick">
-                        <TextBlock FontFamily="Segoe MDL2 Assets"
-                                   FontSize="10"
-                                   Text="&#xE921;"/>
+                        <PathIcon Width="10"
+                                  Height="10"
+                                  Classes="icon"
+                                  Data="{StaticResource IconChromeMinimize}"/>
                     </Button>
                     <Button chrome:WindowDecorationProperties.ElementRole="MaximizeButton"
                             Classes="caption-button"
                             Click="OnMaximizeRestoreClick">
                         <Panel>
-                            <TextBlock x:Name="MaximizeIcon"
-                                       FontFamily="Segoe MDL2 Assets"
-                                       FontSize="10"
-                                       Text="&#xE922;"/>
-                            <TextBlock x:Name="RestoreIcon"
-                                       FontFamily="Segoe MDL2 Assets"
-                                       FontSize="10"
-                                       Text="&#xE923;"/>
+                            <PathIcon x:Name="MaximizeIcon"
+                                      Width="10"
+                                      Height="10"
+                                      Classes="icon"
+                                      Data="{StaticResource IconChromeMaximize}"/>
+                            <PathIcon x:Name="RestoreIcon"
+                                      Width="10"
+                                      Height="10"
+                                      Classes="icon"
+                                      Data="{StaticResource IconChromeRestore}"/>
                         </Panel>
                     </Button>
                     <Button chrome:WindowDecorationProperties.ElementRole="CloseButton"
                             Classes="caption-button caption-close"
                             Click="OnCloseClick">
-                        <TextBlock FontFamily="Segoe MDL2 Assets"
-                                   FontSize="10"
-                                   Text="&#xE8BB;"/>
+                        <PathIcon Width="10"
+                                  Height="10"
+                                  Classes="icon"
+                                  Data="{StaticResource IconClose}"/>
                     </Button>
                 </StackPanel>
             </Grid>
@@ -378,16 +382,18 @@
                             <Button Classes="search-button"
                                     Command="{Binding GoToOffsetCommand}"
                                     ToolTip.Tip="{l:Localize GoToOffsetGo}">
-                                <TextBlock FontFamily="Segoe MDL2 Assets"
-                                           FontSize="10"
-                                           Text="&#xE76C;"/>
+                                <PathIcon Width="10"
+                                          Height="10"
+                                          Classes="icon"
+                                          Data="{StaticResource IconGo}"/>
                             </Button>
                             <Button Classes="search-button"
                                     Command="{Binding CloseGoToOffsetCommand}"
                                     ToolTip.Tip="{l:Localize CloseEsc}">
-                                <TextBlock FontFamily="Segoe MDL2 Assets"
-                                           FontSize="10"
-                                           Text="&#xE8BB;"/>
+                                <PathIcon Width="10"
+                                          Height="10"
+                                          Classes="icon"
+                                          Data="{StaticResource IconClose}"/>
                             </Button>
                         </StackPanel>
                     </Border>
@@ -427,23 +433,26 @@
                             <Button Classes="search-button"
                                     Command="{Binding FindPreviousCommand}"
                                     ToolTip.Tip="{l:Localize SearchPrevious}">
-                                <TextBlock FontFamily="Segoe MDL2 Assets"
-                                           FontSize="10"
-                                           Text="&#xE70E;"/>
+                                <PathIcon Width="10"
+                                          Height="10"
+                                          Classes="icon"
+                                          Data="{StaticResource IconChevronUp}"/>
                             </Button>
                             <Button Classes="search-button"
                                     Command="{Binding FindNextCommand}"
                                     ToolTip.Tip="{l:Localize SearchNext}">
-                                <TextBlock FontFamily="Segoe MDL2 Assets"
-                                           FontSize="10"
-                                           Text="&#xE70D;"/>
+                                <PathIcon Width="10"
+                                          Height="10"
+                                          Classes="icon"
+                                          Data="{StaticResource IconChevronDown}"/>
                             </Button>
                             <Button Classes="search-button"
                                     Command="{Binding CloseSearchCommand}"
                                     ToolTip.Tip="{l:Localize CloseEsc}">
-                                <TextBlock FontFamily="Segoe MDL2 Assets"
-                                           FontSize="10"
-                                           Text="&#xE8BB;"/>
+                                <PathIcon Width="10"
+                                          Height="10"
+                                          Classes="icon"
+                                          Data="{StaticResource IconClose}"/>
                             </Button>
                         </StackPanel>
                     </Border>

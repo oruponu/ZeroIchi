@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StreamGeometry x:Key="IconChromeMinimize">M0,4.5 L10,4.5 L10,5.5 L0,5.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconChromeMaximize">M0,0 L10,0 L10,10 L0,10 Z M1,1 L1,9 L9,9 L9,1 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconChromeRestore">M2,0 L10,0 L10,8 L8,8 L8,7 L9,7 L9,1 L3,1 L3,2 L2,2 Z M0,2 L8,2 L8,10 L0,10 Z M1,3 L1,9 L7,9 L7,3 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconClose">M0.7,0 L5,4.3 L9.3,0 L10,0.7 L5.7,5 L10,9.3 L9.3,10 L5,5.7 L0.7,10 L0,9.3 L4.3,5 L0,0.7 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconChevronUp">M0.35,7.4 L5,2.8 L9.65,7.4 L9.65,8.8 L5,4.2 L0.35,8.8 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconChevronDown">M0.35,1.2 L5,5.8 L9.65,1.2 L9.65,2.6 L5,7.2 L0.35,2.6 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconGo">M2,0.35 L6.6,5 L2,9.65 L3.4,9.65 L8,5 L3.4,0.35 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconCaretUp">M5,2 L10,8 L0,8 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconCaretDown">M0,2 L10,2 L5,8 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconCaretLeft">M2,5 L8,0 L8,10 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconCaretRight">M8,5 L2,0 L2,10 Z</StreamGeometry>
+</ResourceDictionary>
