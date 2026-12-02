@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -20,6 +21,7 @@ namespace ZeroIchi.Views;
 public sealed partial class MainWindow : Window, IShellWindow
 {
     private const int RecentFileHeaderMaxPathLength = 50;
+    private static readonly Color MacOSBackgroundColor = Color.FromUInt32(0xFF202020);
 
     private bool _isClosingConfirmed;
     private bool _isCloseInProgress;
@@ -64,6 +66,25 @@ public sealed partial class MainWindow : Window, IShellWindow
         AddHandler(GotFocusEvent, (_, _) => NotifyEditRouters(), handledEventsToo: true);
         AddHandler(LostFocusEvent, (_, _) => NotifyEditRouters(), handledEventsToo: true);
         AddShortcutKeyBindings();
+
+        if (IsMacOS)
+            UseMacOSAppearance();
+    }
+
+    private void UseMacOSAppearance()
+    {
+        // After a dialog closes, the menu bar shows only the application menu, and a title highlighted by the
+        // shortcut that opened the dialog stays highlighted. Exporting the items anew, once the platform has
+        // made this window's menu current again, draws the menu bar correctly.
+        Activated += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (NativeMenu.GetMenu(this) is { } menu)
+                MacMenuBuilder.RenewMenuBar(menu);
+        });
+        MainMenu.IsVisible = false;
+        CaptionButtons.IsVisible = false;
+        TransparencyLevelHint = [WindowTransparencyLevel.None];
+        Background = new SolidColorBrush(MacOSBackgroundColor);
     }
 
     internal ICommand ResolveCommand(ShellCommand command)
@@ -175,6 +196,16 @@ public sealed partial class MainWindow : Window, IShellWindow
         }
         NotifyEditRouters();
         UpdateRecentFileEntries();
+        if (IsMacOS)
+            UpdateNativeMenu();
+    }
+
+    private void UpdateNativeMenu()
+    {
+        if (_viewModel is { } vm)
+            NativeMenu.SetMenu(this, MacMenuBuilder.BuildWindowMenu(this, vm));
+        else
+            ClearValue(NativeMenu.MenuProperty);
     }
 
     public void SetModalOverlayVisible(bool visible) => ModalOverlay.Opacity = visible ? 1 : 0;
