@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.Commands;
+using ZeroIchi.Models.IO;
 using ZeroIchi.Models.PieceTables;
 
 namespace ZeroIchi.Models;
@@ -42,6 +43,7 @@ public sealed class BinaryDocument : IDisposable
     internal Func<Stream, Stream>? InPlaceStreamWrapper { get; set; }
     internal Func<ByteBuffer, ByteBuffer>? SaveSourceWrapper { get; set; }
     internal Action? ReplaceRetrying { get; set; }
+    internal Func<string, FileId> FileIdProvider { get; set; } = FileIdentity.Get;
     internal long UndoRetentionLimit { get; set; } = 64L * 1024 * 1024;
     internal PieceTable CurrentPieceTable => _pieceTable;
 
@@ -416,7 +418,10 @@ public sealed class BinaryDocument : IDisposable
     public async Task SaveAsAsync(string path, IProgress<long>? progress = null)
     {
         ThrowIfSaving();
-        if (!IsNew && string.Equals(Path.GetFullPath(path), Path.GetFullPath(FilePath), StringComparison.OrdinalIgnoreCase))
+        if (File.Exists(path))
+            path = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
+
+        if (!IsNew && File.Exists(path) && IsCurrentFile(path))
         {
             await SaveAsync(progress);
             return;
@@ -457,6 +462,18 @@ public sealed class BinaryDocument : IDisposable
         }
 
         OnChanged();
+    }
+
+    private bool IsCurrentFile(string path)
+    {
+        try
+        {
+            return FileIdProvider(path) == FileIdProvider(FilePath);
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
     }
 
     private HistorySavePlan PlanHistoryForSave()
