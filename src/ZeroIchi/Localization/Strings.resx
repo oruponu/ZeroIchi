@@ -322,4 +322,37 @@
   <data name="SettingsClose" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="MacAppAbout" xml:space="preserve">
+    <value>About ZeroIchi</value>
+  </data>
+  <data name="MacFileClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="MacEditFindNext" xml:space="preserve">
+    <value>Find Next</value>
+  </data>
+  <data name="MacEditFindPrevious" xml:space="preserve">
+    <value>Find Previous</value>
+  </data>
+  <data name="MacWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="MacWindowMinimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="MacWindowZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="MacAppHide" xml:space="preserve">
+    <value>Hide ZeroIchi</value>
+  </data>
+  <data name="MacAppHideOthers" xml:space="preserve">
+    <value>Hide Others</value>
+  </data>
+  <data name="MacAppShowAll" xml:space="preserve">
+    <value>Show All</value>
+  </data>
+  <data name="MacAppQuit" xml:space="preserve">
+    <value>Quit ZeroIchi</value>
+  </data>
 </root>
