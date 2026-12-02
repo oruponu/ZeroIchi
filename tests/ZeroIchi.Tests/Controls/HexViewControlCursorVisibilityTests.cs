@@ -36,7 +36,7 @@ public sealed class HexViewControlCursorVisibilityTests : IDisposable
         File.WriteAllBytes(path, new byte[0x1000]);
         var vm = CreateViewModel(clipboard: new FixedClipboardService(new byte[0x100]));
         await vm.OpenFileAsync(path);
-        var window = new MainWindow { DataContext = vm, Width = 900, Height = 400 };
+        var window = new MainWindow(isMacOS: false) { DataContext = vm, Width = 900, Height = 400 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         try

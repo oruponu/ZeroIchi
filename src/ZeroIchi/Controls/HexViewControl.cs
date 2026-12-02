@@ -192,6 +192,8 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         set => SetValue(StructureColorsProperty, value);
     }
 
+    internal bool UsesMacKeys { get; set; }
+
     public bool IsReadOnly
     {
         get => GetValue(IsReadOnlyProperty);
