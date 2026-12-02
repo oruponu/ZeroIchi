@@ -148,6 +148,78 @@ public sealed class WindowPlacementTrackerTests
         Assert.Equal(new WindowPlacement(300, 150, 1280, 720, IsMaximized: false), saved);
     });
 
+    // macOS reports the full-screen bounds first and changes the state only after the animation ends
+    private static void EnterFullScreenLikeMacOS(Window window)
+    {
+        window.Position = new PixelPoint(0, 0);
+        window.Width = 1920;
+        window.Height = 1080;
+        Dispatcher.UIThread.RunJobs();
+        window.WindowState = WindowState.FullScreen;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [Fact]
+    public Task ClosingWhileFullScreen_SavesTheBoundsFromBeforeFullScreen() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var window = CreateWindow();
+        var store = new InMemoryWindowPlacementStore();
+        WindowPlacementTracker.Attach(window, store);
+
+        var saved = await ShowAndCloseAsync(window, store, () =>
+        {
+            window.Position = new PixelPoint(200, 100);
+            Dispatcher.UIThread.RunJobs();
+            EnterFullScreenLikeMacOS(window);
+        });
+
+        Assert.Equal(new WindowPlacement(200, 100, 1280, 720, IsMaximized: false), saved);
+    });
+
+    [Fact]
+    public Task ClosingAfterLeavingFullScreen_SavesTheBoundsFromBeforeFullScreen() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var window = CreateWindow();
+        var store = new InMemoryWindowPlacementStore();
+        WindowPlacementTracker.Attach(window, store);
+
+        var saved = await ShowAndCloseAsync(window, store, () =>
+        {
+            window.Position = new PixelPoint(200, 100);
+            Dispatcher.UIThread.RunJobs();
+            EnterFullScreenLikeMacOS(window);
+            window.Position = new PixelPoint(200, 100);
+            window.Width = 1280;
+            window.Height = 720;
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState = WindowState.Normal;
+        });
+
+        Assert.Equal(new WindowPlacement(200, 100, 1280, 720, IsMaximized: false), saved);
+    });
+
+    [Fact]
+    public Task ClosingWhileFullScreenFromMaximized_SavesTheMaximizedState() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var window = CreateWindow();
+        var store = new InMemoryWindowPlacementStore();
+        WindowPlacementTracker.Attach(window, store);
+
+        var saved = await ShowAndCloseAsync(window, store, () =>
+        {
+            window.Position = new PixelPoint(200, 100);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState = WindowState.Maximized;
+            window.Position = new PixelPoint(0, 30);
+            window.Width = 1920;
+            window.Height = 1050;
+            Dispatcher.UIThread.RunJobs();
+            EnterFullScreenLikeMacOS(window);
+        });
+
+        Assert.Equal(new WindowPlacement(200, 100, 1280, 720, IsMaximized: true), saved);
+    });
+
     [Fact]
     public Task ClosingWhileMinimizedFromMaximized_SavesTheMaximizedState() => HeadlessTestApp.RunAsync(async () =>
     {
