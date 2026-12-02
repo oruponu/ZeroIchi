@@ -15,6 +15,8 @@ public sealed class WindowPlacementTracker
     private readonly IWindowPlacementStore _store;
     private PixelPoint _position;
     private Size _size;
+    private PixelPoint _previousPosition;
+    private Size _previousSize;
     private bool _isMaximized;
 
     private WindowPlacementTracker(Window window, IWindowPlacementStore store)
@@ -28,6 +30,7 @@ public sealed class WindowPlacementTracker
         // Taken regardless of the state so a window restored maximized still has bounds to save
         _position = window.Position;
         _size = new Size(window.Width, window.Height);
+        (_previousPosition, _previousSize) = (_position, _size);
         _isMaximized = window.WindowState == WindowState.Maximized;
 
         window.Opened += (_, _) => RecordNormalBoundsLater();
@@ -65,14 +68,38 @@ public sealed class WindowPlacementTracker
         if (_window.WindowState != WindowState.Normal)
             return;
 
-        _position = _window.Position;
-        _size = new Size(_window.Width, _window.Height);
+        var position = _window.Position;
+        var size = new Size(_window.Width, _window.Height);
+        if (position == _position && size == _size)
+            return;
+
+        (_previousPosition, _previousSize) = (_position, _size);
+        (_position, _size) = (position, size);
     }
 
     private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == Window.WindowStateProperty && e.GetNewValue<WindowState>() is var state and not WindowState.Minimized)
-            _isMaximized = state == WindowState.Maximized;
+        if (e.Property != Window.WindowStateProperty)
+            return;
+
+        switch (e.GetNewValue<WindowState>())
+        {
+            case WindowState.Minimized:
+                break;
+            case WindowState.FullScreen:
+                DiscardFullScreenBounds();
+                break;
+            case var state:
+                _isMaximized = state == WindowState.Maximized;
+                break;
+        }
+    }
+
+    // macOS reports the full-screen bounds while the window is still in the normal state
+    private void DiscardFullScreenBounds()
+    {
+        if (_position == _window.Position && _size == new Size(_window.Width, _window.Height))
+            (_position, _size) = (_previousPosition, _previousSize);
     }
 
     private void Save()
