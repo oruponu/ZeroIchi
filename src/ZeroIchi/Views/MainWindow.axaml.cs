@@ -60,6 +60,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         SearchBar.PropertyChanged += OnOverlayBarPropertyChanged;
         GoToOffsetBar.PropertyChanged += OnOverlayBarPropertyChanged;
         StructureTreeList.Tapped += OnStructureTreeTapped;
+        InsertModeIndicator.Tapped += OnInsertModeIndicatorTapped;
         FileMenu.SubmenuOpened += OnFileMenuOpened;
         Opened += (_, _) => HexView.Focus();
         Opened += OnOpenedOpenStartupFile;
@@ -290,6 +291,9 @@ public sealed partial class MainWindow : Window, IShellWindow
             vm.SelectStructureItemRange(item);
         }
     }
+
+    private void OnInsertModeIndicatorTapped(object? sender, TappedEventArgs e)
+        => (DataContext as MainWindowViewModel)?.ToggleInsertModeCommand.Execute(null);
 
     private void OnSearchFocusRequested(object? sender, EventArgs e)
         => Dispatcher.UIThread.Post(() => { SearchTextBox.Focus(); SearchTextBox.SelectAll(); });
