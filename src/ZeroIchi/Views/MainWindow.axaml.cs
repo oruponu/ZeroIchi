@@ -49,6 +49,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         _zoomCommand = new RelayCommand(ToggleMaximized);
         _editRouters = CreateEditRouters();
         InitializeComponent();
+        HexView.UsesMacKeys = isMacOS;
         HexView.AddHandler(HexViewControl.ByteModifiedEvent, OnByteModified);
         HexView.AddHandler(HexViewControl.BytesDeletedEvent, OnBytesDeleted);
         AddHandler(DragDrop.DragEnterEvent, OnDragOver);

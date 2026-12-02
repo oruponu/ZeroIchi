@@ -217,14 +217,27 @@ public partial class HexViewControl
         var buffer = Buffer;
         if (buffer is null) return;
 
-        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        var ctrl = e.KeyModifiers.HasFlag(UsesMacKeys ? KeyModifiers.Meta : KeyModifiers.Control);
         var dataLength = buffer.Length;
         var maxIndex = dataLength;
         var newPos = CursorPosition;
         var visibleLines = (int)((Bounds.Height - _dataTop) / _rowHeight);
+        var lineStart = newPos - newPos % BytesPerLine;
 
         switch (e.Key)
         {
+            case Key.Left when UsesMacKeys && ctrl:
+                newPos = lineStart;
+                break;
+            case Key.Right when UsesMacKeys && ctrl:
+                newPos = Math.Min(maxIndex, lineStart + BytesPerLine - 1);
+                break;
+            case Key.Up when UsesMacKeys && ctrl:
+                newPos = 0;
+                break;
+            case Key.Down when UsesMacKeys && ctrl:
+                newPos = maxIndex;
+                break;
             case Key.Left:
                 newPos = Math.Max(0, newPos - 1);
                 break;
