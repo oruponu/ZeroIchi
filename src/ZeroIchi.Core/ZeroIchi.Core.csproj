@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <RootNamespace>ZeroIchi</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
