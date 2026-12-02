@@ -113,4 +113,83 @@ public sealed class RecentFilesTests
 
         Assert.Equal([@"C:\a.bin"], recent.Items);
     }
+
+    [Fact]
+    public void Add_SameFileDifferingOnlyInCase_ReplacesExistingEntry()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+        using var dir = new TempDirectory();
+        var lower = Path.Combine(dir.Path, "foo.bin");
+        var upper = Path.Combine(dir.Path, "Foo.bin");
+        File.WriteAllBytes(lower, [1]);
+        if (!File.Exists(upper))
+            return;
+        var recent = new RecentFiles(_store);
+
+        recent.Add(lower);
+        recent.Add(upper);
+
+        Assert.Equal([upper], recent.Items);
+    }
+
+    [Fact]
+    public void Add_DistinctFilesDifferingOnlyInCase_KeepsBoth()
+    {
+        using var dir = new TempDirectory();
+        var lower = Path.Combine(dir.Path, "foo.bin");
+        var upper = Path.Combine(dir.Path, "Foo.bin");
+        File.WriteAllBytes(lower, [1]);
+        if (File.Exists(upper))
+            return;
+        File.WriteAllBytes(upper, [2]);
+        var recent = new RecentFiles(_store);
+
+        recent.Add(lower);
+        recent.Add(upper);
+
+        Assert.Equal([upper, lower], recent.Items);
+    }
+
+    [Fact]
+    public void Add_HardLinkToExistingEntry_ReplacesExistingEntry()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+        using var dir = new TempDirectory();
+        var target = Path.Combine(dir.Path, "target.bin");
+        var link = Path.Combine(dir.Path, "link.bin");
+        File.WriteAllBytes(target, [1]);
+        TestLinks.CreateHardLink(link, target);
+        var recent = new RecentFiles(_store);
+
+        recent.Add(target);
+        recent.Add(link);
+
+        Assert.Equal([link], recent.Items);
+    }
+
+    [Fact]
+    public void Add_MissingFiles_ComparesByPath()
+    {
+        using var dir = new TempDirectory();
+        var a = Path.Combine(dir.Path, "missing-a.bin");
+        var b = Path.Combine(dir.Path, "missing-b.bin");
+        var recent = new RecentFiles(_store);
+
+        recent.Add(a);
+        recent.Add(b);
+        recent.Add(a);
+
+        Assert.Equal([a, b], recent.Items);
+    }
+
+    private sealed class TempDirectory : IDisposable
+    {
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+
+        public TempDirectory() => Directory.CreateDirectory(Path);
+
+        public void Dispose() => Directory.Delete(Path, true);
+    }
 }

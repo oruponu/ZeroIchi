@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ZeroIchi.Models.IO;
 using ZeroIchi.Services;
 
 namespace ZeroIchi.Models;
@@ -9,9 +10,6 @@ namespace ZeroIchi.Models;
 public sealed class RecentFiles
 {
     public const int MaxCount = 10;
-
-    private static readonly StringComparer PathComparer =
-        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     private readonly IRecentFilesStore _store;
 
@@ -26,12 +24,29 @@ public sealed class RecentFiles
     public void Reload() => Items = _store.Load();
 
     public void Add(string path) =>
-        Update(files => [path, .. files.Where(file => !PathComparer.Equals(file, path)).Take(MaxCount - 1)]);
+        Update(files => [path, .. files.Where(file => !IsSameEntry(file, path)).Take(MaxCount - 1)]);
 
     public void Remove(string path) =>
-        Update(files => [.. files.Where(file => !PathComparer.Equals(file, path))]);
+        Update(files => [.. files.Where(file => !IsSameEntry(file, path))]);
 
     public void Clear() => Update(_ => []);
+
+    internal static bool IsSameEntry(string a, string b)
+    {
+        if (OperatingSystem.IsWindows())
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        if (string.Equals(a, b, StringComparison.Ordinal))
+            return true;
+
+        try
+        {
+            return FileIdentity.Get(a) == FileIdentity.Get(b);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     private void Update(Func<IReadOnlyList<string>, string[]> change)
     {
