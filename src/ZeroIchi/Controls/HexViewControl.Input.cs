@@ -212,6 +212,8 @@ public partial class HexViewControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        // macOS raises text input for the key even while Command or Control is held
+        _ignoreTextInput = IsShortcutModifier(e.KeyModifiers);
         EnsureMetrics();
 
         var buffer = Buffer;
@@ -296,6 +298,12 @@ public partial class HexViewControl
     {
         base.OnTextInput(e);
 
+        if (_ignoreTextInput)
+        {
+            _ignoreTextInput = false;
+            return;
+        }
+
         var buffer = Buffer;
         if (IsReadOnly || buffer is null || e.Text is not { } text) return;
 
@@ -316,6 +324,11 @@ public partial class HexViewControl
             }
         }
     }
+
+    // Windows reports AltGr as Control+Alt, so that combination still types characters there
+    private bool IsShortcutModifier(KeyModifiers modifiers) => UsesMacKeys
+        ? (modifiers & (KeyModifiers.Meta | KeyModifiers.Control)) != 0
+        : modifiers.HasFlag(KeyModifiers.Meta) || (modifiers & (KeyModifiers.Control | KeyModifiers.Alt)) == KeyModifiers.Control;
 
     private void HandleAsciiInput(byte value)
     {
