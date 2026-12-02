@@ -44,6 +44,7 @@ public sealed class BinaryDocument : IDisposable
     internal Func<ByteBuffer, ByteBuffer>? SaveSourceWrapper { get; set; }
     internal Action? ReplaceRetrying { get; set; }
     internal Func<string, FileId> FileIdProvider { get; set; } = FileIdentity.Get;
+    internal Action<string, string> MetadataCopier { get; set; } = FileMetadata.Copy;
     internal long UndoRetentionLimit { get; set; } = 64L * 1024 * 1024;
     internal PieceTable CurrentPieceTable => _pieceTable;
 
@@ -333,6 +334,7 @@ public sealed class BinaryDocument : IDisposable
 
         try
         {
+            MetadataCopier(FilePath, tempPath);
             ReplaceFile(tempPath, FilePath);
         }
         catch
@@ -441,7 +443,10 @@ public sealed class BinaryDocument : IDisposable
             try
             {
                 if (File.Exists(path))
+                {
+                    MetadataCopier(path, tempPath);
                     ReplaceFile(tempPath, path);
+                }
                 else
                     File.Move(tempPath, path);
             }
