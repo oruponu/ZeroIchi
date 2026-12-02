@@ -1,4 +1,5 @@
 using System.Text;
+using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -19,14 +20,14 @@ public sealed class MainWindowInsertModeTests : IDisposable
 
     public void Dispose() => Directory.Delete(_tempDir, recursive: true);
 
-    private async Task<(MainWindowViewModel Vm, MainWindow Window)> ShowAsync()
+    private async Task<(MainWindowViewModel Vm, MainWindow Window)> ShowAsync(bool isMacOS = false)
     {
         var path = Path.Combine(_tempDir, Guid.NewGuid().ToString("N") + ".bin");
         File.WriteAllBytes(path, [0x11, 0x22]);
 
         var vm = CreateViewModel();
         await vm.OpenFileAsync(path);
-        var window = new MainWindow(isMacOS: false) { DataContext = vm };
+        var window = new MainWindow(isMacOS) { DataContext = vm };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return (vm, window);
@@ -36,6 +37,15 @@ public sealed class MainWindowInsertModeTests : IDisposable
     {
         await vm.DisposeDocumentAsync();
         window.Close();
+    }
+
+    private static void ClickIndicator(MainWindow window)
+    {
+        var indicator = window.InsertModeIndicator;
+        var center = indicator.TranslatePoint(new Point(indicator.Bounds.Width / 2, indicator.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseUp(center, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static void PressInsert(MainWindow window)
@@ -76,6 +86,26 @@ public sealed class MainWindowInsertModeTests : IDisposable
 
             PressInsert(window);
 
+            Assert.False(vm.IsInsertMode);
+        }
+        finally
+        {
+            await CloseAsync(vm, window);
+        }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task TappingIndicator_TogglesInsertMode(bool isMacOS) => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, window) = await ShowAsync(isMacOS);
+        try
+        {
+            ClickIndicator(window);
+            Assert.True(vm.IsInsertMode);
+
+            ClickIndicator(window);
             Assert.False(vm.IsInsertMode);
         }
         finally
