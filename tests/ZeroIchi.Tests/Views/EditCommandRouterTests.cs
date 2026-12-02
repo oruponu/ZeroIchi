@@ -1,14 +1,24 @@
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using ZeroIchi.Views;
+using static ZeroIchi.Tests.ViewModelTestFactory;
 
 namespace ZeroIchi.Tests.Views;
 
 [Collection(HeadlessTestApp.Collection)]
-public sealed class EditCommandRouterTests
+public sealed class EditCommandRouterTests : IDisposable
 {
+    static EditCommandRouterTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+    private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
+
+    public EditCommandRouterTests() => Directory.CreateDirectory(_tempDir);
+
+    public void Dispose() => Directory.Delete(_tempDir, recursive: true);
+
     private sealed record TestWindow(Window Window, TextBox TextBox, Button Button)
     {
         public object? FocusedElement()
@@ -175,5 +185,62 @@ public sealed class EditCommandRouterTests
 
         Assert.Same(router, sender);
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task MainWindow_FocusMoveToSearchBox_RaisesCanExecuteChangedAndEnablesCopy() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var path = Path.Combine(_tempDir, "a.bin");
+        File.WriteAllBytes(path, new byte[0x100]);
+        var vm = CreateViewModel();
+        await vm.OpenFileAsync(path);
+        var window = new MainWindow(isMacOS: true) { DataContext = vm };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var copy = window.ResolveCommand(ShellCommand.Copy);
+            var undo = window.ResolveCommand(ShellCommand.Undo);
+            Assert.IsType<EditCommandRouter>(copy);
+            Assert.False(undo.CanExecute(null));
+            var raised = 0;
+            copy.CanExecuteChanged += (_, _) => raised++;
+
+            vm.OpenSearchCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(window.SearchTextBox, window.FocusManager?.GetFocusedElement());
+            Assert.True(raised > 0);
+            Assert.True(copy.CanExecute(null));
+            Assert.True(undo.CanExecute(null));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task MainWindow_CanUndoChange_RaisesCanExecuteChanged() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = CreateViewModel();
+        var window = new MainWindow(isMacOS: true) { DataContext = vm };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var undo = window.ResolveCommand(ShellCommand.Undo);
+            var raised = 0;
+            undo.CanExecuteChanged += (_, _) => raised++;
+
+            vm.CanUndo = true;
+
+            Assert.True(raised > 0);
+        }
+        finally
+        {
+            await HeadlessTestApp.CloseAsync(window);
+        }
     });
 }
