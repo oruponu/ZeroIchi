@@ -26,7 +26,7 @@ public sealed class MainWindowInsertModeTests : IDisposable
 
         var vm = CreateViewModel();
         await vm.OpenFileAsync(path);
-        var window = new MainWindow { DataContext = vm };
+        var window = new MainWindow(isMacOS: false) { DataContext = vm };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return (vm, window);

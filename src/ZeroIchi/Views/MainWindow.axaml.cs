@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -24,11 +25,27 @@ public sealed partial class MainWindow : Window, IShellWindow
     private bool _isCloseInProgress;
     private MainWindowViewModel? _viewModel;
     private readonly List<MenuItem> _recentFileEntries = [];
+    private readonly Dictionary<ShellCommand, EditCommandRouter> _editRouters;
+    private readonly List<(ShellCommand Command, KeyBinding Binding)> _viewModelKeyBindings = [];
+    private readonly ICommand _closeWindowCommand;
+    private readonly ICommand _minimizeCommand;
+    private readonly ICommand _zoomCommand;
 
     public string? StartupFilePath { get; set; }
 
-    public MainWindow()
+    internal bool IsMacOS { get; }
+
+    public MainWindow() : this(OperatingSystem.IsMacOS())
     {
+    }
+
+    internal MainWindow(bool isMacOS)
+    {
+        IsMacOS = isMacOS;
+        _closeWindowCommand = new RelayCommand(Close);
+        _minimizeCommand = new RelayCommand(() => WindowState = WindowState.Minimized);
+        _zoomCommand = new RelayCommand(ToggleMaximized);
+        _editRouters = CreateEditRouters();
         InitializeComponent();
         HexView.AddHandler(HexViewControl.ByteModifiedEvent, OnByteModified);
         HexView.AddHandler(HexViewControl.BytesDeletedEvent, OnBytesDeleted);
@@ -44,26 +61,98 @@ public sealed partial class MainWindow : Window, IShellWindow
         Opened += (_, _) => HexView.Focus();
         Opened += OnOpenedOpenStartupFile;
 
-        // Registered here instead of XAML because window KeyBindings are evaluated before TextBox handles KeyDown.
-        AddEditKeyBinding(Key.Z, KeyModifiers.Control, vm => vm.UndoCommand);
-        AddEditKeyBinding(Key.Z, KeyModifiers.Control | KeyModifiers.Shift, vm => vm.RedoCommand);
-        AddEditKeyBinding(Key.Y, KeyModifiers.Control, vm => vm.RedoCommand);
-        AddEditKeyBinding(Key.C, KeyModifiers.Control, vm => vm.CopyCommand);
-        AddEditKeyBinding(Key.X, KeyModifiers.Control, vm => vm.CutCommand);
-        AddEditKeyBinding(Key.V, KeyModifiers.Control, vm => vm.PasteCommand);
-        AddEditKeyBinding(Key.A, KeyModifiers.Control, vm => vm.SelectAllCommand);
-        AddEditKeyBinding(Key.Insert, KeyModifiers.None, vm => vm.ToggleInsertModeCommand);
+        AddHandler(GotFocusEvent, (_, _) => NotifyEditRouters(), handledEventsToo: true);
+        AddHandler(LostFocusEvent, (_, _) => NotifyEditRouters(), handledEventsToo: true);
+        AddShortcutKeyBindings();
     }
 
-    private void AddEditKeyBinding(Key key, KeyModifiers modifiers, Func<MainWindowViewModel, ICommand> selectCommand)
+    internal ICommand ResolveCommand(ShellCommand command)
     {
-        KeyBindings.Add(new KeyBinding
+        if (IsMacOS && _editRouters.TryGetValue(command, out var router))
+            return router;
+
+        return command switch
         {
-            Gesture = new KeyGesture(key, modifiers),
-            Command = new TextInputAwareCommand(
-                () => DataContext is MainWindowViewModel vm ? selectCommand(vm) : null,
-                () => FocusManager?.GetFocusedElement()),
-        });
+            ShellCommand.CloseWindow => _closeWindowCommand,
+            ShellCommand.Minimize => _minimizeCommand,
+            ShellCommand.Zoom => _zoomCommand,
+            _ when DataContext is MainWindowViewModel vm => ViewModelCommand(vm, command),
+            _ => throw new InvalidOperationException("The window has no view model to resolve commands from."),
+        };
+    }
+
+    private static ICommand ViewModelCommand(MainWindowViewModel vm, ShellCommand command) => command switch
+    {
+        ShellCommand.NewFile => vm.NewFileCommand,
+        ShellCommand.OpenFile => vm.OpenFileCommand,
+        ShellCommand.SaveFile => vm.SaveFileCommand,
+        ShellCommand.SaveAsFile => vm.SaveAsFileCommand,
+        ShellCommand.Undo => vm.UndoCommand,
+        ShellCommand.Redo => vm.RedoCommand,
+        ShellCommand.Cut => vm.CutCommand,
+        ShellCommand.Copy => vm.CopyCommand,
+        ShellCommand.Paste => vm.PasteCommand,
+        ShellCommand.SelectAll => vm.SelectAllCommand,
+        ShellCommand.ToggleInsertMode => vm.ToggleInsertModeCommand,
+        ShellCommand.OpenSearch => vm.OpenSearchCommand,
+        ShellCommand.FindNext => vm.FindNextCommand,
+        ShellCommand.FindPrevious => vm.FindPreviousCommand,
+        ShellCommand.OpenGoToOffset => vm.OpenGoToOffsetCommand,
+        ShellCommand.ToggleStructureTree => vm.ToggleStructureTreeCommand,
+        ShellCommand.ToggleInspector => vm.ToggleInspectorCommand,
+        ShellCommand.ShowSettings => vm.ShowSettingsCommand,
+        ShellCommand.CloseOverlay => vm.CloseOverlayCommand,
+        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "The command is not bound to the view model."),
+    };
+
+    private Dictionary<ShellCommand, EditCommandRouter> CreateEditRouters()
+    {
+        EditCommandRouter Create(ShellCommand command, Func<MainWindowViewModel, bool>? documentEnabled, Action<TextBox>? textBoxAction) =>
+            new(() => _viewModel is { } vm ? ViewModelCommand(vm, command) : null,
+                documentEnabled is null ? null : () => _viewModel is { } vm && documentEnabled(vm),
+                textBoxAction,
+                () => FocusManager?.GetFocusedElement());
+
+        return new()
+        {
+            [ShellCommand.Undo] = Create(ShellCommand.Undo, vm => vm.CanUndo, textBox => textBox.Undo()),
+            [ShellCommand.Redo] = Create(ShellCommand.Redo, vm => vm.CanRedo, textBox => textBox.Redo()),
+            [ShellCommand.Cut] = Create(ShellCommand.Cut, null, textBox => textBox.Cut()),
+            [ShellCommand.Copy] = Create(ShellCommand.Copy, null, textBox => textBox.Copy()),
+            [ShellCommand.Paste] = Create(ShellCommand.Paste, null, textBox => textBox.Paste()),
+            [ShellCommand.SelectAll] = Create(ShellCommand.SelectAll, null, textBox => textBox.SelectAll()),
+            [ShellCommand.ToggleInsertMode] = Create(ShellCommand.ToggleInsertMode, null, null),
+        };
+    }
+
+    private void NotifyEditRouters()
+    {
+        foreach (var router in _editRouters.Values)
+            router.NotifyStateChanged();
+    }
+
+    // On macOS the native menu handles the other shortcuts, so binding them here too could run them twice.
+    private void AddShortcutKeyBindings()
+    {
+        foreach (var (command, gesture) in ShortcutMap.For(IsMacOS))
+        {
+            if (IsMacOS && command != ShellCommand.CloseOverlay)
+                continue;
+
+            var binding = new KeyBinding { Gesture = gesture };
+            if (ShortcutMap.IsEditCommand(command))
+            {
+                // Window KeyBindings are evaluated before a focused TextBox handles the key itself.
+                binding.Command = new TextInputAwareCommand(
+                    () => _viewModel is { } vm ? ViewModelCommand(vm, command) : null,
+                    () => FocusManager?.GetFocusedElement());
+            }
+            else
+            {
+                _viewModelKeyBindings.Add((command, binding));
+            }
+            KeyBindings.Add(binding);
+        }
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -77,6 +166,14 @@ public sealed partial class MainWindow : Window, IShellWindow
         _viewModel?.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel?.SearchFocusRequested += OnSearchFocusRequested;
         _viewModel?.GoToOffsetFocusRequested += OnGoToOffsetFocusRequested;
+        foreach (var (command, binding) in _viewModelKeyBindings)
+        {
+            if (_viewModel is { } vm)
+                binding.Command = ViewModelCommand(vm, command);
+            else
+                binding.ClearValue(KeyBinding.CommandProperty);
+        }
+        NotifyEditRouters();
         UpdateRecentFileEntries();
     }
 
@@ -94,6 +191,10 @@ public sealed partial class MainWindow : Window, IShellWindow
                 break;
             case nameof(MainWindowViewModel.RecentFilePaths):
                 UpdateRecentFileEntries();
+                break;
+            case nameof(MainWindowViewModel.CanUndo):
+            case nameof(MainWindowViewModel.CanRedo):
+                NotifyEditRouters();
                 break;
         }
     }
@@ -247,7 +348,9 @@ public sealed partial class MainWindow : Window, IShellWindow
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
-    private void OnMaximizeRestoreClick(object? sender, RoutedEventArgs e)
+    private void OnMaximizeRestoreClick(object? sender, RoutedEventArgs e) => ToggleMaximized();
+
+    private void ToggleMaximized()
     {
         WindowState = WindowState == WindowState.Maximized
             ? WindowState.Normal
