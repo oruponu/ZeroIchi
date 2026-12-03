@@ -20,7 +20,7 @@ ZeroIchi は、[Avalonia UI](https://avaloniaui.net/) ベースのバイナリ�
 | OS | 状況 |
 |---|---|
 | Windows | 動作確認済み |
-| macOS | 対応中 |
+| macOS | 動作確認済み |
 | Linux | 対応中 |
 
 ## ビルドと実行
