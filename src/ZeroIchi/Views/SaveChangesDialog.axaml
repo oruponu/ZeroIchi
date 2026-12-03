@@ -27,7 +27,7 @@
             </StackPanel>
 
             <Border Classes="dialog-footer" DockPanel.Dock="Bottom">
-                <Grid ColumnDefinitions="*,8,*,8,*">
+                <Grid x:Name="ButtonGrid" ColumnDefinitions="*,8,*,8,*">
                     <Button x:Name="SaveButton"
                             Grid.Column="0"
                             HorizontalAlignment="Stretch"
