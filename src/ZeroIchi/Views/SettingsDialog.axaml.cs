@@ -10,8 +10,7 @@ public sealed partial class SettingsDialog : Window
         InitializeComponent();
 
         CloseButton.Click += (_, _) => Close();
-        DefaultButtonAccent.Attach(this);
-        DialogAnimation.Attach(this);
+        DialogAppearance.Attach(this);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

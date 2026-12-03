@@ -87,6 +87,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         CaptionButtons.IsVisible = false;
         TransparencyLevelHint = [WindowTransparencyLevel.None];
         Background = new SolidColorBrush(MacOSBackgroundColor);
+        MacAppearance.Apply(this);
     }
 
     internal ICommand ResolveCommand(ShellCommand command)

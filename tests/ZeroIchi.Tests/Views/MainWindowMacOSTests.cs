@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ZeroIchi.Views;
 using static ZeroIchi.Tests.ViewModelTestFactory;
 
@@ -29,6 +31,32 @@ public sealed class MainWindowMacOSTests
         Assert.Equal(Color.Parse("#FF202020"), brush.Color);
         Assert.Equal([WindowTransparencyLevel.None], window.TransparencyLevelHint);
         return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public Task AppliesMacStylesOnlyOnMacOS(bool isMacOS, int expected) => HeadlessTestApp.RunAsync(() =>
+    {
+        var window = new MainWindow(isMacOS);
+
+        Assert.Equal(expected, window.Styles.OfType<MacStyles>().Count());
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task KeepsRoundedPanes(bool isMacOS) => HeadlessTestApp.RunAsync(async () =>
+    {
+        var window = new MainWindow(isMacOS) { DataContext = CreateViewModel() };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var panes = window.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("pane")).ToList();
+        Assert.Equal(3, panes.Count);
+        Assert.All(panes, pane => Assert.Equal(new CornerRadius(8), pane.CornerRadius));
+        await HeadlessTestApp.CloseAsync(window);
     });
 
     [Fact]

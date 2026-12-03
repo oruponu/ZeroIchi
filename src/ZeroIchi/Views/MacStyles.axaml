@@ -1,0 +1,263 @@
+<Styles x:Class="ZeroIchi.Views.MacStyles"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://ZeroIchi/Views/ScrollBarTheme.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
+            <x:Double x:Key="ToolTipContentThemeFontSize">11</x:Double>
+            <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+            <Thickness x:Key="ButtonPadding">14,3,14,4</Thickness>
+
+            <SolidColorBrush x:Key="ButtonBackground" Color="#17FFFFFF"/>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#17FFFFFF"/>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#30FFFFFF"/>
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="#0AFFFFFF"/>
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ButtonBorderBrush"/>
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="ButtonBorderBrush"/>
+            <SolidColorBrush x:Key="ButtonForeground" Color="#D9FFFFFF"/>
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="ButtonForeground"/>
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF"/>
+
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="{DynamicResource SystemAccentColor}"/>
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentButtonBackground"/>
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed"
+                             Opacity="0.85"
+                             Color="{DynamicResource SystemAccentColor}"/>
+            <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="Transparent"/>
+            <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="AccentButtonBorderBrush"/>
+            <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="AccentButtonBorderBrush"/>
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFFFF"/>
+            <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="AccentButtonForeground"/>
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#D9FFFFFF"/>
+
+            <SolidColorBrush x:Key="TextControlBackground" Color="#FF1E1E1E"/>
+            <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="TextControlBackground"/>
+            <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="TextControlBackground"/>
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#1FFFFFFF"/>
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="TextControlBorderBrush"/>
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{DynamicResource SystemAccentColor}"/>
+            <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#66FFFFFF"/>
+            <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="TextControlPlaceholderForeground"/>
+            <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="TextControlPlaceholderForeground"/>
+
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#17FFFFFF"/>
+            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="ComboBoxBackground"/>
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#30FFFFFF"/>
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#0AFFFFFF"/>
+            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="ComboBoxBorderBrush"/>
+            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="ComboBoxBorderBrush"/>
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF323232"/>
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#26FFFFFF"/>
+
+            <SolidColorBrush x:Key="ToolTipBackground" Color="#FF323232"/>
+            <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#26FFFFFF"/>
+            <Thickness x:Key="ToolTipBorderThemePadding">7,3,7,4</Thickness>
+
+            <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+                <Setter Property="MinWidth" Value="12"/>
+                <Setter Property="MinHeight" Value="12"/>
+                <Setter Property="Background" Value="Transparent"/>
+
+                <Style Selector="^:vertical">
+                    <Setter Property="Template">
+                        <ControlTemplate>
+                            <Panel Background="{TemplateBinding Background}">
+                                <Border x:Name="TrackRect"
+                                        Background="#0DFFFFFF"
+                                        BorderBrush="#14FFFFFF"
+                                        BorderThickness="1,0,0,0"
+                                        Opacity="0">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <DoubleTransition Property="Opacity" Duration="0:0:0.083"/>
+                                        </Transitions>
+                                    </Border.Transitions>
+                                </Border>
+                                <Track DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                                       IsDirectionReversed="True"
+                                       Maximum="{TemplateBinding Maximum}"
+                                       Minimum="{TemplateBinding Minimum}"
+                                       Orientation="{TemplateBinding Orientation}"
+                                       ViewportSize="{TemplateBinding ViewportSize}"
+                                       Value="{TemplateBinding Value,
+                                                               Mode=TwoWay}">
+                                    <Track.DecreaseButton>
+                                        <RepeatButton Name="PART_PageUpButton"
+                                                      AutomationProperties.Name="Page up"
+                                                      Focusable="False"
+                                                      Theme="{StaticResource ScrollBarPageButtonTheme}"/>
+                                    </Track.DecreaseButton>
+                                    <Track.IncreaseButton>
+                                        <RepeatButton Name="PART_PageDownButton"
+                                                      AutomationProperties.Name="Page down"
+                                                      Focusable="False"
+                                                      Theme="{StaticResource ScrollBarPageButtonTheme}"/>
+                                    </Track.IncreaseButton>
+                                    <Thumb Width="12"
+                                           MinHeight="30"
+                                           Padding="6,3,2,3"
+                                           AutomationProperties.Name="Position"
+                                           CornerRadius="2"
+                                           Theme="{StaticResource ScrollBarThumbTheme}"/>
+                                </Track>
+                            </Panel>
+                        </ControlTemplate>
+                    </Setter>
+                </Style>
+
+                <Style Selector="^:horizontal">
+                    <Setter Property="Template">
+                        <ControlTemplate>
+                            <Panel Background="{TemplateBinding Background}">
+                                <Border x:Name="TrackRect"
+                                        Background="#0DFFFFFF"
+                                        BorderBrush="#14FFFFFF"
+                                        BorderThickness="0,1,0,0"
+                                        Opacity="0">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <DoubleTransition Property="Opacity" Duration="0:0:0.083"/>
+                                        </Transitions>
+                                    </Border.Transitions>
+                                </Border>
+                                <Track DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                                       Maximum="{TemplateBinding Maximum}"
+                                       Minimum="{TemplateBinding Minimum}"
+                                       Orientation="{TemplateBinding Orientation}"
+                                       ViewportSize="{TemplateBinding ViewportSize}"
+                                       Value="{TemplateBinding Value,
+                                                               Mode=TwoWay}">
+                                    <Track.DecreaseButton>
+                                        <RepeatButton Name="PART_PageUpButton"
+                                                      AutomationProperties.Name="Page left"
+                                                      Focusable="False"
+                                                      Theme="{StaticResource ScrollBarPageButtonTheme}"/>
+                                    </Track.DecreaseButton>
+                                    <Track.IncreaseButton>
+                                        <RepeatButton Name="PART_PageDownButton"
+                                                      AutomationProperties.Name="Page right"
+                                                      Focusable="False"
+                                                      Theme="{StaticResource ScrollBarPageButtonTheme}"/>
+                                    </Track.IncreaseButton>
+                                    <Thumb Height="12"
+                                           MinWidth="30"
+                                           Padding="3,6,3,2"
+                                           AutomationProperties.Name="Position"
+                                           CornerRadius="2"
+                                           Theme="{StaticResource ScrollBarThumbTheme}"/>
+                                </Track>
+                            </Panel>
+                        </ControlTemplate>
+                    </Setter>
+                </Style>
+
+                <Style Selector="^[IsExpanded=true]">
+                    <Style Selector="^ /template/ Border#TrackRect">
+                        <Setter Property="Opacity" Value="1"/>
+                    </Style>
+                    <Style Selector="^ /template/ Thumb">
+                        <Setter Property="Padding" Value="3"/>
+                        <Setter Property="CornerRadius" Value="3"/>
+                    </Style>
+                </Style>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <Style Selector="TextBlock.window-title">
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Opacity" Value="0.85"/>
+    </Style>
+
+    <Style Selector="TextBlock.pane-title">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#80FFFFFF"/>
+    </Style>
+
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#1FFFFFFF"/>
+    </Style>
+    <Style Selector="ListBox:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SystemAccentColorDark1}"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ Border#SelectionIndicator">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+
+    <Style Selector="Border.search-bar">
+        <Setter Property="Background" Value="#FF323232"/>
+        <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+        <Setter Property="BoxShadow" Value="0 6 20 0 #66000000"/>
+        <Setter Property="CornerRadius" Value="10"/>
+    </Style>
+    <Style Selector="Border.search-bar TextBox">
+        <Setter Property="CornerRadius" Value="6"/>
+    </Style>
+
+    <Style Selector="Border.search-mode-group">
+        <Setter Property="Padding" Value="1"/>
+        <Setter Property="Background" Value="#17FFFFFF"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="6"/>
+    </Style>
+    <Style Selector="ToggleButton.search-mode">
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Foreground" Value="#B3FFFFFF"/>
+        <Setter Property="CornerRadius" Value="5"/>
+    </Style>
+    <Style Selector="ToggleButton.search-mode:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ToggleButton.search-mode:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#1FFFFFFF"/>
+    </Style>
+    <Style Selector="ToggleButton.search-mode:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#40FFFFFF"/>
+    </Style>
+    <Style Selector="ToggleButton.search-mode:checked">
+        <Setter Property="Foreground" Value="#FFFFFFFF"/>
+    </Style>
+
+    <Style Selector="Button.search-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.search-button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#1FFFFFFF"/>
+    </Style>
+
+    <Style Selector="Border.dialog">
+        <Setter Property="Background" Value="#FF2B2B2B"/>
+        <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+        <Setter Property="BoxShadow" Value="0 0 0 1 #80000000, 0 12 40 0 #80000000"/>
+        <Setter Property="CornerRadius" Value="12"/>
+    </Style>
+    <Style Selector="Border.dialog-footer">
+        <Setter Property="Padding" Value="24,12,24,20"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+    <Style Selector="TextBlock.dialog-title">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+
+    <Style Selector="Border.about TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.about HyperlinkButton">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.about StackPanel.dialog-buttons">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+</Styles>

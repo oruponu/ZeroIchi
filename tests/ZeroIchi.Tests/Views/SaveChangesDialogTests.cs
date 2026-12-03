@@ -31,12 +31,28 @@ public sealed class SaveChangesDialogTests
     [Fact]
     public Task FocusingAnotherButton_RemovesTheAccentFromTheSaveButton() => HeadlessTestApp.RunAsync(() =>
     {
+        if (OperatingSystem.IsMacOS()) return Task.CompletedTask;
         var dialog = Show();
 
         dialog.DiscardButton.Focus();
         Dispatcher.UIThread.RunJobs();
 
         Assert.DoesNotContain("accent", dialog.SaveButton.Classes);
+
+        dialog.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task MacOS_FocusingAnotherButton_KeepsTheAccentOnTheSaveButton() => HeadlessTestApp.RunAsync(() =>
+    {
+        if (!OperatingSystem.IsMacOS()) return Task.CompletedTask;
+        var dialog = Show();
+
+        dialog.DiscardButton.Focus();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains("accent", dialog.SaveButton.Classes);
 
         dialog.Close();
         return Task.CompletedTask;
