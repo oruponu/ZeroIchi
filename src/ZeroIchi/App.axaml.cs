@@ -20,6 +20,7 @@ namespace ZeroIchi;
 
 public sealed partial class App : Application
 {
+    private const string MacSystemFontFamilyName = ".AppleSystemUIFont";
     private static readonly int[] CjkFallbackCodepoints = ['漢', 'あ', 'ア', 'ㄅ', '한'];
 
     public override void Initialize()
@@ -89,7 +90,7 @@ public sealed partial class App : Application
 
     private static FontFamily CreateDefaultFontFamily(CultureInfo culture)
     {
-        var names = new List<string> { "Inter" };
+        var names = new List<string> { OperatingSystem.IsMacOS() ? MacSystemFontFamilyName : "Inter" };
         foreach (var codepoint in CjkFallbackCodepoints)
         {
             if (FontManager.Current.TryMatchCharacter(
