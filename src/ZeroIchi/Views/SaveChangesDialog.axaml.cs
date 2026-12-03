@@ -20,6 +20,19 @@ public sealed partial class SaveChangesDialog : Window
         DiscardButton.Click += (_, _) => { Result = SaveChangesResult.Discard; Close(); };
         CancelButton.Click += (_, _) => Close();
         DialogAppearance.Attach(this);
+
+        if (OperatingSystem.IsMacOS())
+            UseMacOSButtonOrder();
+    }
+
+    private void UseMacOSButtonOrder()
+    {
+        ButtonGrid.ColumnDefinitions = ColumnDefinitions.Parse("Auto,*,Auto,8,Auto");
+        Grid.SetColumn(DiscardButton, 0);
+        Grid.SetColumn(CancelButton, 2);
+        Grid.SetColumn(SaveButton, 4);
+        foreach (var button in new[] { DiscardButton, CancelButton, SaveButton })
+            button.MinWidth = 80;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

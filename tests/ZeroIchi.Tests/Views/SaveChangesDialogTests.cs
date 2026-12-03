@@ -59,6 +59,19 @@ public sealed class SaveChangesDialogTests
     });
 
     [Fact]
+    public Task MacOS_PutsDiscardOnTheLeftAndSaveOnTheRight() => HeadlessTestApp.RunAsync(() =>
+    {
+        if (!OperatingSystem.IsMacOS()) return Task.CompletedTask;
+        var dialog = Show();
+
+        Assert.True(Grid.GetColumn(dialog.DiscardButton) < Grid.GetColumn(dialog.CancelButton));
+        Assert.True(Grid.GetColumn(dialog.CancelButton) < Grid.GetColumn(dialog.SaveButton));
+
+        dialog.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task FocusingTheSaveButtonAgain_RestoresTheAccent() => HeadlessTestApp.RunAsync(() =>
     {
         var dialog = Show();
