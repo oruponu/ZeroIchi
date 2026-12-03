@@ -21,8 +21,7 @@
         <DockPanel>
             <StackPanel Margin="24,20" DockPanel.Dock="Top">
                 <TextBlock Margin="0,0,0,12"
-                           FontSize="20"
-                           FontWeight="SemiBold"
+                           Classes="dialog-title"
                            Text="ZeroIchi"/>
                 <TextBlock x:Name="VersionText"/>
                 <TextBlock Margin="0,8,0,0"
@@ -39,7 +38,7 @@
             </StackPanel>
 
             <Border Classes="dialog-footer" DockPanel.Dock="Bottom">
-                <StackPanel HorizontalAlignment="Right"
+                <StackPanel Classes="dialog-buttons"
                             Orientation="Horizontal"
                             Spacing="8">
                     <Button x:Name="LicensesButton"

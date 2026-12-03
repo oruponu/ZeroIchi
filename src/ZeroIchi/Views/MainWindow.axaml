@@ -74,6 +74,14 @@
             <Setter Property="Height" Value="1"/>
             <Setter Property="Background" Value="#15FFFFFF"/>
         </Style>
+        <Style Selector="TextBlock.pane-title">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#D4D4D4"/>
+        </Style>
+        <Style Selector="TextBlock.window-title">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Opacity" Value="0.7"/>
+        </Style>
 
         <Style Selector="PathIcon#RestoreIcon">
             <Setter Property="IsVisible" Value="False"/>
@@ -184,9 +192,8 @@
                 <TextBlock Grid.Column="1"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
-                           FontSize="13"
+                           Classes="window-title"
                            IsHitTestVisible="False"
-                           Opacity="0.7"
                            Text="{Binding Title}"/>
 
                 <StackPanel x:Name="CaptionButtons"
@@ -282,8 +289,7 @@
                                        IsVisible="{Binding IsStructureParsing}"
                                        Text="{l:Localize StructureParsing}"/>
                             <TextBlock VerticalAlignment="Center"
-                                       FontSize="12"
-                                       Foreground="#D4D4D4"
+                                       Classes="pane-title"
                                        Text="{l:Localize StructureTitle}"/>
                         </DockPanel>
                         <Border Classes="pane-divider" DockPanel.Dock="Top"/>
@@ -478,8 +484,7 @@
                                 </StackPanel>
                             </Border>
                             <TextBlock VerticalAlignment="Center"
-                                       FontSize="12"
-                                       Foreground="#D4D4D4"
+                                       Classes="pane-title"
                                        Text="{l:Localize InspectorTitle}"/>
                         </DockPanel>
 
