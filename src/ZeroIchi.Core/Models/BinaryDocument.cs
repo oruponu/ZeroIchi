@@ -350,9 +350,6 @@ public sealed class BinaryDocument : IDisposable
     {
         try
         {
-            // Bytes cut off by truncation are not backed up, so they cannot be restored
-            if (stream.Length < originalLength) return false;
-
             foreach (var range in ranges)
             {
                 stream.Position = range.Offset;
@@ -631,9 +628,6 @@ public sealed class BinaryDocument : IDisposable
                 remaining -= chunk;
             }
         }
-
-        if (finalSize < stream.Length)
-            stream.SetLength(finalSize);
     }
 
 }
