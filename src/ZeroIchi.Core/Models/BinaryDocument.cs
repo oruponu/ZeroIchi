@@ -261,6 +261,7 @@ public sealed class BinaryDocument : IDisposable
             try
             {
                 using var fs = new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None, bufferSize: 0);
+                if (fs.Length != originalLength) throw FileResizedExternally();
                 var stream = InPlaceStreamWrapper?.Invoke(fs) ?? fs;
                 try
                 {
@@ -382,10 +383,23 @@ public sealed class BinaryDocument : IDisposable
     }
 
     // Reading the whole original through the mapping would make releasing the mapping slow, so read it from a separate handle
-    private ByteBuffer CreateSaveSnapshot() =>
-        _original is MappedByteBuffer { IsMapped: true }
-            ? _pieceTable.CreateSnapshot(ownedOriginal: new FileByteBuffer(FilePath))
-            : CreateSnapshot();
+    private ByteBuffer CreateSaveSnapshot()
+    {
+        if (_original is not MappedByteBuffer { IsMapped: true })
+            return CreateSnapshot();
+
+        var file = new FileByteBuffer(FilePath);
+        if (file.Length != _original.Length)
+        {
+            file.Dispose();
+            throw FileResizedExternally();
+        }
+        return _pieceTable.CreateSnapshot(ownedOriginal: file);
+    }
+
+    // On Unix another program can resize the file while the document has it open
+    private static IOException FileResizedExternally() =>
+        new("The file was resized by another program.");
 
     private ByteBuffer WrapSaveSource(ByteBuffer snapshot) => SaveSourceWrapper?.Invoke(snapshot) ?? snapshot;
 
