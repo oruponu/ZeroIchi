@@ -251,6 +251,27 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_DeleteAtEnd_WhenWritingFails_KeepsDocumentAndFileIntact()
+    {
+        var original = MakeSequential(100);
+        var path = CreateTestFile(original);
+        Directory.CreateDirectory(path + ".zitmp");
+
+        using var doc = BinaryDocument.Open(path);
+        doc.WriteByte(0, 0xAA);
+        doc.DeleteBytes(90, 10);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => doc.SaveAsync());
+
+        Assert.True(doc.IsUsable);
+        Assert.True(doc.IsModified);
+        var view = new byte[90];
+        doc.Buffer.ReadBytes(0, view, 0, 90);
+        Assert.Equal([0xAA, .. original[1..90]], view);
+        Assert.Equal(original, await File.ReadAllBytesAsync(path));
+    }
+
+    [Fact]
     public async Task Save_ReplaceBlocked_RestoresMappingAndKeepsFileIntact()
     {
         // Windows-only: Unix allows replacing a file that another handle has open.

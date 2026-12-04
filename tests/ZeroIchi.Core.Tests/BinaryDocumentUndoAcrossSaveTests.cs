@@ -325,6 +325,39 @@ public sealed class BinaryDocumentUndoAcrossSaveTests : IDisposable
     }
 
     [Fact]
+    public void Save_WhenFailedRepeatedly_RetainsDeletedBytesOnlyAfterSuccess()
+    {
+        var path = CreateTestFile(Sequence(32));
+        using var doc = BinaryDocument.Open(path);
+        doc.UndoRetentionLimit = 10;
+        var older = new DeleteBytesCommand(doc, 26, 6, cursorPositionBefore: 26, cursorPositionAfter: 26);
+        doc.ExecuteCommand(older);
+        doc.Save();
+        Assert.True(older.HasRetainedBytes);
+
+        var newer = new DeleteBytesCommand(doc, 20, 6, cursorPositionBefore: 20, cursorPositionAfter: 20);
+        doc.ExecuteCommand(newer);
+        Write(doc, 0, 0xAA);
+        Directory.CreateDirectory(path + ".zitmp");
+
+        Assert.Throws<UnauthorizedAccessException>(() => doc.Save());
+        Assert.Throws<UnauthorizedAccessException>(() => doc.Save());
+
+        Assert.False(newer.HasRetainedBytes);
+        Assert.True(older.HasRetainedBytes);
+        Assert.Equal(26, new FileInfo(path).Length);
+
+        Directory.Delete(path + ".zitmp");
+        doc.Save();
+
+        Assert.True(newer.HasRetainedBytes);
+        doc.Undo();
+        doc.Undo();
+        Assert.Equal(Sequence(26), ReadAll(doc));
+        Assert.False(doc.CanUndo);
+    }
+
+    [Fact]
     public void Save_DoesNotKeepOldPieceTableAlive()
     {
         using var doc = BinaryDocument.Open(CreateTestFile([1, 2, 3]));
