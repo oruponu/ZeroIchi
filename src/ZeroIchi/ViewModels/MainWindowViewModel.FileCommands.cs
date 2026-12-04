@@ -13,15 +13,15 @@ public partial class MainWindowViewModel
     private bool _isCloseRequested;
     private SaveProgress? _shownSaveProgress;
 
-    private bool IsNotSaving() => !IsSaving;
+    private bool IsNotBusy() => !IsBusy;
 
-    [RelayCommand(CanExecute = nameof(IsNotSaving))]
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task NewFileAsync()
     {
         await TryReplaceDocumentAsync(BinaryDocument.CreateNew, Strings.FileNewFailed);
     }
 
-    [RelayCommand(CanExecute = nameof(IsNotSaving))]
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task OpenFileAsync()
     {
         var path = await _dialog.PickOpenFileAsync(Strings.FileOpenTitle);
@@ -39,7 +39,7 @@ public partial class MainWindowViewModel
 
     private async Task<bool> TryReplaceDocumentAsync(Func<BinaryDocument> factory, string failureMessage)
     {
-        if (IsSaving || !await ConfirmDiscardChangesAsync() || IsSaving || _isCloseRequested)
+        if (IsBusy || !await ConfirmDiscardChangesAsync() || IsBusy || _isCloseRequested)
             return false;
 
         BinaryDocument? newDocument = null;
@@ -78,12 +78,10 @@ public partial class MainWindowViewModel
 
     private Task DetachUnusableDocumentAsync() => ReplaceDocumentAsync(BinaryDocument.CreateNew());
 
-    private bool CanStartSave() => !IsSaving && _replacingDocumentCount == 0;
-
-    [RelayCommand(CanExecute = nameof(IsNotSaving))]
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task SaveFileAsync()
     {
-        if (!CanStartSave() || Document is null || !Document.IsModified) return;
+        if (IsBusy || Document is null || !Document.IsModified) return;
 
         if (Document.IsNew)
         {
@@ -94,13 +92,13 @@ public partial class MainWindowViewModel
         await RunSaveAsync(Document, (d, p) => d.SaveAsync(p));
     }
 
-    [RelayCommand(CanExecute = nameof(IsNotSaving))]
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task SaveAsFileAsync()
     {
-        if (!CanStartSave() || Document is null) return;
+        if (IsBusy || Document is null) return;
 
         var path = await _dialog.PickSaveFileAsync(Strings.FileSaveAsTitle, DisplayFileName(Document));
-        if (path is null || !CanStartSave()) return;
+        if (path is null || IsBusy) return;
 
         var document = Document;
         if (await RunSaveAsync(document, (d, p) => d.SaveAsAsync(path, p)))
