@@ -328,7 +328,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
         using var doc = BinaryDocument.Open(path);
         doc.WriteByte(50, 0xAA);
 
-        using (var blocker = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        using (var blocker = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             Assert.Throws<IOException>(() => doc.Save());
         }

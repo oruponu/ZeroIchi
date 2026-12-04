@@ -107,7 +107,7 @@ public sealed class MainWindowViewModelStructureSaveTests : IDisposable
         {
             vm.OnByteModified(2, 9, cursorPositionAfter: 2);
 
-            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 await vm.SaveFileCommand.ExecuteAsync(null);
             }
