@@ -27,6 +27,7 @@ public sealed class BinaryDocument : IDisposable
     private PieceTableByteBuffer _buffer;
     private readonly UndoRedoManager _undoRedoManager = new();
     private readonly Lock _snapshotLock = new();
+    private readonly List<ByteBuffer> _deferredReleases = [];
     private int _liveSnapshotCount;
 
     public event EventHandler? Changed;
@@ -178,10 +179,18 @@ public sealed class BinaryDocument : IDisposable
             throw new InvalidOperationException("The document is being saved.");
     }
 
+    // Snapshots borrow the original, so saving rejects live snapshots and disposing defers the release
+    private void ThrowIfSnapshotsAlive()
+    {
+        if (LiveSnapshotCount > 0)
+            throw new InvalidOperationException("Snapshots of the document are still alive.");
+    }
+
     public bool IsByteModified(long index) => _pieceTable.IsModified(index);
 
     public ByteBuffer CreateSnapshot()
     {
+        ThrowIfSaving();
         lock (_snapshotLock)
             _liveSnapshotCount++;
         return _pieceTable.CreateSnapshot(released: ReleaseSnapshot);
@@ -189,13 +198,22 @@ public sealed class BinaryDocument : IDisposable
 
     private void ReleaseSnapshot()
     {
+        ByteBuffer[] releases;
         lock (_snapshotLock)
-            _liveSnapshotCount--;
+        {
+            if (--_liveSnapshotCount > 0 || _deferredReleases.Count == 0) return;
+            releases = [.. _deferredReleases];
+            _deferredReleases.Clear();
+        }
+
+        foreach (var buffer in releases)
+            buffer.Dispose();
     }
 
     public void Save()
     {
         ThrowIfSaving();
+        ThrowIfSnapshotsAlive();
         if (!IsModified || IsNew) return;
 
         IsSaving = true;
@@ -220,6 +238,7 @@ public sealed class BinaryDocument : IDisposable
     public async Task SaveAsync(IProgress<long>? progress = null)
     {
         ThrowIfSaving();
+        ThrowIfSnapshotsAlive();
         if (!IsModified || IsNew) return;
 
         IsSaving = true;
@@ -407,7 +426,7 @@ public sealed class BinaryDocument : IDisposable
     private ByteBuffer CreateSaveSnapshot()
     {
         if (_original is not MappedByteBuffer { IsMapped: true })
-            return CreateSnapshot();
+            return _pieceTable.CreateSnapshot();
 
         var file = new FileByteBuffer(FilePath);
         if (file.Length != _original.Length)
@@ -455,6 +474,7 @@ public sealed class BinaryDocument : IDisposable
     public async Task SaveAsAsync(string path, IProgress<long>? progress = null)
     {
         ThrowIfSaving();
+        ThrowIfSnapshotsAlive();
         if (File.Exists(path))
             path = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
 
@@ -543,7 +563,14 @@ public sealed class BinaryDocument : IDisposable
 
     public void Dispose()
     {
-        _original.Dispose();
+        bool deferred;
+        lock (_snapshotLock)
+        {
+            deferred = _liveSnapshotCount > 0;
+            if (deferred) _deferredReleases.Add(_original);
+        }
+
+        if (!deferred) _original.Dispose();
         _undoRedoManager.Clear();
         ResetPieceTable(new ArrayByteBuffer([]));
     }

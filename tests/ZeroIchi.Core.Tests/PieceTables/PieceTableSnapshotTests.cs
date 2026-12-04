@@ -85,7 +85,7 @@ public sealed class PieceTableSnapshotTests
             using var document = BinaryDocument.Open(path);
             document.InsertBytes(1, [9]);
 
-            var snapshot = document.CreateSnapshot();
+            using var snapshot = document.CreateSnapshot();
             document.WriteByte(0, 0xFF);
 
             Assert.Equal([1, 9, 2, 3], ReadAll(snapshot));
