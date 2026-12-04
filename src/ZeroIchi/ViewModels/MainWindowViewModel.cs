@@ -61,6 +61,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public partial BinaryDocument? Document { get; set; }
 
     [ObservableProperty]
+    public partial bool IsSaving { get; private set; }
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(NewFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenRecentFileCommand))]
@@ -70,7 +73,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(RedoCommand))]
     [NotifyCanExecuteChangedFor(nameof(CutCommand))]
     [NotifyCanExecuteChangedFor(nameof(PasteCommand))]
-    public partial bool IsSaving { get; private set; }
+    public partial bool IsBusy { get; private set; }
 
     internal Task SaveCompletion { get; private set; } = Task.CompletedTask;
 
@@ -210,7 +213,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             SyncStructureTreeSelection(value);
     }
 
-    partial void OnIsSavingChanged(bool value)
+    partial void OnIsSavingChanged(bool value) => UpdateIsBusy();
+
+    private void UpdateIsBusy() => IsBusy = IsSaving || _replacingDocumentCount > 0;
+
+    partial void OnIsBusyChanged(bool value)
     {
         EndPendingNibble();
         UpdateUndoRedoState();
@@ -305,6 +312,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task ReplaceDocumentAsync(BinaryDocument newDocument)
     {
         _replacingDocumentCount++;
+        UpdateIsBusy();
         try
         {
             await PauseBackgroundWorkAsync();
@@ -332,6 +340,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         finally
         {
             _replacingDocumentCount--;
+            UpdateIsBusy();
         }
     }
 }

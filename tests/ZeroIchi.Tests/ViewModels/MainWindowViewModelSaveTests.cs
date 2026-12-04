@@ -58,8 +58,9 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
     private sealed class PendingClipboardService : IClipboardService
     {
         public TaskCompletionSource<byte[]?> Bytes { get; } = new();
+        public TaskCompletionSource Write { get; } = new();
 
-        public Task SetBytesAsync(byte[] bytes, string? text) => Task.CompletedTask;
+        public Task SetBytesAsync(byte[] bytes, string? text) => Write.Task;
         public Task<byte[]?> TryGetBytesAsync() => Bytes.Task;
         public Task<string?> GetTextAsync() => Task.FromResult<string?>(null);
     }
@@ -479,6 +480,156 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
 
             Assert.Equal(other, vm.Document!.FilePath);
             Assert.Equal(0, _saveSourceCount);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    private Task StartPausedReplacement(MainWindowViewModel vm, string path)
+    {
+        vm.OpenSearchCommand.Execute(null);
+        vm.SearchText = "AB";
+        Assert.Single(_searchGates);
+
+        var open = vm.OpenFileAsync(path);
+        Assert.False(open.IsCompleted);
+        return open;
+    }
+
+    [Fact]
+    public Task Replacing_DisablesEditAndFileCommandsUntilTheReplacementEnds() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, _, _) = await OpenDeletedAsync(gateSearch: true);
+        var other = WriteFile(PatternBytes());
+        try
+        {
+            var open = StartPausedReplacement(vm, other);
+
+            Assert.True(vm.IsBusy);
+            Assert.False(vm.IsSaving);
+            Assert.False(vm.NewFileCommand.CanExecute(null));
+            Assert.False(vm.OpenFileCommand.CanExecute(null));
+            Assert.False(vm.OpenRecentFileCommand.CanExecute(other));
+            Assert.False(vm.SaveFileCommand.CanExecute(null));
+            Assert.False(vm.SaveAsFileCommand.CanExecute(null));
+            Assert.False(vm.UndoCommand.CanExecute(null));
+            Assert.False(vm.RedoCommand.CanExecute(null));
+            Assert.False(vm.CutCommand.CanExecute(null));
+            Assert.False(vm.PasteCommand.CanExecute(null));
+            Assert.False(vm.CanUndo);
+            Assert.True(vm.CopyCommand.CanExecute(null));
+
+            OpenSearchGates();
+            await open;
+
+            Assert.False(vm.IsBusy);
+            Assert.True(vm.NewFileCommand.CanExecute(null));
+            Assert.True(vm.SaveAsFileCommand.CanExecute(null));
+            Assert.True(vm.PasteCommand.CanExecute(null));
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
+    public Task Replacing_IgnoresByteEdits() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, _, _) = await OpenDeletedAsync(gateSearch: true);
+        var document = vm.Document!;
+        var length = document.Buffer.Length;
+        var version = vm.DataVersion;
+        var other = WriteFile(PatternBytes());
+        try
+        {
+            var open = StartPausedReplacement(vm, other);
+
+            vm.OnByteModified(1, 0x77, 1);
+            vm.OnBytesDeleted(1, 1, 1);
+
+            Assert.Equal(length, document.Buffer.Length);
+            Assert.Equal(version, vm.DataVersion);
+
+            OpenSearchGates();
+            await open;
+
+            Assert.Equal(other, vm.Document!.FilePath);
+            Assert.False(vm.Document.IsModified);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
+    public Task OpenFile_DuringTheReplacementPause_DoesNothing() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var dialog = new CountingDialogService();
+        var (vm, _, _) = await OpenDeletedAsync(dialog, gateSearch: true);
+        var other = WriteFile(PatternBytes());
+        var third = WriteFile(PatternBytes());
+        try
+        {
+            var open = StartPausedReplacement(vm, other);
+
+            var second = vm.OpenFileAsync(third);
+            Assert.True(second.IsCompleted);
+            await second;
+
+            OpenSearchGates();
+            await open;
+
+            Assert.Equal(other, vm.Document!.FilePath);
+            Assert.Equal(1, dialog.SaveChangesDialogCount);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
+    public Task Paste_WhenAReplacementStartsWhileReadingTheClipboard_DoesNotEdit() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var clipboard = new PendingClipboardService();
+        var (vm, _, _) = await OpenDeletedAsync(clipboard: clipboard, gateSearch: true);
+        var document = vm.Document!;
+        var length = document.Buffer.Length;
+        var other = WriteFile(PatternBytes());
+        try
+        {
+            var paste = vm.PasteCommand.ExecuteAsync(null);
+            var open = StartPausedReplacement(vm, other);
+
+            clipboard.Bytes.SetResult([1, 2]);
+            await paste;
+
+            Assert.Equal(length, document.Buffer.Length);
+
+            OpenSearchGates();
+            await open;
+
+            Assert.False(vm.Document!.IsModified);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
+    public Task Cut_WhenAReplacementStartsWhileWritingTheClipboard_DoesNotEdit() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var clipboard = new PendingClipboardService();
+        var (vm, _, _) = await OpenDeletedAsync(clipboard: clipboard, gateSearch: true);
+        var document = vm.Document!;
+        var length = document.Buffer.Length;
+        var other = WriteFile(PatternBytes());
+        vm.SelectionStart = 1;
+        vm.SelectionLength = 2;
+        try
+        {
+            var cut = vm.CutCommand.ExecuteAsync(null);
+            var open = StartPausedReplacement(vm, other);
+
+            clipboard.Write.SetResult();
+            await cut;
+
+            Assert.Equal(length, document.Buffer.Length);
+
+            OpenSearchGates();
+            await open;
+
+            Assert.False(vm.Document!.IsModified);
         }
         finally { await CleanUpAsync(vm); }
     });

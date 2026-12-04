@@ -12,7 +12,7 @@ public partial class MainWindowViewModel
     public void OnByteModified(long index, byte value, long cursorPositionAfter,
         bool isInsert = false, ByteInputPart part = ByteInputPart.Whole)
     {
-        if (Document is null || IsSaving) return;
+        if (Document is null || IsBusy) return;
 
         if (part == ByteInputPart.LowNibble && _pendingNibbleCommand is { } pending
             && ReferenceEquals(pending.Document, Document))
@@ -54,14 +54,14 @@ public partial class MainWindowViewModel
 
     public void OnBytesDeleted(long index, long count, long cursorPositionAfter)
     {
-        if (Document is null || IsSaving) return;
+        if (Document is null || IsBusy) return;
 
         EndPendingNibble();
         var command = new DeleteBytesCommand(Document, index, count, CursorPosition, cursorPositionAfter);
         Document.ExecuteCommand(command);
     }
 
-    [RelayCommand(CanExecute = nameof(IsNotSaving))]
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private void Undo()
     {
         if (Document is null) return;
@@ -74,7 +74,7 @@ public partial class MainWindowViewModel
         SelectByteAtCursor();
     }
 
-    [RelayCommand(CanExecute = nameof(IsNotSaving))]
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private void Redo()
     {
         if (Document is null) return;
@@ -95,8 +95,8 @@ public partial class MainWindowViewModel
 
     private void UpdateUndoRedoState()
     {
-        CanUndo = !IsSaving && (Document?.CanUndo ?? false);
-        CanRedo = !IsSaving && (Document?.CanRedo ?? false);
+        CanUndo = !IsBusy && (Document?.CanUndo ?? false);
+        CanRedo = !IsBusy && (Document?.CanRedo ?? false);
     }
 
     internal static string? ToClipboardText(byte[] bytes, int maxBytes) =>
@@ -105,7 +105,7 @@ public partial class MainWindowViewModel
     private bool CanCopy() =>
         Document is null || CopyRange.CanCopy(SelectionLength, SelectionStart, Document.Buffer.Length);
 
-    private bool CanCut() => CanCopy() && !IsSaving;
+    private bool CanCut() => CanCopy() && !IsBusy;
 
     private byte[]? ReadSelectedBytes()
     {
@@ -139,7 +139,7 @@ public partial class MainWindowViewModel
         var version = DataVersion;
 
         await WriteClipboardAsync(bytes);
-        if (IsSaving || Document != document || DataVersion != version) return;
+        if (IsBusy || Document != document || DataVersion != version) return;
 
         EndPendingNibble();
         var command = new DeleteBytesCommand(document, start, bytes.Length, cursorPositionBefore, cursorPositionAfter: start);
@@ -149,7 +149,7 @@ public partial class MainWindowViewModel
         SelectByteAtCursor();
     }
 
-    [RelayCommand(CanExecute = nameof(IsNotSaving))]
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task PasteAsync()
     {
         if (Document is null) return;
@@ -158,7 +158,7 @@ public partial class MainWindowViewModel
         if (bytes is null && await _clipboard.GetTextAsync() is { } text)
             bytes = HexText.Parse(text);
 
-        if (bytes is null || bytes.Length == 0 || IsSaving) return;
+        if (bytes is null || bytes.Length == 0 || IsBusy) return;
 
         EndPendingNibble();
         var replaceCount = SelectionLength >= 2

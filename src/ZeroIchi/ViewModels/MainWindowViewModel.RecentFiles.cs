@@ -20,7 +20,7 @@ public partial class MainWindowViewModel
         RecentFilePaths = _recentFiles.Items;
     }
 
-    [RelayCommand(CanExecute = nameof(IsNotSaving))]
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task OpenRecentFileAsync(string path)
     {
         await OpenFileAsync(path);
