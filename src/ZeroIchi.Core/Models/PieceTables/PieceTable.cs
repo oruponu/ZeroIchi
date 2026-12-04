@@ -325,7 +325,8 @@ public sealed class PieceTable
         return _pieces[pieceIdx].Source == PieceSource.Add;
     }
 
-    public ByteBuffer CreateSnapshot() => new PieceTableSnapshot(_original, _pieces.ToArray(), _addBuffer.View());
+    public ByteBuffer CreateSnapshot(Action? released = null) =>
+        new PieceTableSnapshot(_original, _pieces.ToArray(), _addBuffer.View(), released: released);
 
     public ByteBuffer CreateSnapshot(ByteBuffer ownedOriginal) =>
         new PieceTableSnapshot(ownedOriginal, _pieces.ToArray(), _addBuffer.View(), ownsOriginal: true);

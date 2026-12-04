@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using ZeroIchi.Models.Buffers;
 
 namespace ZeroIchi.Models.PieceTables;
@@ -10,11 +11,15 @@ internal sealed class PieceTableSnapshot : ByteBuffer
     private readonly AddBufferView _added;
     private readonly long[] _starts;
     private readonly bool _ownsOriginal;
+    private readonly Action? _released;
+    private int _disposed;
 
-    public PieceTableSnapshot(ByteBuffer original, Piece[] pieces, AddBufferView added, bool ownsOriginal = false)
+    public PieceTableSnapshot(ByteBuffer original, Piece[] pieces, AddBufferView added, bool ownsOriginal = false,
+        Action? released = null)
     {
         _original = original;
         _ownsOriginal = ownsOriginal;
+        _released = released;
         _pieces = pieces;
         _added = added;
         _starts = new long[pieces.Length];
@@ -60,8 +65,11 @@ internal sealed class PieceTableSnapshot : ByteBuffer
 
     public override void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
         if (_ownsOriginal)
             _original.Dispose();
+        _released?.Invoke();
         base.Dispose();
     }
 
