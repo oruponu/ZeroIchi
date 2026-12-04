@@ -197,6 +197,18 @@ public sealed class BinaryDocument : IDisposable
         return _pieceTable.CreateSnapshot(released: ReleaseSnapshot);
     }
 
+    // Suits scans over the whole document; many small reads are faster through CreateSnapshot
+    public ByteBuffer CreateSequentialSnapshot()
+    {
+        ThrowIfSaving();
+        var file = OpenOriginalFile();
+        lock (_snapshotLock)
+            _liveSnapshotCount++;
+        return file is null
+            ? _pieceTable.CreateSnapshot(released: ReleaseSnapshot)
+            : _pieceTable.CreateSnapshot(ownedOriginal: file, released: ReleaseSnapshot);
+    }
+
     private void ReleaseSnapshot()
     {
         ByteBuffer[] releases;
@@ -454,11 +466,16 @@ public sealed class BinaryDocument : IDisposable
         }
     }
 
+    private ByteBuffer CreateSaveSnapshot() =>
+        OpenOriginalFile() is { } file
+            ? _pieceTable.CreateSnapshot(ownedOriginal: file)
+            : _pieceTable.CreateSnapshot();
+
     // Reading the whole original through the mapping would make releasing the mapping slow, so read it from a separate handle
-    private ByteBuffer CreateSaveSnapshot()
+    private FileByteBuffer? OpenOriginalFile()
     {
         if (_original is not MappedByteBuffer { IsMapped: true })
-            return _pieceTable.CreateSnapshot();
+            return null;
 
         var file = new FileByteBuffer(FilePath);
         if (file.Length != _original.Length)
@@ -466,7 +483,7 @@ public sealed class BinaryDocument : IDisposable
             file.Dispose();
             throw FileResizedExternally();
         }
-        return _pieceTable.CreateSnapshot(ownedOriginal: file);
+        return file;
     }
 
     // On Unix another program can resize the file while the document has it open
