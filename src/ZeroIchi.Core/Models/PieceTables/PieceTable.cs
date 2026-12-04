@@ -328,8 +328,8 @@ public sealed class PieceTable
     public ByteBuffer CreateSnapshot(Action? released = null) =>
         new PieceTableSnapshot(_original, _pieces.ToArray(), _addBuffer.View(), released: released);
 
-    public ByteBuffer CreateSnapshot(ByteBuffer ownedOriginal) =>
-        new PieceTableSnapshot(ownedOriginal, _pieces.ToArray(), _addBuffer.View(), ownsOriginal: true);
+    public ByteBuffer CreateSnapshot(ByteBuffer ownedOriginal, Action? released = null) =>
+        new PieceTableSnapshot(ownedOriginal, _pieces.ToArray(), _addBuffer.View(), ownsOriginal: true, released: released);
 
     private void ReplacePieces(int index, int removeCount, Piece[] newPieces, long lengthDelta)
     {

@@ -172,4 +172,92 @@ public sealed class BinaryDocumentSnapshotReaderTests : IDisposable
         second.Dispose();
         Assert.Equal(0, doc.LiveSnapshotCount);
     }
+
+    [Fact]
+    public void CreateSequentialSnapshot_ReadsTheCurrentContent()
+    {
+        var path = CreateTestFile([1, 2, 3, 4]);
+        using var doc = BinaryDocument.Open(path);
+        doc.WriteByte(1, 9);
+        doc.InsertBytes(4, [5, 6]);
+
+        using var snapshot = doc.CreateSequentialSnapshot();
+
+        Assert.Equal([1, 9, 3, 4, 5, 6], ReadAll(snapshot));
+    }
+
+    [Fact]
+    public void CreateSequentialSnapshot_ReadsTheOriginalWithoutTheMapping()
+    {
+        var path = CreateTestFile([1, 2, 3]);
+        using var doc = BinaryDocument.Open(path);
+        using var snapshot = doc.CreateSequentialSnapshot();
+
+        ((MappedByteBuffer)doc.Original).ReleaseMapping();
+
+        Assert.Equal([1, 2, 3], ReadAll(snapshot));
+    }
+
+    [Fact]
+    public void CreateSequentialSnapshot_ForANewDocument_ReadsTheContent()
+    {
+        using var doc = BinaryDocument.CreateNew();
+        doc.AppendByte(7);
+
+        using var snapshot = doc.CreateSequentialSnapshot();
+
+        Assert.Equal([7], ReadAll(snapshot));
+    }
+
+    [Fact]
+    public async Task SaveAsync_WhileASequentialSnapshotIsAlive_Throws()
+    {
+        var path = CreateTestFile([1, 2, 3]);
+        using var doc = BinaryDocument.Open(path);
+        doc.WriteByte(0, 9);
+        var snapshot = doc.CreateSequentialSnapshot();
+
+        Assert.Equal(1, doc.LiveSnapshotCount);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => doc.SaveAsync());
+
+        snapshot.Dispose();
+        Assert.Equal(0, doc.LiveSnapshotCount);
+        await doc.SaveAsync();
+        Assert.Equal([9, 2, 3], await File.ReadAllBytesAsync(path));
+    }
+
+    [Fact]
+    public async Task CreateSequentialSnapshot_WhileSaving_Throws()
+    {
+        var path = CreateTestFile(new byte[FileLength]);
+        using var doc = BinaryDocument.Open(path);
+        doc.InsertBytes(0, [0xAA]);
+        GatedByteBuffer? gate = null;
+        doc.SaveSourceWrapper = s => gate = new GatedByteBuffer(s);
+
+        var save = doc.SaveAsync();
+        try
+        {
+            Assert.Throws<InvalidOperationException>(() => doc.CreateSequentialSnapshot());
+        }
+        finally
+        {
+            gate!.OpenAll();
+            await save;
+        }
+    }
+
+    [Fact]
+    public void CreateSequentialSnapshot_FileResizedExternally_Throws()
+    {
+        // Unix-only: Windows does not let another program resize a file the document has open.
+        if (OperatingSystem.IsWindows()) return;
+
+        var path = CreateTestFile([1, 2, 3, 4]);
+        using var doc = BinaryDocument.Open(path);
+        TestFiles.ResizeFromAnotherHandle(path, 2);
+
+        Assert.Throws<IOException>(() => doc.CreateSequentialSnapshot());
+        Assert.Equal(0, doc.LiveSnapshotCount);
+    }
 }
