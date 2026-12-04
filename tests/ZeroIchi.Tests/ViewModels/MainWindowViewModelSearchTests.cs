@@ -90,6 +90,52 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     });
 
     [Fact]
+    public Task Search_ReadsTheFileWithoutTheMapping() => HeadlessTestApp.RunAsync(async () =>
+    {
+        MappedByteBuffer? mapping = null;
+        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
+        {
+            SearchFlushInterval = TimeSpan.FromMilliseconds(10),
+            SearchSource = snapshot => new MappingReleasedWhileReading(snapshot, mapping!),
+        };
+        await vm.OpenFileAsync(WriteFile(Ab(10)));
+        await vm.StructureUpdate;
+        try
+        {
+            mapping = (MappedByteBuffer)vm.Document!.Original;
+
+            vm.SearchText = "AB";
+            await vm.SearchUpdate;
+
+            Assert.Equal([10L], vm.SearchMatchOffsets);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    private sealed class MappingReleasedWhileReading(ByteBuffer inner, MappedByteBuffer mapping) : ByteBuffer
+    {
+        public override long Length => inner.Length;
+
+        public override byte ReadByte(long index) => inner.ReadByte(index);
+
+        public override void ReadBytes(long offset, byte[] buffer, int bufferOffset, int count)
+        {
+            mapping.ReleaseMapping();
+            try
+            {
+                inner.ReadBytes(offset, buffer, bufferOffset, count);
+            }
+            finally
+            {
+                mapping.RestoreMapping();
+            }
+        }
+    }
+
+    [Fact]
     public Task Edit_AfterSearch_ClearsSearchResults() => HeadlessTestApp.RunAsync(async () =>
     {
         var vm = CreateViewModel();

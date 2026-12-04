@@ -245,7 +245,7 @@ public partial class MainWindowViewModel
         var startedAt = Stopwatch.GetTimestamp();
         try
         {
-            var snapshot = document.CreateSnapshot();
+            var snapshot = document.CreateSequentialSnapshot();
             var source = SearchSource(snapshot);
             var reports = new ConcurrentQueue<SearchProgress>();
             var previous = _searchTail;
