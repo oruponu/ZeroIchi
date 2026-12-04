@@ -39,7 +39,7 @@ public sealed class BinaryDocument : IDisposable
     public bool IsModified => _pieceTable.Length != _original.Length || _pieceTable.HasAddPieces;
     public bool IsNew => FilePath == "";
     public bool IsSaving { get; private set; }
-    public bool IsUsable => _original is not MappedByteBuffer { IsMapped: false };
+    public bool IsUsable => _original is not MappedByteBuffer { IsReadable: false };
     public bool CanUndo => _undoRedoManager.CanUndo;
     public bool CanRedo => _undoRedoManager.CanRedo;
     internal ByteBuffer Original => _original;
@@ -275,7 +275,21 @@ public sealed class BinaryDocument : IDisposable
         else
             SaveInPlace(plan.Entries, plan.FinalSize);
 
-        ReloadOriginal(FilePath, plan.History);
+        ReloadSavedOriginal(plan);
+    }
+
+    // The unlocked original no longer matches the file, so it must not stay usable if the file cannot be mapped again
+    private void ReloadSavedOriginal(SavePlan plan)
+    {
+        try
+        {
+            ReloadOriginal(FilePath, plan.History);
+        }
+        catch
+        {
+            (_original as MappedByteBuffer)?.ReleaseMapping();
+            throw;
+        }
     }
 
     private void ReloadOriginal(string path, HistorySavePlan historyPlan)
@@ -293,14 +307,11 @@ public sealed class BinaryDocument : IDisposable
         var workBuffer = ArrayPool<byte>.Shared.Rent(81920);
         try
         {
-            // A mapped file cannot be overwritten, so release the mapping first
-            if (_original is MappedByteBuffer mapped)
-                mapped.ReleaseMapping();
-
             var historyInvalidated = false;
             try
             {
-                using var fs = new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None, bufferSize: 0);
+                (_original as MappedByteBuffer)?.UnlockForWrite();
+                using var fs = new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, MappedByteBuffer.WriterShare, bufferSize: 0);
                 if (fs.Length != originalLength) throw FileResizedExternally();
                 var stream = InPlaceStreamWrapper?.Invoke(fs) ?? fs;
                 try
@@ -367,11 +378,9 @@ public sealed class BinaryDocument : IDisposable
 
     private void ReplaceOriginalFile(string tempPath)
     {
-        if (_original is MappedByteBuffer mapped)
-            mapped.ReleaseMapping();
-
         try
         {
+            (_original as MappedByteBuffer)?.UnlockForWrite();
             MetadataCopier(FilePath, tempPath);
             ReplaceFile(tempPath, FilePath);
         }

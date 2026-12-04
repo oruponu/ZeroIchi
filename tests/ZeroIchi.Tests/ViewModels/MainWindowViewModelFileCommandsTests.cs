@@ -210,7 +210,7 @@ public sealed class MainWindowViewModelFileCommandsTests : IDisposable
         {
             vm.OnByteModified(0, 0xFF, cursorPositionAfter: 1);
 
-            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 await vm.SaveFileCommand.ExecuteAsync(null);
             }
@@ -236,7 +236,7 @@ public sealed class MainWindowViewModelFileCommandsTests : IDisposable
         {
             vm.OnByteModified(0, 0xFF, cursorPositionAfter: 1);
 
-            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 await vm.SaveFileCommand.ExecuteAsync(null);
             }
@@ -302,7 +302,7 @@ public sealed class MainWindowViewModelFileCommandsTests : IDisposable
             dialog.SaveChangesAnswer = SaveChangesResult.Save;
 
             bool result;
-            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 result = await vm.ConfirmDiscardChangesAsync();
             }

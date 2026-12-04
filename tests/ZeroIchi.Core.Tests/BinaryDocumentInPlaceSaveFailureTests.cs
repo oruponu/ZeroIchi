@@ -94,7 +94,7 @@ public sealed class BinaryDocumentInPlaceSaveFailureTests : IDisposable
         using var doc = BinaryDocument.Open(path);
         WriteByte(doc, 1, 0xAA);
 
-        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             Assert.Throws<IOException>(() => doc.Save());
         }
