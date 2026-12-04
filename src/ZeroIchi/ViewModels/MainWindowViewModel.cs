@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Runtime;
 using System.Threading.Tasks;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
@@ -321,9 +320,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 var oldDocument = Document;
                 Document = newDocument;
                 oldDocument?.Dispose();
-
-                GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
 
                 CursorPosition = 0;
                 SelectionStart = 0;
