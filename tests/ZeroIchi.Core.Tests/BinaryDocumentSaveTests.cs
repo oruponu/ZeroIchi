@@ -320,6 +320,61 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_FileTruncatedExternallyWithShift_ThrowsAndKeepsFile()
+    {
+        // Unix-only: Windows does not let another program resize a file the document has open.
+        if (OperatingSystem.IsWindows()) return;
+
+        var original = MakeSequential(8);
+        var path = CreateTestFile(original);
+
+        using var doc = BinaryDocument.Open(path);
+        doc.InsertBytes(0, [0xAA]);
+        TestFiles.ResizeFromAnotherHandle(path, 4);
+
+        await Assert.ThrowsAsync<IOException>(() => doc.SaveAsync());
+
+        Assert.False(File.Exists(path + ".zitmp"));
+        Assert.Equal(original[..4], await File.ReadAllBytesAsync(path));
+    }
+
+    [Fact]
+    public async Task Save_FileTruncatedExternallyInPlace_ThrowsAndKeepsFile()
+    {
+        // Unix-only: Windows does not let another program resize a file the document has open.
+        if (OperatingSystem.IsWindows()) return;
+
+        var original = MakeSequential(8);
+        var path = CreateTestFile(original);
+
+        using var doc = BinaryDocument.Open(path);
+        doc.WriteByte(6, 0xAA);
+        TestFiles.ResizeFromAnotherHandle(path, 4);
+
+        await Assert.ThrowsAsync<IOException>(() => doc.SaveAsync());
+
+        Assert.Equal(original[..4], await File.ReadAllBytesAsync(path));
+    }
+
+    [Fact]
+    public async Task Save_FileExtendedExternallyInPlace_ThrowsAndKeepsFile()
+    {
+        // Unix-only: Windows does not let another program resize a file the document has open.
+        if (OperatingSystem.IsWindows()) return;
+
+        var original = MakeSequential(8);
+        var path = CreateTestFile(original);
+
+        using var doc = BinaryDocument.Open(path);
+        doc.WriteByte(6, 0xAA);
+        TestFiles.ResizeFromAnotherHandle(path, 12);
+
+        await Assert.ThrowsAsync<IOException>(() => doc.SaveAsync());
+
+        Assert.Equal([.. original, 0, 0, 0, 0], await File.ReadAllBytesAsync(path));
+    }
+
+    [Fact]
     public async Task Open_CompletesInterruptedReplace()
     {
         var path = Path.Combine(_tempDir, "main.bin");
@@ -586,5 +641,25 @@ public sealed class BinaryDocumentSaveTests : IDisposable
         Assert.Equal(path, doc.FilePath);
         Assert.Equal(0xAA, doc.Buffer.ReadByte(0));
         doc.Dispose();
+    }
+
+    [Fact]
+    public async Task SaveAs_SourceTruncatedExternally_ThrowsAndCreatesNoTarget()
+    {
+        // Unix-only: Windows does not let another program resize a file the document has open.
+        if (OperatingSystem.IsWindows()) return;
+
+        var path = CreateTestFile(MakeSequential(8));
+        var targetPath = Path.Combine(_tempDir, "target.bin");
+
+        using var doc = BinaryDocument.Open(path);
+        doc.WriteByte(0, 0xAA);
+        TestFiles.ResizeFromAnotherHandle(path, 4);
+
+        await Assert.ThrowsAsync<IOException>(() => doc.SaveAsAsync(targetPath));
+
+        Assert.False(File.Exists(targetPath));
+        Assert.False(File.Exists(targetPath + ".zitmp"));
+        Assert.Equal(path, doc.FilePath);
     }
 }
