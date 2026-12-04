@@ -26,6 +26,8 @@ public sealed class BinaryDocument : IDisposable
     private PieceTable _pieceTable;
     private PieceTableByteBuffer _buffer;
     private readonly UndoRedoManager _undoRedoManager = new();
+    private readonly Lock _snapshotLock = new();
+    private int _liveSnapshotCount;
 
     public event EventHandler? Changed;
 
@@ -47,6 +49,14 @@ public sealed class BinaryDocument : IDisposable
     internal Action<string, string> MetadataCopier { get; set; } = FileMetadata.Copy;
     internal long UndoRetentionLimit { get; set; } = 64L * 1024 * 1024;
     internal PieceTable CurrentPieceTable => _pieceTable;
+    internal int LiveSnapshotCount
+    {
+        get
+        {
+            lock (_snapshotLock)
+                return _liveSnapshotCount;
+        }
+    }
 
     private BinaryDocument(string filePath, ByteBuffer original)
     {
@@ -170,7 +180,18 @@ public sealed class BinaryDocument : IDisposable
 
     public bool IsByteModified(long index) => _pieceTable.IsModified(index);
 
-    public ByteBuffer CreateSnapshot() => _pieceTable.CreateSnapshot();
+    public ByteBuffer CreateSnapshot()
+    {
+        lock (_snapshotLock)
+            _liveSnapshotCount++;
+        return _pieceTable.CreateSnapshot(released: ReleaseSnapshot);
+    }
+
+    private void ReleaseSnapshot()
+    {
+        lock (_snapshotLock)
+            _liveSnapshotCount--;
+    }
 
     public void Save()
     {
