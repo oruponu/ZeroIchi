@@ -88,6 +88,25 @@ public sealed class BinaryDocumentInPlaceSaveFailureTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveAsync_WhenRestoreAlsoFails_ClearsHistoryAndStaysModified()
+    {
+        var path = CreateTestFile([1, 2, 3, 4, 5, 6]);
+        using var doc = BinaryDocument.Open(path);
+        WriteByte(doc, 1, 0xAA);
+        WriteByte(doc, 4, 0xBB);
+        doc.InPlaceStreamWrapper = s => new FailingStream(s, failingWrite: 2, keepFailing: true);
+        var changedCount = 0;
+        doc.Changed += (_, _) => changedCount++;
+
+        await Assert.ThrowsAsync<IOException>(() => doc.SaveAsync());
+
+        Assert.False(doc.CanUndo);
+        Assert.True(doc.IsModified);
+        Assert.Equal([1, 0xAA, 3, 4, 0xBB, 6], ReadAll(doc));
+        Assert.Equal(1, changedCount);
+    }
+
+    [Fact]
     public void Save_WhenFileCannotBeOpened_KeepsHistory()
     {
         var path = CreateTestFile([1, 2, 3]);
