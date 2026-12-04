@@ -31,7 +31,7 @@ public sealed class FileByteBuffer : ByteBuffer
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _length);
         Span<byte> value = stackalloc byte[1];
-        RandomAccess.Read(_handle, value, index);
+        if (RandomAccess.Read(_handle, value, index) == 0) throw FileShortened();
         return value[0];
     }
 
@@ -43,10 +43,14 @@ public sealed class FileByteBuffer : ByteBuffer
         while (read < available)
         {
             var n = RandomAccess.Read(_handle, buffer.AsSpan(bufferOffset + read, available - read), offset + read);
-            if (n == 0) break;
+            if (n == 0) throw FileShortened();
             read += n;
         }
     }
+
+    // On Unix another program can truncate the file while it is open
+    private static EndOfStreamException FileShortened() =>
+        new("The file became shorter while it was being read.");
 
     public override void Dispose()
     {

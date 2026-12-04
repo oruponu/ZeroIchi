@@ -75,6 +75,32 @@ public sealed class FileByteBufferTests : IDisposable
     }
 
     [Fact]
+    public void ReadBytes_FileTruncatedAfterOpen_Throws()
+    {
+        // Unix-only: Windows does not let another handle resize a file opened with FileShare.Read.
+        if (OperatingSystem.IsWindows()) return;
+
+        var path = CreateTestFile([1, 2, 3, 4, 5, 6, 7, 8]);
+        using var buffer = new FileByteBuffer(path);
+        TestFiles.ResizeFromAnotherHandle(path, 4);
+
+        Assert.Throws<EndOfStreamException>(() => buffer.ReadBytes(0, new byte[8], 0, 8));
+    }
+
+    [Fact]
+    public void ReadByte_FileTruncatedAfterOpen_Throws()
+    {
+        // Unix-only: Windows does not let another handle resize a file opened with FileShare.Read.
+        if (OperatingSystem.IsWindows()) return;
+
+        var path = CreateTestFile([1, 2, 3, 4, 5, 6, 7, 8]);
+        using var buffer = new FileByteBuffer(path);
+        TestFiles.ResizeFromAnotherHandle(path, 4);
+
+        Assert.Throws<EndOfStreamException>(() => buffer.ReadByte(6));
+    }
+
+    [Fact]
     public void Length_OfAnEmptyFile_IsZero()
     {
         using var buffer = new FileByteBuffer(CreateTestFile([]));
