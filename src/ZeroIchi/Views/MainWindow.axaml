@@ -350,7 +350,7 @@
                                                      DataVersion="{Binding DataVersion}"
                                                      Document="{Binding Document}"
                                                      IsInsertMode="{Binding IsInsertMode}"
-                                                     IsReadOnly="{Binding IsSaving}"
+                                                     IsReadOnly="{Binding IsBusy}"
                                                      SearchMatchLength="{Binding SearchMatchLength}"
                                                      SearchMatchOffsets="{Binding SearchMatchOffsets}"
                                                      SelectionLength="{Binding SelectionLength}"
