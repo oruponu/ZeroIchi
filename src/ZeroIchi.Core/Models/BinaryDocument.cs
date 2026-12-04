@@ -2,6 +2,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using ZeroIchi.Models.Buffers;
@@ -225,7 +226,18 @@ public sealed class BinaryDocument : IDisposable
                 using var snapshot = CreateSaveSnapshot();
                 WriteTempFile(plan.TempPath, WrapSaveSource(snapshot), progress: null);
             }
-            FinishSave(plan);
+
+            var historyLost = new StrongBox<bool>();
+            try
+            {
+                WriteSavedFile(plan, historyLost);
+            }
+            catch
+            {
+                DiscardHistoryIf(historyLost.Value);
+                throw;
+            }
+            ReloadSavedOriginal(plan).Dispose();
         }
         finally
         {
@@ -251,7 +263,19 @@ public sealed class BinaryDocument : IDisposable
                 var source = WrapSaveSource(snapshot);
                 await Task.Run(() => WriteTempFile(plan.TempPath, source, progress));
             }
-            FinishSave(plan);
+
+            var historyLost = new StrongBox<bool>();
+            try
+            {
+                await Task.Run(() => WriteSavedFile(plan, historyLost));
+            }
+            catch
+            {
+                DiscardHistoryIf(historyLost.Value);
+                throw;
+            }
+            var previous = ReloadSavedOriginal(plan);
+            await Task.Run(previous.Dispose);
         }
         finally
         {
@@ -268,22 +292,30 @@ public sealed class BinaryDocument : IDisposable
         return new SavePlan(historyPlan, entries, finalSize, needsShift, FilePath + ".zitmp");
     }
 
-    private void FinishSave(SavePlan plan)
+    // Unlocks the original while writing, but keeps it readable, so the caller may read the document meanwhile
+    private void WriteSavedFile(SavePlan plan, StrongBox<bool> historyLost)
     {
         if (plan.NeedsShift)
             ReplaceOriginalFile(plan.TempPath);
         else
-            SaveInPlace(plan.Entries, plan.FinalSize);
+            SaveInPlace(plan.Entries, plan.FinalSize, historyLost);
+    }
 
-        ReloadSavedOriginal(plan);
+    private void DiscardHistoryIf(bool historyLost)
+    {
+        if (!historyLost) return;
+
+        _undoRedoManager.Clear();
+        if (IsUsable)
+            OnChanged();
     }
 
     // The unlocked original no longer matches the file, so it must not stay usable if the file cannot be mapped again
-    private void ReloadSavedOriginal(SavePlan plan)
+    private ByteBuffer ReloadSavedOriginal(SavePlan plan)
     {
         try
         {
-            ReloadOriginal(FilePath, plan.History);
+            return ReloadOriginal(FilePath, plan.History);
         }
         catch
         {
@@ -292,22 +324,22 @@ public sealed class BinaryDocument : IDisposable
         }
     }
 
-    private void ReloadOriginal(string path, HistorySavePlan historyPlan)
+    private ByteBuffer ReloadOriginal(string path, HistorySavePlan historyPlan)
     {
         var newOriginal = new MappedByteBuffer(path);
-        _original.Dispose();
+        var previous = _original;
         ResetPieceTable(newOriginal);
         CommitHistoryAfterSave(historyPlan);
+        return previous;
     }
 
-    private void SaveInPlace(WritePlanEntry[] entries, long finalSize)
+    private void SaveInPlace(WritePlanEntry[] entries, long finalSize, StrongBox<bool> historyLost)
     {
         var originalLength = _original.Length;
         var overwrittenRanges = ReadOverwrittenRanges(entries);
         var workBuffer = ArrayPool<byte>.Shared.Rent(81920);
         try
         {
-            var historyInvalidated = false;
             try
             {
                 (_original as MappedByteBuffer)?.UnlockForWrite();
@@ -321,19 +353,13 @@ public sealed class BinaryDocument : IDisposable
                 }
                 catch
                 {
-                    historyInvalidated = !TryRestoreOverwrittenRanges(stream, fs, overwrittenRanges, originalLength);
+                    historyLost.Value = !TryRestoreOverwrittenRanges(stream, fs, overwrittenRanges, originalLength);
                     throw;
                 }
             }
             catch
             {
                 (_original as MappedByteBuffer)?.RestoreMapping();
-                if (historyInvalidated)
-                {
-                    _undoRedoManager.Clear();
-                    if (IsUsable)
-                        OnChanged();
-                }
                 throw;
             }
         }
@@ -501,23 +527,10 @@ public sealed class BinaryDocument : IDisposable
                 await Task.Run(() => WriteTempFile(tempPath, source, progress));
             }
 
-            try
-            {
-                if (File.Exists(path))
-                {
-                    MetadataCopier(path, tempPath);
-                    ReplaceFile(tempPath, path);
-                }
-                else
-                    File.Move(tempPath, path);
-            }
-            catch
-            {
-                TryDeleteTempFile(tempPath);
-                throw;
-            }
+            await Task.Run(() => MoveSavedFile(tempPath, path));
 
-            ReloadOriginal(path, historyPlan);
+            var previous = ReloadOriginal(path, historyPlan);
+            await Task.Run(previous.Dispose);
 
             FilePath = path;
             FileName = Path.GetFileName(path);
@@ -528,6 +541,25 @@ public sealed class BinaryDocument : IDisposable
         }
 
         OnChanged();
+    }
+
+    private void MoveSavedFile(string tempPath, string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                MetadataCopier(path, tempPath);
+                ReplaceFile(tempPath, path);
+            }
+            else
+                File.Move(tempPath, path);
+        }
+        catch
+        {
+            TryDeleteTempFile(tempPath);
+            throw;
+        }
     }
 
     private bool IsCurrentFile(string path)

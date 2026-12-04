@@ -73,6 +73,58 @@ public sealed class BinaryDocumentBackgroundSaveTests : IDisposable
         }
     }
 
+    private sealed class WriteGate : IDisposable
+    {
+        private readonly ManualResetEventSlim _blocked = new();
+        private readonly ManualResetEventSlim _open = new();
+
+        public Stream Wrap(Stream inner) => new GatedStream(inner, this);
+
+        public void Block(string source, string destination) => Wait();
+
+        public bool WaitUntilBlocked() => _blocked.Wait(TimeSpan.FromSeconds(10));
+
+        public void Open() => _open.Set();
+
+        public void Dispose()
+        {
+            _open.Set();
+            _blocked.Dispose();
+            _open.Dispose();
+        }
+
+        private void Wait()
+        {
+            _blocked.Set();
+            _open.Wait(TimeSpan.FromSeconds(10));
+        }
+
+        private sealed class GatedStream(Stream inner, WriteGate gate) : Stream
+        {
+            public override bool CanRead => inner.CanRead;
+            public override bool CanSeek => inner.CanSeek;
+            public override bool CanWrite => inner.CanWrite;
+            public override long Length => inner.Length;
+
+            public override long Position
+            {
+                get => inner.Position;
+                set => inner.Position = value;
+            }
+
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                gate.Wait();
+                inner.Write(buffer, offset, count);
+            }
+
+            public override void Flush() => inner.Flush();
+            public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+            public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+            public override void SetLength(long value) => inner.SetLength(value);
+        }
+    }
+
     private static byte[] MakeSequential(int length)
     {
         var data = new byte[length];
@@ -192,7 +244,7 @@ public sealed class BinaryDocumentBackgroundSaveTests : IDisposable
     }
 
     [Fact]
-    public void SaveAsync_DoesNotYieldWhileTheOriginalIsUnmapped()
+    public void SaveAsync_KeepsTheDocumentUsableWheneverItYields()
     {
         var original = MakeSequential(FileLength);
         var path = CreateTestFile(original);
@@ -200,7 +252,7 @@ public sealed class BinaryDocumentBackgroundSaveTests : IDisposable
         doc.InsertBytes(0, [0xAA]);
         GatedByteBuffer? gate = null;
         doc.SaveSourceWrapper = s => gate = new GatedByteBuffer(s);
-        var callbacksWhileUnmapped = 0;
+        var callbacksWhileUnusable = 0;
 
         new FreshInstancePumpContext().Run(
             () =>
@@ -212,26 +264,57 @@ public sealed class BinaryDocumentBackgroundSaveTests : IDisposable
             () =>
             {
                 if (!doc.IsUsable)
-                    callbacksWhileUnmapped++;
+                    callbacksWhileUnusable++;
             });
 
-        Assert.Equal(0, callbacksWhileUnmapped);
+        Assert.Equal(0, callbacksWhileUnusable);
         Assert.Equal(WithLeadingByte(original), File.ReadAllBytes(path));
     }
 
     [Fact]
-    public async Task SaveAsync_InPlace_CompletesSynchronously()
+    public async Task SaveAsync_InPlace_WritesInTheBackgroundAndKeepsTheBufferReadable()
     {
-        var path = CreateTestFile(MakeSequential(FileLength));
+        var original = MakeSequential(FileLength);
+        var expected = (byte[])original.Clone();
+        expected[0] = 0xFF;
+        var path = CreateTestFile(original);
         using var doc = BinaryDocument.Open(path);
         doc.WriteByte(0, 0xFF);
-        var progress = new RecordingProgress();
+        using var gate = new WriteGate();
+        doc.InPlaceStreamWrapper = gate.Wrap;
 
-        var save = doc.SaveAsync(progress);
+        var save = doc.SaveAsync();
 
-        Assert.True(save.IsCompletedSuccessfully);
-        Assert.Empty(progress.Values);
+        Assert.True(gate.WaitUntilBlocked());
+        Assert.False(save.IsCompleted);
+        Assert.True(doc.IsUsable);
+        Assert.Equal(expected, doc.Buffer.SliceToArray(0, FileLength));
+        gate.Open();
         await save;
+        Assert.Equal(expected, await File.ReadAllBytesAsync(path));
+        Assert.False(doc.IsModified);
+    }
+
+    [Fact]
+    public async Task SaveAsync_WhileReplacingTheFile_KeepsTheBufferReadable()
+    {
+        var original = MakeSequential(FileLength);
+        var expected = WithLeadingByte(original);
+        var path = CreateTestFile(original);
+        using var doc = BinaryDocument.Open(path);
+        doc.InsertBytes(0, [0xAA]);
+        using var gate = new WriteGate();
+        doc.MetadataCopier = gate.Block;
+
+        var save = doc.SaveAsync();
+
+        Assert.True(gate.WaitUntilBlocked());
+        Assert.False(save.IsCompleted);
+        Assert.True(doc.IsUsable);
+        Assert.Equal(expected, doc.Buffer.SliceToArray(0, (int)doc.Buffer.Length));
+        gate.Open();
+        await save;
+        Assert.Equal(expected, await File.ReadAllBytesAsync(path));
     }
 
     [Fact]
