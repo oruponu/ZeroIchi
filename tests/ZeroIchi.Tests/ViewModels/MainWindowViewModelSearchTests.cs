@@ -68,6 +68,28 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     }
 
     [Fact]
+    public Task Search_ReleasesTheSnapshotWhenTheScanEnds() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = CreateGated();
+        await vm.OpenFileAsync(WriteFile(Ab(10)));
+        await vm.StructureUpdate;
+        try
+        {
+            vm.SearchText = "AB";
+            Assert.Equal(1, vm.Document!.LiveSnapshotCount);
+
+            _gates[0].OpenAll();
+            await vm.SearchUpdate;
+
+            Assert.Equal(0, vm.Document.LiveSnapshotCount);
+        }
+        finally
+        {
+            await CleanUpAsync(vm);
+        }
+    });
+
+    [Fact]
     public Task Edit_AfterSearch_ClearsSearchResults() => HeadlessTestApp.RunAsync(async () =>
     {
         var vm = CreateViewModel();

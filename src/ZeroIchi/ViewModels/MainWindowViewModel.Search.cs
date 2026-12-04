@@ -245,14 +245,22 @@ public partial class MainWindowViewModel
         var startedAt = Stopwatch.GetTimestamp();
         try
         {
-            var snapshot = SearchSource(document.CreateSnapshot());
+            var snapshot = document.CreateSnapshot();
+            var source = SearchSource(snapshot);
             var reports = new ConcurrentQueue<SearchProgress>();
             var previous = _searchTail;
             var scan = Task.Run(async () =>
             {
-                await previous;
-                cancellationToken.ThrowIfCancellationRequested();
-                ByteSearcher.Scan(snapshot, pattern, start, MaxSearchMatches, reports.Enqueue, cancellationToken);
+                try
+                {
+                    await previous;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ByteSearcher.Scan(source, pattern, start, MaxSearchMatches, reports.Enqueue, cancellationToken);
+                }
+                finally
+                {
+                    snapshot.Dispose();
+                }
             });
             _searchTail = scan.ContinueWith(static _ => { }, TaskScheduler.Default);
 

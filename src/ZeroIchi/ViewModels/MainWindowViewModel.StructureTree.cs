@@ -109,9 +109,16 @@ public partial class MainWindowViewModel
             var previous = _parseTail;
             var parse = Task.Run(async () =>
             {
-                await previous;
-                cancellationToken.ThrowIfCancellationRequested();
-                return StructureAnalysis.Analyze(formats, snapshot, cancellationToken);
+                try
+                {
+                    await previous;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return StructureAnalysis.Analyze(formats, snapshot, cancellationToken);
+                }
+                finally
+                {
+                    snapshot.Dispose();
+                }
             });
             _parseTail = parse.ContinueWith(static _ => { }, TaskScheduler.Default);
             if (await Task.WhenAny(parse, Task.Delay(StructureBusyDelay, cancellationToken)) != parse

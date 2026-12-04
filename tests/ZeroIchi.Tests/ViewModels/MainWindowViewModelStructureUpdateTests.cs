@@ -126,6 +126,51 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
     }
 
     [Fact]
+    public Task Parse_ReleasesTheSnapshotWhenItEnds() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var gate = new GateNative();
+        var vm = Create(Registry(gate, GateYaml), TimeSpan.Zero);
+        await vm.OpenFileAsync(Write("a.bin", "ZI\u0005"u8.ToArray()));
+        try
+        {
+            await WaitUntil(() => gate.Entered.IsSet);
+            Assert.Equal(1, vm.Document!.LiveSnapshotCount);
+
+            gate.Release.Set();
+            await vm.StructureUpdate;
+
+            Assert.Equal(0, vm.Document.LiveSnapshotCount);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task Edit_WhileParsing_ReleasesTheSnapshotsOfBothParses() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var gate = new GateNative(honorsCancellation: false);
+        var vm = Create(Registry(gate, GateYaml), TimeSpan.Zero);
+        await vm.OpenFileAsync(Write("a.bin", "ZI\u0005"u8.ToArray()));
+        try
+        {
+            await WaitUntil(() => gate.Entered.IsSet);
+
+            vm.OnByteModified(2, 9, cursorPositionAfter: 2);
+            await WaitUntil(() => vm.Document!.LiveSnapshotCount == 2);
+            gate.Release.Set();
+            await vm.StructureUpdate;
+
+            Assert.Equal(0, vm.Document!.LiveSnapshotCount);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
     public Task Edits_InQuickSuccession_ParseOnlyOnce() => HeadlessTestApp.RunAsync(async () =>
     {
         var gate = new GateNative();
