@@ -601,6 +601,10 @@ public sealed class BinaryDocument : IDisposable
             outputOffset += piece.Length;
         }
 
+        // Truncated bytes are not backed up, so a failed in-place save could not restore them
+        if (outputOffset < _original.Length)
+            needsShift = true;
+
         return (entries, outputOffset, needsShift);
     }
 
