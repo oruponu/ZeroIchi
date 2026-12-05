@@ -59,6 +59,15 @@ public sealed class FileStructureTreeTests
     }
 
     [Fact]
+    public void From_ThrowsWhenCancelled()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() => FileStructureTree.From(Info("root", Info("a")), cts.Token));
+    }
+
+    [Fact]
     public void Children_IndexOutsideTheRangeThrows()
     {
         var children = FileStructureTree.From(Info("root", Info("a"))).Root.Children;
