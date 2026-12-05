@@ -429,8 +429,8 @@ public sealed class KsyInterpreterUserTypeTests
 
         Assert.Null(error);
         Assert.NotNull(root);
-        Assert.Equal("Nesting is too deep for the available stack", Node(root, "未解析").Error?.Message);
-        Assert.Equal("StackLimit()", Summary(Node(root, "未解析").Error));
+        Assert.Equal("Nesting is too deep for the available stack", Node(root.Value, "未解析").Error?.Message);
+        Assert.Equal("StackLimit()", Summary(Node(root.Value, "未解析").Error));
     }
 
     [Fact]

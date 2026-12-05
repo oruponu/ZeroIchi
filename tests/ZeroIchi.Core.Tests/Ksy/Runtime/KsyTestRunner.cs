@@ -21,9 +21,15 @@ internal static class KsyTestRunner
         var node = root;
         foreach (var name in path.Split('/'))
         {
-            var next = node.Children.FirstOrDefault(c => DisplayName(c) == name);
+            FileStructureNode? next = null;
+            foreach (var child in node.Children)
+            {
+                if (DisplayName(child) != name) continue;
+                next = child;
+                break;
+            }
             Assert.True(next is not null, $"'{name}' not found under '{node.Name}' ({Names(node)})");
-            node = next;
+            node = next.Value;
         }
         return node;
     }

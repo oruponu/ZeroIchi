@@ -34,17 +34,19 @@ internal sealed partial class KsyRun(
         }
 
         _frozen = true;
-        var children = BuildChildren(root);
-        if (Failure is { } failure) children.Add(Unparsed(failure, Parsed));
-        return new FileStructureNode
+        var builder = new FileStructureTreeBuilder(new FileStructureRow
         {
             Name = format.Id,
             Offset = 0,
             Length = buffer.Length,
-            Children = children,
+            Description = "",
+            HasRange = true,
             Error = Nodes.Row(root).Error,
             IsIncomplete = Nodes.Row(root).IsIncomplete,
-        };
+        });
+        AddChildren(builder, root);
+        if (Failure is { } failure) builder.Add(0, Unparsed(failure, Parsed));
+        return builder.Build(cancellationToken).Root;
     }
 
     internal KsyNodeTable Nodes { get; } = new();
@@ -206,40 +208,35 @@ internal sealed partial class KsyRun(
         }
     }
 
-    private FileStructureNode Unparsed(Exception failure, bool parsed)
+    private FileStructureRow Unparsed(Exception failure, bool parsed)
     {
         var offset = !parsed && ReferenceEquals(_observed, failure) && _failOffset is { } observed
             ? Math.Clamp(observed, 0, buffer.Length)
             : buffer.Length;
-        return new FileStructureNode
+        return new FileStructureRow
         {
             Name = "",
             Offset = offset,
             Length = buffer.Length - offset,
+            Description = "",
+            HasRange = true,
             IsUnparsed = true,
             Error = ErrorOf(failure),
         };
     }
 
-    // A child row is always added after its parent row, so building from the last row builds children first
-    private List<FileStructureNode> BuildChildren(int top)
+    private void AddChildren(FileStructureTreeBuilder builder, int root)
     {
-        var built = new FileStructureNode?[Nodes.Count];
-        for (var node = Nodes.Count - 1; node > top; node--)
+        var pending = new Queue<(int Node, int Output)>();
+        pending.Enqueue((root, 0));
+        while (pending.TryDequeue(out var item))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            built[node] = Build(node, built);
+            foreach (var child in Nodes.Children(item.Node))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                pending.Enqueue((child, builder.Add(item.Output, Output(child))));
+            }
         }
-        return Collect(top, built);
-    }
-
-    private List<FileStructureNode> Collect(int node, FileStructureNode?[] built)
-    {
-        var count = 0;
-        foreach (var _ in Nodes.Children(node)) count++;
-        var children = new List<FileStructureNode>(count);
-        foreach (var child in Nodes.Children(node)) children.Add(built[child]!);
-        return children;
     }
 
     private static (string Text, ValueKind Kind) Describe(in KsyNodeRow row)
@@ -250,13 +247,13 @@ internal sealed partial class KsyRun(
             : KsyDescriptions.Describe(row.Value);
     }
 
-    private FileStructureNode Build(int node, FileStructureNode?[] built)
+    private FileStructureRow Output(int node)
     {
         var row = Nodes.Row(node);
         var hasRange = row.Stream is { IsFileBacked: true };
         var (text, kind) = row.FixedDescription ?? Describe(row);
 
-        return new FileStructureNode
+        return new FileStructureRow
         {
             Name = row.DisplayName,
             FieldId = row.FieldId,
@@ -264,7 +261,6 @@ internal sealed partial class KsyRun(
             Length = hasRange ? (row.End ?? row.Start) - row.Start : 0,
             Description = text,
             ValueKind = hasRange ? kind : ValueKind.None,
-            Children = Collect(node, built),
             HasRange = hasRange,
             Error = row.Error,
             IsIncomplete = row.IsIncomplete,

@@ -4,11 +4,11 @@ namespace ZeroIchi.Tests.FileStructure;
 
 public sealed class StructureColorMapTests
 {
-    private static FileStructureNode Leaf(long offset, long length, ValueKind kind) =>
+    private static FileStructureNodeInfo Leaf(long offset, long length, ValueKind kind) =>
         new() { Name = "n", Offset = offset, Length = length, ValueKind = kind };
 
-    private static StructureColorMap Build(params FileStructureNode[] leaves) =>
-        StructureColorMap.Build(new FileStructureNode { Name = "root", Offset = 0, Length = 0, Children = leaves });
+    private static StructureColorMap Build(params FileStructureNodeInfo[] leaves) =>
+        StructureColorMap.Build(FileStructureTree.From(new FileStructureNodeInfo { Name = "root", Offset = 0, Length = 0, Children = leaves }).Root);
 
     [Fact]
     public void GetValueKind_FindsRangesGivenOutOfOrder()

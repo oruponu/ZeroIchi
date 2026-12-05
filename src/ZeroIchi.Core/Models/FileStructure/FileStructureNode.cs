@@ -1,20 +1,92 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace ZeroIchi.Models.FileStructure;
 
-public sealed class FileStructureNode
+public readonly struct FileStructureNode : IEquatable<FileStructureNode>
 {
-    public required string Name { get; init; }
-    public string? FieldId { get; init; }
-    public required long Offset { get; init; }
-    public required long Length { get; init; }
-    public string Description { get; init; } = "";
-    public ValueKind ValueKind { get; init; }
-    public IReadOnlyList<FileStructureNode> Children { get; init; } = [];
-    public bool HasRange { get; init; } = true;
-    public FileStructureError? Error { get; init; }
-    public bool IsIncomplete { get; init; }
-    public bool IsUnparsed { get; init; }
+    private readonly int _index;
 
-    public bool HasChildren => Children.Count > 0;
+    internal FileStructureNode(FileStructureTree tree, int index)
+    {
+        Tree = tree;
+        _index = index;
+    }
+
+    public FileStructureTree Tree { get; }
+
+    public string Name => Row.Name;
+    public string? FieldId => Row.FieldId;
+    public long Offset => Row.Offset;
+    public long Length => Row.Length;
+    public string Description => Row.Description;
+    public ValueKind ValueKind => Row.ValueKind;
+    public FileStructureNodeList Children => new(Tree, Row.FirstChild, Row.ChildCount);
+    public bool HasRange => Row.HasRange;
+    public FileStructureError? Error => Row.Error;
+    public bool IsIncomplete => Row.IsIncomplete;
+    public bool IsUnparsed => Row.IsUnparsed;
+    public bool HasChildren => Row.ChildCount > 0;
+
+    private ref readonly FileStructureRow Row => ref Tree.Row(_index);
+
+    public bool Equals(FileStructureNode other) => ReferenceEquals(Tree, other.Tree) && _index == other._index;
+
+    public override bool Equals(object? obj) => obj is FileStructureNode other && Equals(other);
+
+    public override int GetHashCode() => HashCode.Combine(Tree, _index);
+
+    public static bool operator ==(FileStructureNode left, FileStructureNode right) => left.Equals(right);
+
+    public static bool operator !=(FileStructureNode left, FileStructureNode right) => !left.Equals(right);
+}
+
+public readonly struct FileStructureNodeList : IReadOnlyList<FileStructureNode>
+{
+    private readonly FileStructureTree _tree;
+    private readonly int _start;
+
+    internal FileStructureNodeList(FileStructureTree tree, int start, int count)
+    {
+        _tree = tree;
+        _start = start;
+        Count = count;
+    }
+
+    public int Count { get; }
+
+    public FileStructureNode this[int index] => (uint)index < (uint)Count
+        ? new FileStructureNode(_tree, _start + index)
+        : throw new ArgumentOutOfRangeException(nameof(index));
+
+    public Enumerator GetEnumerator() => new(this);
+
+    IEnumerator<FileStructureNode> IEnumerable<FileStructureNode>.GetEnumerator() => GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public struct Enumerator : IEnumerator<FileStructureNode>
+    {
+        private readonly FileStructureNodeList _list;
+        private int _index;
+
+        internal Enumerator(FileStructureNodeList list)
+        {
+            _list = list;
+            _index = -1;
+        }
+
+        public readonly FileStructureNode Current => new(_list._tree, _list._start + _index);
+
+        readonly object IEnumerator.Current => Current;
+
+        public bool MoveNext() => ++_index < _list.Count;
+
+        public void Reset() => _index = -1;
+
+        public readonly void Dispose()
+        {
+        }
+    }
 }

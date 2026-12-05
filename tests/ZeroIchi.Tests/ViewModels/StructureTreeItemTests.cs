@@ -9,9 +9,11 @@ namespace ZeroIchi.Tests.ViewModels;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class StructureTreeItemTests
 {
+    private static FileStructureNode Node(FileStructureNodeInfo info) => FileStructureTree.From(info).Root;
+
     private static StructureTreeItem Item(string description = "", string? error = null, bool hasRange = true,
         bool isIncomplete = false) =>
-        new(new FileStructureNode
+        new(Node(new FileStructureNodeInfo
         {
             Name = "n",
             Offset = 0,
@@ -21,7 +23,7 @@ public sealed class StructureTreeItemTests
             Error = error is null ? null : FileStructureError.Other(error),
             HasRange = hasRange,
             IsIncomplete = isIncomplete,
-        }, 0);
+        }), 0);
 
     [Fact]
     public void Description_FollowsTheValueWithTheError()
@@ -34,13 +36,13 @@ public sealed class StructureTreeItemTests
     [Fact]
     public void Description_ShowsTheErrorInJapanese()
     {
-        var item = new StructureTreeItem(new FileStructureNode
+        var item = new StructureTreeItem(Node(new FileStructureNodeInfo
         {
             Name = "n",
             Offset = 0,
             Length = 0,
             Error = FileStructureError.EndOfData(1, false, 4, 2, "Unexpected end of stream"),
-        }, 0);
+        }), 0);
 
         Assert.Equal("データ不足: 位置 0x1 で 4 バイト必要 (残り 2 バイト)", item.Description);
     }
@@ -56,14 +58,14 @@ public sealed class StructureTreeItemTests
     [Fact]
     public void UnparsedNode_ShowsItsReasonInTheDefaultColor()
     {
-        var item = new StructureTreeItem(new FileStructureNode
+        var item = new StructureTreeItem(Node(new FileStructureNodeInfo
         {
             Name = "",
             Offset = 3,
             Length = 5,
             IsUnparsed = true,
             Error = FileStructureError.Limit(FileStructureErrorKind.NodeBudget, 50, "Node budget exceeded"),
-        }, 0);
+        }), 0);
 
         Assert.Equal(("未解析", "ノード数の上限 (50) に到達"), (item.Name, item.Description));
         Assert.Equal(Color.Parse("#808080"), Assert.IsAssignableFrom<ISolidColorBrush>(item.DescriptionForeground).Color);
@@ -86,7 +88,7 @@ public sealed class StructureTreeItemTests
     [InlineData(ValueKind.Bytes)]
     public void DescriptionForeground_IsImmutableSoAnyThreadCanRenderIt(ValueKind kind)
     {
-        var item = new StructureTreeItem(new FileStructureNode { Name = "n", Offset = 0, Length = 1, ValueKind = kind }, 0);
+        var item = new StructureTreeItem(Node(new FileStructureNodeInfo { Name = "n", Offset = 0, Length = 1, ValueKind = kind }), 0);
 
         Assert.IsAssignableFrom<IImmutableBrush>(item.DescriptionForeground);
         Assert.IsAssignableFrom<IImmutableBrush>(Item("5", "broken").DescriptionForeground);
@@ -108,21 +110,21 @@ public sealed class StructureTreeItemTests
     [Fact]
     public Task Texts_FollowTheCulture() => HeadlessTestApp.RunAsync(() =>
     {
-        var unparsed = new StructureTreeItem(new FileStructureNode
+        var unparsed = new StructureTreeItem(Node(new FileStructureNodeInfo
         {
             Name = "",
             Offset = 0,
             Length = 1,
             IsUnparsed = true,
-        }, 0);
-        var incompleteWithError = new StructureTreeItem(new FileStructureNode
+        }), 0);
+        var incompleteWithError = new StructureTreeItem(Node(new FileStructureNodeInfo
         {
             Name = "n",
             Offset = 0,
             Length = 0,
             IsIncomplete = true,
             Error = FileStructureError.EndOfData(1, false, 4, 2, "Unexpected end of stream"),
-        }, 0);
+        }), 0);
 
         try
         {
