@@ -12,20 +12,14 @@ internal static class KsyDescriptions
 
     public static (string Text, ValueKind Kind) Describe(KsValue value) => value.Kind switch
     {
-        KsValueKind.Int => (value.AsInt.ToString(CultureInfo.InvariantCulture), ValueKind.Numeric),
-        KsValueKind.Float => (value.AsFloat.ToString("G", CultureInfo.InvariantCulture), ValueKind.Numeric),
-        KsValueKind.Bool => (value.AsBool ? "true" : "false", ValueKind.Numeric),
-        KsValueKind.Enum => (EnumText(value), ValueKind.Numeric),
+        KsValueKind.Int => (NumberText.Integer(value.AsInt), ValueKind.Numeric),
+        KsValueKind.Float => (NumberText.Float(value.AsFloat), ValueKind.Numeric),
+        KsValueKind.Bool => (NumberText.Boolean(value.AsBool), ValueKind.Numeric),
+        KsValueKind.Enum => (NumberText.Enum(value.EnumValue, value.EnumType.GetName(value.EnumValue)), ValueKind.Numeric),
         KsValueKind.String => (Truncate(value.AsString), ValueKind.Ascii),
         KsValueKind.Bytes => (Bytes(value.AsBytes), ValueKind.Bytes),
         _ => ("", ValueKind.None),
     };
-
-    public static string EnumText(KsValue value)
-    {
-        var number = value.EnumValue.ToString(CultureInfo.InvariantCulture);
-        return value.EnumType.GetName(value.EnumValue) is { } name ? $"{number} ({name})" : number;
-    }
 
     public static string Truncate(string text)
     {

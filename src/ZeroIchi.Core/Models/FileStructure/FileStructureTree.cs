@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 
 namespace ZeroIchi.Models.FileStructure;
@@ -62,6 +63,17 @@ internal struct FileStructureRow
     public FileStructureError? Error;
     public int FirstChild;
     public int ChildCount;
+}
+
+internal static class NumberText
+{
+    public static string Integer(Int128 value) => value.ToString(CultureInfo.InvariantCulture);
+
+    public static string Float(double value) => value.ToString("G", CultureInfo.InvariantCulture);
+
+    public static string Boolean(bool value) => value ? "true" : "false";
+
+    public static string Enum(Int128 value, string? name) => name is null ? Integer(value) : $"{Integer(value)} ({name})";
 }
 
 internal sealed class FileStructureTreeBuilder
