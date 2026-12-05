@@ -25,7 +25,8 @@ internal sealed partial class KsyRun(
         var root = Nodes.Add(format.Id, KsyNodeTable.None, null, stream, 0);
         try
         {
-            Guard(root, () => ReadObject(format.Root, null, null, stream, [], root));
+            Guard(root, (format.Root, stream, root),
+                static (run, s) => run.ReadObject(s.Root, null, null, s.stream, [], s.root));
             Parsed = true;
             EvaluateForDisplay();
         }
@@ -96,11 +97,11 @@ internal sealed partial class KsyRun(
         }
     }
 
-    private T Guard<T>(int node, Func<T> read)
+    private TResult Guard<TState, TResult>(int node, TState state, Func<KsyRun, TState, TResult> read)
     {
         try
         {
-            var result = read();
+            var result = read(this, state);
             ref var row = ref Nodes.Row(node);
             row.End = row.Stream?.Position ?? row.Start;
             return result;

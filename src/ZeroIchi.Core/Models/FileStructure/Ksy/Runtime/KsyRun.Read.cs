@@ -102,7 +102,8 @@ internal sealed partial class KsyRun
             attribute.DataType is KsyBitType ? io.BitStart : io.Position);
         Nodes.Row(container).IsContainer = true;
         Nodes.Attach(slot, container);
-        return Guard(container, () => ReadRepeat(obj, attribute, io, container, scope));
+        return Guard(container, (obj, attribute, io, container, scope),
+            static (run, s) => run.ReadRepeat(s.obj, s.attribute, s.io, s.container, s.scope));
     }
 
     private KsValue ReadRepeat(KsObject obj, KsyAttribute attribute, KsStream io, int container, IKsEvalScope scope)
@@ -146,7 +147,8 @@ internal sealed partial class KsyRun
         var node = NewNode(attribute.Id, elementIndex, attribute.Id, io,
             attribute.DataType is KsyBitType ? io.BitStart : io.Position);
         Nodes.Attach(slot, node);
-        return Guard(node, () => ReadElementValue(obj, attribute, io, node, scope));
+        return Guard(node, (obj, attribute, io, node, scope),
+            static (run, s) => run.ReadElementValue(s.obj, s.attribute, s.io, s.node, s.scope));
     }
 
     private KsValue ReadElementValue(KsObject obj, KsyAttribute attribute, KsStream io, int node, IKsEvalScope scope)

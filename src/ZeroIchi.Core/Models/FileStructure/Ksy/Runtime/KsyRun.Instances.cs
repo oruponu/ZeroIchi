@@ -60,10 +60,10 @@ internal sealed partial class KsyRun
 
         var node = NewNode(attribute.Id, KsyNodeTable.None, attribute.Id, null, 0);
         Nodes.Attach(KsyNodeSlot.InstanceOf(obj.Node, index), node);
-        return Guard(node, () =>
+        return Guard(node, (obj, attribute, node), static (run, s) =>
         {
-            var value = ComputeValue(obj, attribute);
-            Nodes.Row(node).Value = value;
+            var value = ComputeValue(s.obj, s.attribute);
+            run.Nodes.Row(s.node).Value = value;
             return value;
         });
     }
