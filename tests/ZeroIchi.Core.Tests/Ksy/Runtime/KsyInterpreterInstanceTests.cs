@@ -357,7 +357,7 @@ public sealed class KsyInterpreterInstanceTests
 
             var root = Parse(yaml, data, new KsyParseOptions { NodeBudget = 2_000 });
 
-            Assert.NotNull(root);
+            Assert.NotNull(root.Tree);
         }
     }
 }
