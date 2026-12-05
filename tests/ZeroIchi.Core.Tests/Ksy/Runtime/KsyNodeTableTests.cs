@@ -7,7 +7,7 @@ public sealed class KsyNodeTableTests
     private static List<string> Names(KsyNodeTable table, int node)
     {
         var names = new List<string>();
-        foreach (var child in table.Children(node)) names.Add(table.Row(child).DisplayName);
+        foreach (var child in table.Children(node)) names.Add(table.Row(child).Name);
         return names;
     }
 
@@ -23,15 +23,6 @@ public sealed class KsyNodeTableTests
         table.Attach(KsyNodeSlot.InstanceOf(root, 0), table.Add("y", KsyNodeTable.None, "y", null, 0));
 
         Assert.Equal(["a", "b", "y", "x"], Names(table, root));
-    }
-
-    [Fact]
-    public void DisplayName_AddsTheIndexOfARepeatElement()
-    {
-        var table = new KsyNodeTable();
-
-        Assert.Equal("items[2]", table.Row(table.Add("items", 2, "items", null, 0)).DisplayName);
-        Assert.Equal("a", table.Row(table.Add("a", KsyNodeTable.None, "a", null, 0)).DisplayName);
     }
 
     [Fact]

@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 
 namespace ZeroIchi.Models.FileStructure.Ksy.Runtime;
@@ -81,10 +80,6 @@ internal struct KsyNodeRow
     public int NextSibling;
     public int InstanceStart;
     public int InstanceCount;
-
-    public readonly string DisplayName => ElementIndex == KsyNodeTable.None
-        ? Name
-        : string.Create(CultureInfo.InvariantCulture, $"{Name}[{ElementIndex}]");
 }
 
 internal readonly record struct KsyNodeSlot(int Parent, int Instance)

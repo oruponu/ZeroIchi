@@ -32,6 +32,7 @@ public sealed class FileStructureTree
     private static FileStructureRow RowOf(FileStructureNodeInfo info) => new()
     {
         Name = info.Name,
+        ElementIndex = FileStructureRow.NoElement,
         FieldId = info.FieldId,
         Offset = info.Offset,
         Length = info.Length,
@@ -46,7 +47,10 @@ public sealed class FileStructureTree
 
 internal struct FileStructureRow
 {
+    public const int NoElement = -1;
+
     public string Name;
+    public int ElementIndex;
     public string? FieldId;
     public long Offset;
     public long Length;

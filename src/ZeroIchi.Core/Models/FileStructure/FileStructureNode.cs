@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace ZeroIchi.Models.FileStructure;
 
@@ -16,7 +17,9 @@ public readonly struct FileStructureNode : IEquatable<FileStructureNode>
 
     public FileStructureTree Tree { get; }
 
-    public string Name => Row.Name;
+    public string Name => Row.ElementIndex == FileStructureRow.NoElement
+        ? Row.Name
+        : string.Create(CultureInfo.InvariantCulture, $"{Row.Name}[{Row.ElementIndex}]");
     public string? FieldId => Row.FieldId;
     public long Offset => Row.Offset;
     public long Length => Row.Length;

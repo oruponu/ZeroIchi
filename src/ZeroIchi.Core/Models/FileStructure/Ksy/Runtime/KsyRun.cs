@@ -37,6 +37,7 @@ internal sealed partial class KsyRun(
         var builder = new FileStructureTreeBuilder(new FileStructureRow
         {
             Name = format.Id,
+            ElementIndex = FileStructureRow.NoElement,
             Offset = 0,
             Length = buffer.Length,
             Description = "",
@@ -216,6 +217,7 @@ internal sealed partial class KsyRun(
         return new FileStructureRow
         {
             Name = "",
+            ElementIndex = FileStructureRow.NoElement,
             Offset = offset,
             Length = buffer.Length - offset,
             Description = "",
@@ -255,7 +257,8 @@ internal sealed partial class KsyRun(
 
         return new FileStructureRow
         {
-            Name = row.DisplayName,
+            Name = row.Name,
+            ElementIndex = row.ElementIndex == KsyNodeTable.None ? FileStructureRow.NoElement : row.ElementIndex,
             FieldId = row.FieldId,
             Offset = hasRange ? row.Stream!.FileOffset(row.Start) : 0,
             Length = hasRange ? (row.End ?? row.Start) - row.Start : 0,
