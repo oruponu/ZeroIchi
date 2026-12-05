@@ -60,6 +60,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         SearchBar.PropertyChanged += OnOverlayBarPropertyChanged;
         GoToOffsetBar.PropertyChanged += OnOverlayBarPropertyChanged;
         StructureTreeList.Tapped += OnStructureTreeTapped;
+        StructureTreeList.ContainerClearing += OnStructureTreeContainerClearing;
         InsertModeIndicator.Tapped += OnInsertModeIndicatorTapped;
         FileMenu.SubmenuOpened += OnFileMenuOpened;
         Opened += (_, _) => HexView.Focus();
@@ -292,6 +293,10 @@ public sealed partial class MainWindow : Window, IShellWindow
             vm.SelectStructureItemRange(item);
         }
     }
+
+    // Recycled containers keep the DataContext, which would keep the old tree alive
+    private static void OnStructureTreeContainerClearing(object? sender, ContainerClearingEventArgs e)
+        => e.Container.ClearValue(DataContextProperty);
 
     private void OnInsertModeIndicatorTapped(object? sender, TappedEventArgs e)
         => (DataContext as MainWindowViewModel)?.ToggleInsertModeCommand.Execute(null);

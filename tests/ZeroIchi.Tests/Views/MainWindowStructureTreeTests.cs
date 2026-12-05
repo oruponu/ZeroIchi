@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -38,7 +39,14 @@ public sealed class MainWindowStructureTreeTests : IDisposable
 
     public void Dispose() => Directory.Delete(_tempDir, recursive: true);
 
-    private async Task RunAsync(Action<MainWindowViewModel, MainWindow> action)
+    private Task RunAsync(Action<MainWindowViewModel, MainWindow> action)
+        => RunAsync((vm, window) =>
+        {
+            action(vm, window);
+            return Task.CompletedTask;
+        });
+
+    private async Task RunAsync(Func<MainWindowViewModel, MainWindow, Task> action)
     {
         var path = Path.Combine(_tempDir, "a.bin");
         File.WriteAllBytes(path, "ZI\u0005"u8.ToArray());
@@ -54,7 +62,7 @@ public sealed class MainWindowStructureTreeTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         try
         {
-            action(vm, window);
+            await action(vm, window);
         }
         finally
         {
@@ -105,4 +113,27 @@ public sealed class MainWindowStructureTreeTests : IDisposable
         Assert.Contains(vm.StructureTreeItems, i => i.Name == "len");
         Assert.Equal((1L, 1L, 1L), (vm.CursorPosition, vm.SelectionStart, vm.SelectionLength));
     }));
+
+    [Fact]
+    public Task OpeningAFileWithoutStructure_ReleasesTheOldTreeItems() => HeadlessTestApp.RunAsync(() => RunAsync(async (vm, window) =>
+    {
+        SelectInsideMagic(vm);
+        var items = WeakItems(vm);
+        var path = Path.Combine(_tempDir, "b.bin");
+        File.WriteAllBytes(path, "XY"u8.ToArray());
+
+        await vm.OpenFileAsync(path);
+        await vm.StructureUpdate;
+        Dispatcher.UIThread.RunJobs();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.Empty(vm.StructureTreeItems);
+        Assert.All(items, item => Assert.False(item.TryGetTarget(out _)));
+    }));
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference<StructureTreeItem>[] WeakItems(MainWindowViewModel vm) =>
+        [.. vm.StructureTreeItems.Select(i => new WeakReference<StructureTreeItem>(i))];
 }
