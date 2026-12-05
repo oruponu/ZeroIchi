@@ -23,7 +23,14 @@ public readonly struct FileStructureNode : IEquatable<FileStructureNode>
     public string? FieldId => Row.FieldId;
     public long Offset => Row.Offset;
     public long Length => Row.Length;
-    public string Description => Row.Description;
+    public string Description => Row.DescriptionKind switch
+    {
+        DescriptionKind.Integer => NumberText.Integer(Row.Number),
+        DescriptionKind.Float => NumberText.Float(BitConverter.Int64BitsToDouble(Row.Number)),
+        DescriptionKind.Boolean => NumberText.Boolean(Row.Number != 0),
+        DescriptionKind.Enum => NumberText.Enum(Row.Number, Row.Description),
+        _ => Row.Description!,
+    };
     public ValueKind ValueKind => Row.ValueKind;
     public FileStructureNodeList Children => new(Tree, Row.FirstChild, Row.ChildCount);
     public bool HasRange => Row.HasRange;

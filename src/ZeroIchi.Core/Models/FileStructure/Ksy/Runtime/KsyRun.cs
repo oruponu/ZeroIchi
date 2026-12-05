@@ -241,32 +241,65 @@ internal sealed partial class KsyRun(
         }
     }
 
-    private static (string Text, ValueKind Kind) Describe(in KsyNodeRow row)
+    private static void Describe(in KsyNodeRow row, ref FileStructureRow output)
     {
-        if (row.IsContainer) return ("", ValueKind.None);
-        return row.Value is { Kind: KsValueKind.Struct, AsStruct: KsObject obj }
-            ? (KsySummary.Describe(obj), ValueKind.None)
-            : KsyDescriptions.Describe(row.Value);
+        if (row.FixedDescription is var (text, kind))
+        {
+            (output.Description, output.ValueKind) = (text, kind);
+            return;
+        }
+        if (row.IsContainer)
+        {
+            output.Description = "";
+            return;
+        }
+
+        var value = row.Value;
+        switch (value.Kind)
+        {
+            case KsValueKind.Struct when value.AsStruct is KsObject obj:
+                output.Description = KsySummary.Describe(obj);
+                return;
+            case KsValueKind.Int when FitsInLong(value.AsInt):
+                (output.DescriptionKind, output.Number) = (DescriptionKind.Integer, (long)value.AsInt);
+                break;
+            case KsValueKind.Float:
+                (output.DescriptionKind, output.Number) = (DescriptionKind.Float, BitConverter.DoubleToInt64Bits(value.AsFloat));
+                break;
+            case KsValueKind.Bool:
+                (output.DescriptionKind, output.Number) = (DescriptionKind.Boolean, value.AsBool ? 1 : 0);
+                break;
+            case KsValueKind.Enum when FitsInLong(value.EnumValue):
+                (output.DescriptionKind, output.Number) = (DescriptionKind.Enum, (long)value.EnumValue);
+                output.Description = value.EnumType.GetName(value.EnumValue);
+                break;
+            default:
+                (output.Description, output.ValueKind) = KsyDescriptions.Describe(value);
+                return;
+        }
+        output.ValueKind = ValueKind.Numeric;
     }
+
+    private static bool FitsInLong(Int128 value) => value >= long.MinValue && value <= long.MaxValue;
 
     private FileStructureRow Output(int node)
     {
         var row = Nodes.Row(node);
         var hasRange = row.Stream is { IsFileBacked: true };
-        var (text, kind) = row.FixedDescription ?? Describe(row);
 
-        return new FileStructureRow
+        var output = new FileStructureRow
         {
             Name = row.Name,
             ElementIndex = row.ElementIndex == KsyNodeTable.None ? FileStructureRow.NoElement : row.ElementIndex,
             FieldId = row.FieldId,
             Offset = hasRange ? row.Stream!.FileOffset(row.Start) : 0,
             Length = hasRange ? (row.End ?? row.Start) - row.Start : 0,
-            Description = text,
-            ValueKind = hasRange ? kind : ValueKind.None,
             HasRange = hasRange,
             Error = row.Error,
             IsIncomplete = row.IsIncomplete,
         };
+        Describe(row, ref output);
+        if (!hasRange) output.ValueKind = ValueKind.None;
+        return output;
     }
 }

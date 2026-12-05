@@ -55,7 +55,11 @@ internal struct FileStructureRow
     public string? FieldId;
     public long Offset;
     public long Length;
-    public string Description;
+    // The text, or the name of an enum value
+    public string? Description;
+    public DescriptionKind DescriptionKind;
+    // The integer, enum or boolean value, or the bits of the float
+    public long Number;
     public ValueKind ValueKind;
     public bool HasRange;
     public bool IsIncomplete;
@@ -63,6 +67,15 @@ internal struct FileStructureRow
     public FileStructureError? Error;
     public int FirstChild;
     public int ChildCount;
+}
+
+internal enum DescriptionKind : byte
+{
+    Text,
+    Integer,
+    Float,
+    Boolean,
+    Enum,
 }
 
 internal static class NumberText
