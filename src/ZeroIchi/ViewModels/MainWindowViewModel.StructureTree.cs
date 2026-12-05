@@ -148,8 +148,7 @@ public partial class MainWindowViewModel
     private void ApplyStructure(StructureAnalysis? analysis)
     {
         var expanded = StructureTreeItems.Count > 0 ? CollectExpanded() : _expandedHint;
-        StructureTreeItems.Clear();
-        SelectedStructureItem = null;
+        ClearStructureItems();
 
         if (analysis is null)
         {
@@ -166,9 +165,15 @@ public partial class MainWindowViewModel
     private void ClearStructure()
     {
         if (StructureTreeItems.Count > 0) _expandedHint = CollectExpanded();
-        StructureTreeItems.Clear();
+        ClearStructureItems();
         StructureColors = null;
+    }
+
+    // Clearing the items does not update ListBox.SelectedValue, which would keep the old tree alive
+    private void ClearStructureItems()
+    {
         SelectedStructureItem = null;
+        StructureTreeItems.Clear();
     }
 
     private HashSet<string> CollectExpanded()
