@@ -1,4 +1,6 @@
+using System.Globalization;
 using ZeroIchi.Models.FileStructure;
+using ZeroIchi.Tests.Ksy.Runtime;
 
 namespace ZeroIchi.Tests.FileStructure;
 
@@ -65,6 +67,33 @@ public sealed class FileStructureTreeTests
         cts.Cancel();
 
         Assert.Throws<OperationCanceledException>(() => FileStructureTree.From(Info("root", Info("a")), cts.Token));
+    }
+
+    [Fact]
+    public void Name_OfARepeatElementIncludesItsIndex()
+    {
+        var root = KsyTestRunner.Parse("""
+            meta:
+              id: x
+            seq:
+              - id: items
+                type: u1
+                repeat: expr
+                repeat-expr: 3
+            """, [1, 2, 3]);
+        var items = KsyTestRunner.Node(root, "items");
+        var culture = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ar-SA");
+
+            Assert.Equal("items[0],items[1],items[2]", KsyTestRunner.Names(items));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 
     [Fact]
