@@ -69,6 +69,27 @@ public sealed class KsyInterpreterInstanceTests
     }
 
     [Fact]
+    public void Parse_InstancesEvaluatedInReverseOrderAreStillShownInDeclarationOrder()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: a
+                type: u1
+            instances:
+              first:
+                value: second + 1
+              second:
+                pos: 0
+                type: u1
+            """, [5]);
+
+        Assert.Equal("a,first,second", Names(root));
+        Assert.Equal(("6", "5"), (Node(root, "first").Description, Node(root, "second").Description));
+    }
+
+    [Fact]
     public void Parse_ChildInstanceCanReadALaterFieldOfItsParent()
     {
         var root = Parse("""
