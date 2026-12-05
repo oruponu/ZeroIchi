@@ -71,6 +71,7 @@ public sealed class KsyModelBuilderAttributeTests
             """);
 
         Assert.Equal("{a}", format.Root.WebideRepresentation);
+        Assert.Equal(["a"], Assert.Single(format.Root.Representation!).Path!);
     }
 
     [Theory]

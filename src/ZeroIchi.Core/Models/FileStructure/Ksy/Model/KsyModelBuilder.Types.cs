@@ -51,7 +51,10 @@ public static partial class KsyModelBuilder
 
             type.Doc = GetString(map, "doc", path);
             if (map.Get("-webide-representation") is YamlScalar representation)
+            {
                 type.WebideRepresentation = representation.Text;
+                type.Representation = KsyRepresentation.Parse(representation.Text);
+            }
 
             if (AsMapping(map.Get("enums"), Child(path, "enums")) is { } enums)
             {

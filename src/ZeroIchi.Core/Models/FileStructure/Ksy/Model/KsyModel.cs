@@ -165,6 +165,7 @@ public sealed class KsyType : IKsTypeInfo
     public KsyByteOrder? BitEndian { get; internal set; }
     public string? Encoding { get; internal set; }
     public string? WebideRepresentation { get; internal set; }
+    internal KsyRepresentationPart[]? Representation { get; set; }
     public KsExpr? ToStringExpr { get; internal set; }
     public string? Doc { get; internal set; }
 
