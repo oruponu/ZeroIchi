@@ -21,7 +21,7 @@ internal sealed partial class KsyRun(
     public FileStructureNode Run()
     {
         var stream = KsStream.FromBuffer(buffer, cancellationToken);
-        var root = new KsyNode(format.Id, null, stream, 0);
+        var root = Nodes.Add(format.Id, KsyNodeTable.None, null, stream, 0);
         try
         {
             Guard(root, () => ReadObject(format.Root, null, null, stream, [], root));
@@ -42,10 +42,12 @@ internal sealed partial class KsyRun(
             Offset = 0,
             Length = buffer.Length,
             Children = children,
-            Error = root.Error,
-            IsIncomplete = root.IsIncomplete,
+            Error = Nodes.Row(root).Error,
+            IsIncomplete = Nodes.Row(root).IsIncomplete,
         };
     }
+
+    internal KsyNodeTable Nodes { get; } = new();
 
     internal Exception? Failure { get; private set; }
 
@@ -61,7 +63,7 @@ internal sealed partial class KsyRun(
         return layout;
     }
 
-    private KsyNode NewNode(string name, string? fieldId, KsStream? stream, long start)
+    private int NewNode(string name, int elementIndex, string? fieldId, KsStream? stream, long start)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_nodeCount >= options.NodeBudget)
@@ -74,7 +76,7 @@ internal sealed partial class KsyRun(
             };
         }
         _nodeCount++;
-        return new KsyNode(name, fieldId, stream, start);
+        return Nodes.Add(name, elementIndex, fieldId, stream, start);
     }
 
     private void ChargeLoad(long bytes)
@@ -90,12 +92,13 @@ internal sealed partial class KsyRun(
         }
     }
 
-    private T Guard<T>(KsyNode node, Func<T> read)
+    private T Guard<T>(int node, Func<T> read)
     {
         try
         {
             var result = read();
-            node.End = node.Stream?.Position ?? node.Start;
+            ref var row = ref Nodes.Row(node);
+            row.End = row.Stream?.Position ?? row.Start;
             return result;
         }
         catch (Exception e) when (Observe(node, e))
@@ -104,24 +107,26 @@ internal sealed partial class KsyRun(
         }
         finally
         {
-            if (node.End is null)
+            ref var row = ref Nodes.Row(node);
+            if (row.End is null)
             {
-                node.End = node.Stream?.Position ?? node.Start;
-                node.IsIncomplete = true;
+                row.End = row.Stream?.Position ?? row.Start;
+                row.IsIncomplete = true;
             }
         }
     }
 
-    private bool Observe(KsyNode node, Exception e)
+    private bool Observe(int node, Exception e)
     {
         if (e is OperationCanceledException) return false;
+        ref var row = ref Nodes.Row(node);
         if (!ReferenceEquals(_observed, e))
         {
             _observed = e;
             _failOffset = null;
-            if (e is not KsyParseException { IsBudget: true }) node.Error = ErrorOf(e);
+            if (e is not KsyParseException { IsBudget: true }) row.Error = ErrorOf(e);
         }
-        if (_failOffset is null && node.Stream is { IsFileBacked: true } stream)
+        if (_failOffset is null && row.Stream is { IsFileBacked: true } stream)
             _failOffset = stream.FileOffset(stream.Position);
         return false;
     }
@@ -216,62 +221,53 @@ internal sealed partial class KsyRun(
         };
     }
 
-    private List<FileStructureNode> BuildChildren(KsyNode top)
+    // A child row is always added after its parent row, so building from the last row builds children first
+    private List<FileStructureNode> BuildChildren(int top)
     {
-        var order = new List<KsyNode>();
-        var pending = new Stack<KsyNode>();
-        pending.Push(top);
-        while (pending.TryPop(out var node))
+        var built = new FileStructureNode?[Nodes.Count];
+        for (var node = Nodes.Count - 1; node > top; node--)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            order.Add(node);
-            foreach (var child in node.Children) pending.Push(child);
-            foreach (var instance in node.Instances)
-            {
-                if (instance is not null) pending.Push(instance);
-            }
+            built[node] = Build(node, built);
         }
-
-        for (var i = order.Count - 1; i > 0; i--) order[i].Built = Build(order[i]);
-        return Collect(top);
+        return Collect(top, built);
     }
 
-    private static List<FileStructureNode> Collect(KsyNode node)
+    private List<FileStructureNode> Collect(int node, FileStructureNode?[] built)
     {
-        var children = new List<FileStructureNode>(node.Children.Count + node.Instances.Length);
-        foreach (var child in node.Children) children.Add(child.Built!);
-        foreach (var instance in node.Instances)
-        {
-            if (instance is not null) children.Add(instance.Built!);
-        }
+        var count = 0;
+        foreach (var _ in Nodes.Children(node)) count++;
+        var children = new List<FileStructureNode>(count);
+        foreach (var child in Nodes.Children(node)) children.Add(built[child]!);
         return children;
     }
 
-    private static (string Text, ValueKind Kind) Describe(KsyNode node)
+    private static (string Text, ValueKind Kind) Describe(in KsyNodeRow row)
     {
-        if (node.IsContainer) return ("", ValueKind.None);
-        return node.Value is { Kind: KsValueKind.Struct, AsStruct: KsObject obj }
+        if (row.IsContainer) return ("", ValueKind.None);
+        return row.Value is { Kind: KsValueKind.Struct, AsStruct: KsObject obj }
             ? (KsySummary.Describe(obj), ValueKind.None)
-            : KsyDescriptions.Describe(node.Value);
+            : KsyDescriptions.Describe(row.Value);
     }
 
-    private FileStructureNode Build(KsyNode node)
+    private FileStructureNode Build(int node, FileStructureNode?[] built)
     {
-        var hasRange = node.Stream is { IsFileBacked: true };
-        var (text, kind) = node.FixedDescription ?? Describe(node);
+        var row = Nodes.Row(node);
+        var hasRange = row.Stream is { IsFileBacked: true };
+        var (text, kind) = row.FixedDescription ?? Describe(row);
 
         return new FileStructureNode
         {
-            Name = node.Name,
-            FieldId = node.FieldId,
-            Offset = hasRange ? node.Stream!.FileOffset(node.Start) : 0,
-            Length = hasRange ? (node.End ?? node.Start) - node.Start : 0,
+            Name = row.DisplayName,
+            FieldId = row.FieldId,
+            Offset = hasRange ? row.Stream!.FileOffset(row.Start) : 0,
+            Length = hasRange ? (row.End ?? row.Start) - row.Start : 0,
             Description = text,
             ValueKind = hasRange ? kind : ValueKind.None,
-            Children = Collect(node),
+            Children = Collect(node, built),
             HasRange = hasRange,
-            Error = node.Error,
-            IsIncomplete = node.IsIncomplete,
+            Error = row.Error,
+            IsIncomplete = row.IsIncomplete,
         };
     }
 }

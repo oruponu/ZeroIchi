@@ -11,12 +11,12 @@ internal sealed class KsObject : IKsyObject, IKsEvalScope
     private readonly KsyTypeLayout _layout;
     private readonly KsValue[] _fields;
     private readonly bool[] _read;
-    private readonly KsyNode?[] _fieldNodes;
+    private readonly int[] _fieldNodes;
     private readonly KsValue[] _params;
     private readonly InstanceState[] _instances;
 
     internal KsObject(KsyRun run, KsyType type, IKsStruct? parent, KsObject? root, KsStream io, KsValue[] args,
-        KsyNode node)
+        int node)
     {
         _run = run;
         Type = type;
@@ -28,7 +28,8 @@ internal sealed class KsObject : IKsyObject, IKsEvalScope
         _layout = run.Layout(type);
         _fields = new KsValue[type.Seq.Count];
         _read = new bool[type.Seq.Count];
-        _fieldNodes = new KsyNode?[type.Seq.Count];
+        _fieldNodes = new int[type.Seq.Count];
+        Array.Fill(_fieldNodes, KsyNodeTable.None);
         _instances = new InstanceState[type.Instances.Count];
     }
 
@@ -41,7 +42,7 @@ internal sealed class KsObject : IKsyObject, IKsEvalScope
 
     internal KsObject RootObject { get; }
     internal KsStream Stream { get; }
-    internal KsyNode Node { get; }
+    internal int Node { get; }
     internal KsyByteOrder? Endian { get; set; }
     internal int Depth { get; init; }
 
@@ -51,7 +52,7 @@ internal sealed class KsObject : IKsyObject, IKsEvalScope
         _read[index] = true;
     }
 
-    internal void SetFieldNode(int index, KsyNode node) => _fieldNodes[index] = node;
+    internal void SetFieldNode(int index, int node) => _fieldNodes[index] = node;
 
     internal ref InstanceState Instance(int index) => ref _instances[index];
 
@@ -87,9 +88,11 @@ internal sealed class KsObject : IKsyObject, IKsEvalScope
         size = 0;
         if (!_layout.TryGet(name, out var member) || member.Kind != KsyMemberKind.Seq) return false;
         if (!_read[member.Index]) throw new KsExpressionException($"'{name}' has not been read yet", -1, 0);
-        if (Type.Seq[member.Index].DataType is KsyBitType || _fieldNodes[member.Index] is not { End: { } end } node)
-            return false;
-        size = end - node.Start;
+        var node = _fieldNodes[member.Index];
+        if (Type.Seq[member.Index].DataType is KsyBitType || node == KsyNodeTable.None) return false;
+        ref var row = ref _run.Nodes.Row(node);
+        if (row.End is not { } end) return false;
+        size = end - row.Start;
         return true;
     }
 

@@ -13,7 +13,7 @@ internal sealed partial class KsyRun
     private int _depth;
 
     private KsObject ReadObject(KsyType type, KsObject? caller, IKsStruct? parent, KsStream io, KsValue[] args,
-        KsyNode node)
+        int node)
     {
         var depth = (caller?.Depth ?? 0) + 1;
         if (depth > options.MaxDepth) throw NestingLimit();
@@ -22,7 +22,7 @@ internal sealed partial class KsyRun
         {
             var obj = new KsObject(this, type, parent, caller?.RootObject, io, args, node) { Depth = depth };
             _objects.Add(obj);
-            node.Instances = new KsyNode?[type.Instances.Count];
+            Nodes.ReserveInstances(node, type.Instances.Count);
             obj.Endian = ResolveEndian(obj, caller);
             for (var i = 0; i < type.Seq.Count; i++) ReadSeqAttribute(obj, i);
             return obj;
@@ -86,19 +86,22 @@ internal sealed partial class KsyRun
             obj.SetField(index, KsValue.Null);
             return;
         }
-        var count = obj.Node.Children.Count;
-        obj.SetField(index, ReadAttribute(obj, attribute, obj.Stream, obj.Node.Children, obj));
-        if (obj.Node.Children.Count > count) obj.SetFieldNode(index, obj.Node.Children[count]);
+        var before = Nodes.Row(obj.Node).LastChild;
+        obj.SetField(index, ReadAttribute(obj, attribute, obj.Stream, KsyNodeSlot.ChildOf(obj.Node), obj));
+        var last = Nodes.Row(obj.Node).LastChild;
+        if (last != before) obj.SetFieldNode(index, last);
     }
 
-    private KsValue ReadAttribute(KsObject obj, KsyAttribute attribute, KsStream io, List<KsyNode> siblings,
+    private KsValue ReadAttribute(KsObject obj, KsyAttribute attribute, KsStream io, KsyNodeSlot slot,
         IKsEvalScope scope)
     {
-        if (attribute.Repeat == KsyRepeatKind.None) return ReadElement(obj, attribute, io, attribute.Id, siblings, scope);
+        if (attribute.Repeat == KsyRepeatKind.None)
+            return ReadElement(obj, attribute, io, KsyNodeTable.None, slot, scope);
 
-        var container = NewNode(attribute.Id, attribute.Id, io, attribute.DataType is KsyBitType ? io.BitStart : io.Position);
-        container.IsContainer = true;
-        siblings.Add(container);
+        var container = NewNode(attribute.Id, KsyNodeTable.None, attribute.Id, io,
+            attribute.DataType is KsyBitType ? io.BitStart : io.Position);
+        Nodes.Row(container).IsContainer = true;
+        Nodes.Attach(slot, container);
         return Guard(container, () =>
         {
             var items = new List<KsValue>();
@@ -124,23 +127,23 @@ internal sealed partial class KsyRun
             }
 
             var value = KsValue.FromArray(items);
-            container.Value = value;
+            Nodes.Row(container).Value = value;
             return value;
 
             void ReadItem()
             {
                 element.Index = items.Count;
-                var name = $"{attribute.Id}[{items.Count}]";
-                items.Add(ReadElement(obj, attribute, io, name, container.Children, element));
+                items.Add(ReadElement(obj, attribute, io, items.Count, KsyNodeSlot.ChildOf(container), element));
             }
         });
     }
 
-    private KsValue ReadElement(KsObject obj, KsyAttribute attribute, KsStream io, string name,
-        List<KsyNode> siblings, IKsEvalScope scope)
+    private KsValue ReadElement(KsObject obj, KsyAttribute attribute, KsStream io, int elementIndex,
+        KsyNodeSlot slot, IKsEvalScope scope)
     {
-        var node = NewNode(name, attribute.Id, io, attribute.DataType is KsyBitType ? io.BitStart : io.Position);
-        siblings.Add(node);
+        var node = NewNode(attribute.Id, elementIndex, attribute.Id, io,
+            attribute.DataType is KsyBitType ? io.BitStart : io.Position);
+        Nodes.Attach(slot, node);
         return Guard(node, () =>
         {
             var value = attribute is { DataType: KsyBytesType, Contents: { } expected }
@@ -148,14 +151,14 @@ internal sealed partial class KsyRun
                 : ReadData(obj, attribute, attribute.DataType!, io, node, scope);
             if (attribute.Enum is { } enumType && value.Kind == KsValueKind.Int)
                 value = KsValue.FromEnum(enumType, value.AsInt);
-            node.Value = value;
+            Nodes.Row(node).Value = value;
             if (attribute.Valid is { } validation && Validate(validation, value, attribute, scope) is { } error)
-                node.Error = error;
+                Nodes.Row(node).Error = error;
             return value;
         });
     }
 
-    private KsValue ReadData(KsObject obj, KsyAttribute attribute, KsyDataType type, KsStream io, KsyNode node,
+    private KsValue ReadData(KsObject obj, KsyAttribute attribute, KsyDataType type, KsStream io, int node,
         IKsEvalScope scope)
     {
         switch (type)
@@ -181,7 +184,7 @@ internal sealed partial class KsyRun
     }
 
     private KsValue ReadSwitch(KsObject obj, KsyAttribute attribute, KsySwitchType switchType, KsStream io,
-        KsyNode node, IKsEvalScope scope)
+        int node, IKsEvalScope scope)
     {
         var path = attribute.Path;
         var on = Evaluate(switchType.On, scope, path, "type/switch-on");
@@ -281,7 +284,7 @@ internal sealed partial class KsyRun
     private static bool HasSize(KsyAttribute attribute) =>
         attribute.Size is not null || attribute.SizeEos || attribute.Terminator is not null;
 
-    private KsValue ReadUser(KsObject caller, KsyAttribute attribute, KsyUserType user, KsStream io, KsyNode node,
+    private KsValue ReadUser(KsObject caller, KsyAttribute attribute, KsyUserType user, KsStream io, int node,
         IKsEvalScope scope)
     {
         var args = new KsValue[user.Arguments.Count];
@@ -318,7 +321,7 @@ internal sealed partial class KsyRun
         return resolved == KsyByteOrder.Be;
     }
 
-    private KsValue ReadSized(KsObject obj, KsyAttribute attribute, KsyDataType type, KsStream io, KsyNode node,
+    private KsValue ReadSized(KsObject obj, KsyAttribute attribute, KsyDataType type, KsStream io, int node,
         IKsEvalScope scope)
     {
         var range = ReadRange(attribute, io, scope);
@@ -337,7 +340,7 @@ internal sealed partial class KsyRun
         };
     }
 
-    private KsValue ReadNative(KsyAttribute attribute, KsyNativeType native, KsStream io, KsyNode node,
+    private KsValue ReadNative(KsyAttribute attribute, KsyNativeType native, KsStream io, int node,
         IKsEvalScope scope)
     {
         var name = native.Native.Name;
@@ -362,8 +365,8 @@ internal sealed partial class KsyRun
         }
         io.Seek(start + result.Consumed);
 
-        if (result.Nodes.Count > 0) node.FixedDescription = ("", ValueKind.None);
-        AddNativeNodes(attribute, name, io, result.Nodes, node.Children, start, start + result.Consumed);
+        if (result.Nodes.Count > 0) Nodes.Row(node).FixedDescription = ("", ValueKind.None);
+        AddNativeNodes(attribute, name, io, result.Nodes, node, start, start + result.Consumed);
         if (result.Error is { } error)
             throw NativeError(name, error, $"{attribute.Path}: Native type '{name}' failed: {error}");
 
@@ -372,7 +375,7 @@ internal sealed partial class KsyRun
     }
 
     private void AddNativeNodes(KsyAttribute attribute, string name, KsStream io,
-        IReadOnlyList<KsyNativeNode> nodes, List<KsyNode> siblings, long from, long to)
+        IReadOnlyList<KsyNativeNode> nodes, int parent, long from, long to)
     {
         foreach (var child in nodes)
         {
@@ -382,11 +385,12 @@ internal sealed partial class KsyRun
                 throw NativeError(name, detail, $"{attribute.Path}: Native type '{name}' {detail}");
             }
 
-            var childNode = NewNode(child.Name, null, io, child.Position);
-            childNode.End = child.Position + child.Length;
-            childNode.FixedDescription = (child.Description, child.ValueKind);
-            siblings.Add(childNode);
-            AddNativeNodes(attribute, name, io, child.Children, childNode.Children, child.Position,
+            var childNode = NewNode(child.Name, KsyNodeTable.None, null, io, child.Position);
+            ref var row = ref Nodes.Row(childNode);
+            row.End = child.Position + child.Length;
+            row.FixedDescription = (child.Description, child.ValueKind);
+            Nodes.Attach(KsyNodeSlot.ChildOf(parent), childNode);
+            AddNativeNodes(attribute, name, io, child.Children, childNode, child.Position,
                 child.Position + child.Length);
         }
     }
@@ -444,14 +448,14 @@ internal sealed partial class KsyRun
         return result;
     }
 
-    private KsValue ReadContents(KsyAttribute attribute, byte[] expected, KsStream io, KsyNode node,
+    private KsValue ReadContents(KsyAttribute attribute, byte[] expected, KsStream io, int node,
         IKsEvalScope scope)
     {
         var actual = io.ReadArray(io.ReadRange(expected.Length));
         if (attribute.Process is { } process) actual = Process(process, actual, scope, attribute);
         if (!actual.AsSpan().SequenceEqual(expected))
         {
-            node.Error = new FileStructureError(FileStructureErrorKind.ContentsMismatch,
+            Nodes.Row(node).Error = new FileStructureError(FileStructureErrorKind.ContentsMismatch,
                 [KsyDescriptions.Hex(expected), KsyDescriptions.Hex(actual)],
                 $"Contents mismatch: expected {KsyDescriptions.Hex(expected)}, got {KsyDescriptions.Hex(actual)}");
         }

@@ -58,12 +58,12 @@ internal sealed partial class KsyRun
 
         if (_frozen) return ComputeValue(obj, attribute);
 
-        var node = NewNode(attribute.Id, attribute.Id, null, 0);
-        obj.Node.Instances[index] = node;
+        var node = NewNode(attribute.Id, KsyNodeTable.None, attribute.Id, null, 0);
+        Nodes.Attach(KsyNodeSlot.InstanceOf(obj.Node, index), node);
         return Guard(node, () =>
         {
             var value = ComputeValue(obj, attribute);
-            node.Value = value;
+            Nodes.Row(node).Value = value;
             return value;
         });
     }
@@ -91,16 +91,14 @@ internal sealed partial class KsyRun
         }
 
         KsStream.State? saved = attribute.Pos is null ? null : io.SaveState();
-        var slot = new List<KsyNode>(1);
         try
         {
             if (attribute.Pos is { } pos) io.Seek(EvaluateLong(pos, obj, attribute.Path, "pos"));
-            return ReadAttribute(obj, attribute, io, slot, obj);
+            return ReadAttribute(obj, attribute, io, KsyNodeSlot.InstanceOf(obj.Node, index), obj);
         }
         finally
         {
             if (saved is { } state) io.RestoreState(state);
-            if (slot.Count > 0) obj.Node.Instances[index] = slot[0];
         }
     }
 
@@ -109,7 +107,7 @@ internal sealed partial class KsyRun
         for (var i = 0; i < _objects.Count; i++)
         {
             var obj = _objects[i];
-            if (obj.Node.IsIncomplete) continue;
+            if (Nodes.Row(obj.Node).IsIncomplete) continue;
 
             for (var j = 0; j < obj.Type.Instances.Count; j++)
             {
@@ -120,10 +118,14 @@ internal sealed partial class KsyRun
                 }
                 catch (Exception e) when (e is not OutOfMemoryException and not OperationCanceledException && !IsLimit(e))
                 {
-                    if (obj.Node.Instances[j] is null)
+                    if (Nodes.Instance(obj.Node, j) == KsyNodeTable.None)
                     {
                         var id = obj.Type.Instances[j].Id;
-                        obj.Node.Instances[j] = new KsyNode(id, id, null, 0) { Error = ErrorOf(e), End = 0 };
+                        var node = Nodes.Add(id, KsyNodeTable.None, id, null, 0);
+                        ref var row = ref Nodes.Row(node);
+                        row.Error = ErrorOf(e);
+                        row.End = 0;
+                        Nodes.Attach(KsyNodeSlot.InstanceOf(obj.Node, j), node);
                     }
                 }
             }
