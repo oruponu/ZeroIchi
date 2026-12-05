@@ -39,9 +39,7 @@ public sealed class StructureColorMap
 
     public static StructureColorMap Build(FileStructureNode root)
     {
-        var ranges = new List<(long Offset, long Length, ValueKind Kind)>();
-        CollectLeafRanges(root, ranges);
-        return new StructureColorMap(Flatten(ranges));
+        return new StructureColorMap(Flatten(CollectLeafRanges(root)));
     }
 
     private static List<(long Offset, long Length, ValueKind Kind)> Flatten(
@@ -76,17 +74,24 @@ public sealed class StructureColorMap
         return segments;
     }
 
-    private static void CollectLeafRanges(FileStructureNode node,
-        List<(long Offset, long Length, ValueKind Kind)> ranges)
+    private static List<(long Offset, long Length, ValueKind Kind)> CollectLeafRanges(FileStructureNode root)
     {
-        if (node.Children.Count == 0)
+        var ranges = new List<(long Offset, long Length, ValueKind Kind)>();
+        var pending = new Stack<FileStructureNode>();
+        pending.Push(root);
+        while (pending.TryPop(out var node))
         {
-            if (node.ValueKind != ValueKind.None && node.Length > 0)
-                ranges.Add((node.Offset, node.Length, node.ValueKind));
-            return;
-        }
+            var children = node.Children;
+            if (children.Count == 0)
+            {
+                if (node.ValueKind != ValueKind.None && node.Length > 0)
+                    ranges.Add((node.Offset, node.Length, node.ValueKind));
+                continue;
+            }
 
-        foreach (var child in node.Children)
-            CollectLeafRanges(child, ranges);
+            for (var i = children.Count - 1; i >= 0; i--)
+                pending.Push(children[i]);
+        }
+        return ranges;
     }
 }
