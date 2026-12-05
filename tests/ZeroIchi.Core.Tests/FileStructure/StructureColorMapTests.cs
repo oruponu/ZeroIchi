@@ -39,4 +39,14 @@ public sealed class StructureColorMapTests
         Assert.Equal(ValueKind.Ascii, map.GetValueKind(0));
         Assert.Equal(ValueKind.Numeric, map.GetValueKind(1));
     }
+
+    [Fact]
+    public void GetValueKind_RangesStartingTogetherAtDifferentDepthsPreferTheLaterNodeInDepthFirstOrder()
+    {
+        var a = new FileStructureNodeInfo { Name = "a", Offset = 0, Length = 2, Children = [Leaf(0, 1, ValueKind.Ascii)] };
+        var map = Build(a, Leaf(0, 1, ValueKind.Numeric));
+
+        Assert.Equal(ValueKind.Numeric, map.GetValueKind(0));
+        Assert.Equal(ValueKind.None, map.GetValueKind(1));
+    }
 }
