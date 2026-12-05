@@ -93,11 +93,16 @@ internal sealed class FileStructureTreeBuilder
 {
     private const int None = -1;
 
-    private FileStructureRow[] _rows = new FileStructureRow[256];
-    private (int First, int Last, int Next)[] _links = new (int, int, int)[256];
+    private FileStructureRow[] _rows;
+    private (int First, int Last, int Next)[] _links;
     private int _count;
 
-    public FileStructureTreeBuilder(in FileStructureRow root) => Append(root);
+    public FileStructureTreeBuilder(in FileStructureRow root, int capacity = 256)
+    {
+        _rows = new FileStructureRow[Math.Max(capacity, 1)];
+        _links = new (int, int, int)[_rows.Length];
+        Append(root);
+    }
 
     public int Add(int parent, in FileStructureRow row)
     {
