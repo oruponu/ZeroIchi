@@ -102,40 +102,42 @@ internal sealed partial class KsyRun
             attribute.DataType is KsyBitType ? io.BitStart : io.Position);
         Nodes.Row(container).IsContainer = true;
         Nodes.Attach(slot, container);
-        return Guard(container, () =>
+        return Guard(container, () => ReadRepeat(obj, attribute, io, container, scope));
+    }
+
+    private KsValue ReadRepeat(KsObject obj, KsyAttribute attribute, KsStream io, int container, IKsEvalScope scope)
+    {
+        var items = new List<KsValue>();
+        var element = new KsScope(scope);
+        switch (attribute.Repeat)
         {
-            var items = new List<KsValue>();
-            var element = new KsScope(scope);
-            switch (attribute.Repeat)
+            case KsyRepeatKind.Eos:
+                while (!io.IsEof) ReadItem();
+                break;
+            case KsyRepeatKind.Expr:
             {
-                case KsyRepeatKind.Eos:
-                    while (!io.IsEof) ReadItem();
-                    break;
-                case KsyRepeatKind.Expr:
+                var count = EvaluateLong(attribute.RepeatExpr!, scope, attribute.Path, "repeat-expr");
+                for (var i = 0L; i < count; i++) ReadItem();
+                break;
+            }
+            default:
+                do
                 {
-                    var count = EvaluateLong(attribute.RepeatExpr!, scope, attribute.Path, "repeat-expr");
-                    for (var i = 0L; i < count; i++) ReadItem();
-                    break;
-                }
-                default:
-                    do
-                    {
-                        ReadItem();
-                        element.Underscore = items[^1];
-                    } while (!EvaluateBool(attribute.RepeatExpr!, element, attribute.Path, "repeat-until"));
-                    break;
-            }
+                    ReadItem();
+                    element.Underscore = items[^1];
+                } while (!EvaluateBool(attribute.RepeatExpr!, element, attribute.Path, "repeat-until"));
+                break;
+        }
 
-            var value = KsValue.FromArray(items);
-            Nodes.Row(container).Value = value;
-            return value;
+        var value = KsValue.FromArray(items);
+        Nodes.Row(container).Value = value;
+        return value;
 
-            void ReadItem()
-            {
-                element.Index = items.Count;
-                items.Add(ReadElement(obj, attribute, io, items.Count, KsyNodeSlot.ChildOf(container), element));
-            }
-        });
+        void ReadItem()
+        {
+            element.Index = items.Count;
+            items.Add(ReadElement(obj, attribute, io, items.Count, KsyNodeSlot.ChildOf(container), element));
+        }
     }
 
     private KsValue ReadElement(KsObject obj, KsyAttribute attribute, KsStream io, int elementIndex,
@@ -144,18 +146,20 @@ internal sealed partial class KsyRun
         var node = NewNode(attribute.Id, elementIndex, attribute.Id, io,
             attribute.DataType is KsyBitType ? io.BitStart : io.Position);
         Nodes.Attach(slot, node);
-        return Guard(node, () =>
-        {
-            var value = attribute is { DataType: KsyBytesType, Contents: { } expected }
-                ? ReadContents(attribute, expected, io, node, scope)
-                : ReadData(obj, attribute, attribute.DataType!, io, node, scope);
-            if (attribute.Enum is { } enumType && value.Kind == KsValueKind.Int)
-                value = KsValue.FromEnum(enumType, value.AsInt);
-            Nodes.Row(node).Value = value;
-            if (attribute.Valid is { } validation && Validate(validation, value, attribute, scope) is { } error)
-                Nodes.Row(node).Error = error;
-            return value;
-        });
+        return Guard(node, () => ReadElementValue(obj, attribute, io, node, scope));
+    }
+
+    private KsValue ReadElementValue(KsObject obj, KsyAttribute attribute, KsStream io, int node, IKsEvalScope scope)
+    {
+        var value = attribute is { DataType: KsyBytesType, Contents: { } expected }
+            ? ReadContents(attribute, expected, io, node, scope)
+            : ReadData(obj, attribute, attribute.DataType!, io, node, scope);
+        if (attribute.Enum is { } enumType && value.Kind == KsValueKind.Int)
+            value = KsValue.FromEnum(enumType, value.AsInt);
+        Nodes.Row(node).Value = value;
+        if (attribute.Valid is { } validation && Validate(validation, value, attribute, scope) is { } error)
+            Nodes.Row(node).Error = error;
+        return value;
     }
 
     private KsValue ReadData(KsObject obj, KsyAttribute attribute, KsyDataType type, KsStream io, int node,
