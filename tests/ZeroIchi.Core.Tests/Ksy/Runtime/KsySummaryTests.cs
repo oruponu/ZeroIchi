@@ -279,4 +279,59 @@ public sealed class KsySummaryTests
         Assert.Equal("holder,tail,未解析", Names(root));
         Assert.Equal("v", Names(Node(root, "holder")));
     }
+
+    [Fact]
+    public void Parse_RepresentationPlaceholdersEndAtTheFirstClosingBraceOnTheSameLine()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: holder
+                type: holder
+            types:
+              holder:
+                -webide-representation: "[{v:dec}] [{v:dec\r}] [{v\n}] [{v:dec\r\n}] [{}] [{{v}}] [}] {"
+                seq:
+                  - id: v
+                    type: u1
+            """, [7]);
+
+        Assert.Equal("[7] [0x7] [{v\n}] [{v:dec\r\n}] [] [}] [}] {", Node(root, "holder").Description);
+    }
+
+    [Fact]
+    public void Parse_EachSummaryStartsWithAFullStepBudget()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: heavy
+                type: heavy
+              - id: light
+                type: light
+            types:
+              heavy:
+                -webide-representation: "{items}"
+                seq:
+                  - id: items
+                    type: item
+                    repeat: expr
+                    repeat-expr: 20
+              item:
+                -webide-representation: "{_parent.items}"
+                seq:
+                  - id: v
+                    type: u1
+              light:
+                -webide-representation: "v={v:dec}"
+                seq:
+                  - id: v
+                    type: u1
+            """, [.. new byte[20], 7]);
+
+        Assert.Contains("…", Node(root, "heavy").Description);
+        Assert.Equal("v=7", Node(root, "light").Description);
+    }
 }
