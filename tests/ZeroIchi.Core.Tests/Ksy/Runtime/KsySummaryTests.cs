@@ -247,4 +247,36 @@ public sealed class KsySummaryTests
         Assert.Equal("holder,tail,未解析", Names(root));
         Assert.Equal("v", Names(Node(root, "holder")));
     }
+
+    [Fact]
+    public void Parse_UnevaluatedValueInstancesAreComputedForTheSummaryWithoutNodes()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: holder
+                type: holder
+              - id: tail
+                type: u4be
+            types:
+              holder:
+                -webide-representation: "v={v:dec} twice={twice:dec} later={later:dec}"
+                seq:
+                  - id: v
+                    type: u1
+                instances:
+                  twice:
+                    value: v * 2
+                  later:
+                    value: v + peek
+                  peek:
+                    pos: 0
+                    type: u1
+            """, [9]);
+
+        Assert.Equal("v=9 twice=18 later=", Node(root, "holder").Description);
+        Assert.Equal("holder,tail,未解析", Names(root));
+        Assert.Equal("v", Names(Node(root, "holder")));
+    }
 }

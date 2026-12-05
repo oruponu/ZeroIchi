@@ -20,7 +20,7 @@ internal sealed partial class KsyRun
             case KsyInstanceStatus.Evaluating:
                 throw new KsyParseException($"{attribute.Path}: Cyclic reference to instance '{attribute.Id}'");
         }
-        if (_frozen) throw new KsExpressionException($"Instance '{attribute.Id}' was not evaluated", -1, 0);
+        if (_frozen && attribute.Kind != KsyAttributeKind.ValueInstance) throw new KsExpressionException($"Instance '{attribute.Id}' was not evaluated", -1, 0);
 
         EnterNesting();
         state.Status = KsyInstanceStatus.Evaluating;
@@ -56,16 +56,24 @@ internal sealed partial class KsyRun
     {
         if (attribute.If is { } condition && !EvaluateBool(condition, obj, attribute.Path, "if")) return KsValue.Null;
 
+        if (_frozen) return ComputeValue(obj, attribute);
+
         var node = NewNode(attribute.Id, attribute.Id, null, 0);
         obj.Node.Instances[index] = node;
         return Guard(node, () =>
         {
-            var value = Evaluate(attribute.Value!, obj, attribute.Path, "value");
-            if (attribute.Enum is { } enumType && value.Kind == KsValueKind.Int)
-                value = KsValue.FromEnum(enumType, value.AsInt);
+            var value = ComputeValue(obj, attribute);
             node.Value = value;
             return value;
         });
+    }
+
+    private static KsValue ComputeValue(KsObject obj, KsyAttribute attribute)
+    {
+        var value = Evaluate(attribute.Value!, obj, attribute.Path, "value");
+        return attribute.Enum is { } enumType && value.Kind == KsValueKind.Int
+            ? KsValue.FromEnum(enumType, value.AsInt)
+            : value;
     }
 
     private KsValue ReadParseInstance(KsObject obj, int index, KsyAttribute attribute)
