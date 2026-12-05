@@ -44,7 +44,7 @@ internal sealed partial class KsyRun(
             HasRange = true,
             Error = Nodes.Row(root).Error,
             IsIncomplete = Nodes.Row(root).IsIncomplete,
-        });
+        }, Nodes.Count + 1);
         AddChildren(builder, root);
         if (Failure is { } failure) builder.Add(0, Unparsed(failure, Parsed));
         return builder.Build(cancellationToken).Root;
