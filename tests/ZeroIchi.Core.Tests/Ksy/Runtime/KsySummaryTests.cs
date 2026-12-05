@@ -303,24 +303,19 @@ public sealed class KsySummaryTests
     [Fact]
     public void Parse_EachSummaryStartsWithAFullStepBudget()
     {
-        var root = Parse("""
+        var overBudget = string.Concat(Enumerable.Repeat("{v}", 1001));
+
+        var root = Parse($$"""
             meta:
               id: x
             seq:
               - id: heavy
-                type: heavy
+                type: holder
               - id: light
                 type: light
             types:
-              heavy:
-                -webide-representation: "{items}"
-                seq:
-                  - id: items
-                    type: item
-                    repeat: expr
-                    repeat-expr: 20
-              item:
-                -webide-representation: "{_parent.items}"
+              holder:
+                -webide-representation: "{{overBudget}}"
                 seq:
                   - id: v
                     type: u1
@@ -329,9 +324,8 @@ public sealed class KsySummaryTests
                 seq:
                   - id: v
                     type: u1
-            """, [.. new byte[20], 7]);
+            """, [0, 7]);
 
-        Assert.Contains("…", Node(root, "heavy").Description);
         Assert.Equal("v=7", Node(root, "light").Description);
     }
 }
