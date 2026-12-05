@@ -12,6 +12,7 @@ internal sealed partial class KsyRun(
 {
     private readonly Dictionary<KsyType, KsyTypeLayout> _layouts = [];
     private readonly List<KsObject> _objects = [];
+    private readonly KsySummary _summary = new();
     private int _nodeCount;
     private long _loaded;
     private Exception? _observed;
@@ -241,7 +242,7 @@ internal sealed partial class KsyRun(
         }
     }
 
-    private static void Describe(in KsyNodeRow row, ref FileStructureRow output)
+    private void Describe(in KsyNodeRow row, ref FileStructureRow output)
     {
         if (row.FixedDescription is var (text, kind))
         {
@@ -258,7 +259,7 @@ internal sealed partial class KsyRun(
         switch (value.Kind)
         {
             case KsValueKind.Struct when value.AsStruct is KsObject obj:
-                output.Description = KsySummary.Describe(obj);
+                output.Description = _summary.Describe(obj);
                 return;
             case KsValueKind.Int when FitsInLong(value.AsInt):
                 (output.DescriptionKind, output.Number) = (DescriptionKind.Integer, (long)value.AsInt);

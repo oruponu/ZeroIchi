@@ -7,7 +7,7 @@ using ZeroIchi.Models.FileStructure.Ksy.Model;
 
 namespace ZeroIchi.Models.FileStructure.Ksy.Runtime;
 
-internal static class KsySummary
+internal sealed class KsySummary
 {
     private const int MaxDepth = 4;
     private const int MaxItems = 16;
@@ -15,32 +15,31 @@ internal static class KsySummary
     private const int MaxSteps = 1000;
     private const string Omitted = "…";
 
-    private sealed class Context
-    {
-        public HashSet<KsObject> Visiting { get; } = new(ReferenceEqualityComparer.Instance);
-        public int Steps { get; set; }
-    }
+    private readonly HashSet<KsObject> _visiting = new(ReferenceEqualityComparer.Instance);
+    private int _steps;
 
-    public static string Describe(KsObject obj)
+    public string Describe(KsObject obj)
     {
-        var text = Summarize(obj, 0, new Context());
+        _visiting.Clear();
+        _steps = 0;
+        var text = Summarize(obj, 0);
         return text.Length > MaxLength ? $"{text[..MaxLength]} ..." : text;
     }
 
-    private static string Summarize(KsObject obj, int depth, Context context)
+    private string Summarize(KsObject obj, int depth)
     {
-        context.Visiting.Add(obj);
+        _visiting.Add(obj);
         try
         {
             if (obj.Type.Representation is { } parts)
-                return Expand(obj, parts, depth, context);
+                return Expand(obj, parts, depth);
 
             if (obj.Type.ToStringExpr is { } expr)
             {
                 try
                 {
                     var value = KsEvaluator.Evaluate(expr, obj);
-                    return Render(value, KsyRepresentationFormat.Default, depth, context);
+                    return Render(value, KsyRepresentationFormat.Default, depth);
                 }
                 catch (Exception e) when (e is KsExpressionException or KsyParseException)
                 {
@@ -51,21 +50,21 @@ internal static class KsySummary
         }
         finally
         {
-            context.Visiting.Remove(obj);
+            _visiting.Remove(obj);
         }
     }
 
-    private static string Expand(KsObject obj, KsyRepresentationPart[] parts, int depth, Context context)
+    private string Expand(KsObject obj, KsyRepresentationPart[] parts, int depth)
     {
         if (parts is [{ Literal: { } only }]) return only;
 
         var sb = new StringBuilder();
         foreach (var part in parts)
-            sb.Append(part.Literal ?? Resolve(obj, part, depth, context));
+            sb.Append(part.Literal ?? Resolve(obj, part, depth));
         return sb.ToString();
     }
 
-    private static string Resolve(KsObject obj, KsyRepresentationPart placeholder, int depth, Context context)
+    private string Resolve(KsObject obj, KsyRepresentationPart placeholder, int depth)
     {
         var value = KsValue.FromStruct(obj);
         foreach (var name in placeholder.Path!)
@@ -80,13 +79,13 @@ internal static class KsySummary
                 return "";
             }
         }
-        return Render(value, placeholder.Format, depth, context);
+        return Render(value, placeholder.Format, depth);
     }
 
-    private static string Render(KsValue value, KsyRepresentationFormat format, int depth, Context context)
+    private string Render(KsValue value, KsyRepresentationFormat format, int depth)
     {
-        context.Steps++;
-        if (context.Steps > MaxSteps) return Omitted;
+        _steps++;
+        if (_steps > MaxSteps) return Omitted;
 
         switch (value.Kind)
         {
@@ -97,8 +96,8 @@ internal static class KsySummary
             case KsValueKind.Bytes:
                 return format.Str ? Ascii(value.AsBytes) : KsyDescriptions.Bytes(value.AsBytes);
             case KsValueKind.Struct:
-                return value.AsStruct is KsObject child && depth < MaxDepth && !context.Visiting.Contains(child)
-                    ? Summarize(child, depth + 1, context)
+                return value.AsStruct is KsObject child && depth < MaxDepth && !_visiting.Contains(child)
+                    ? Summarize(child, depth + 1)
                     : Omitted;
             case KsValueKind.Array:
             {
@@ -107,7 +106,7 @@ internal static class KsySummary
                 for (var i = 0; i < items.Count && i < MaxItems && sb.Length <= MaxLength; i++)
                 {
                     if (i > 0) sb.Append(format.Separator);
-                    sb.Append(Render(items[i], format, depth, context));
+                    sb.Append(Render(items[i], format, depth));
                 }
                 if (items.Count > MaxItems) sb.Append(format.Separator).Append(Omitted);
                 return sb.ToString();
