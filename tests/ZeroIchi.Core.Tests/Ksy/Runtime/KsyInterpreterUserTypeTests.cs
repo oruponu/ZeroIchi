@@ -8,6 +8,100 @@ namespace ZeroIchi.Tests.Ksy.Runtime;
 public sealed class KsyInterpreterUserTypeTests
 {
     [Fact]
+    public void Parse_ValuesAcrossTableChunksAreKept()
+    {
+        var data = Enumerable.Range(0, 3000).Select(i => (byte)i).ToArray();
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: items
+                type: item
+                repeat: expr
+                repeat-expr: 1000
+            types:
+              item:
+                -webide-representation: "{a:dec},{b:dec},{c:dec}"
+                seq:
+                  - id: a
+                    type: u1
+                  - id: b
+                    type: u1
+                  - id: c
+                    type: u1
+            """, data);
+
+        Assert.Equal("0,1,2", Node(root, "items/items[0]").Description);
+        Assert.Equal("181,182,183", Node(root, "items/items[999]").Description);
+    }
+
+    [Fact]
+    public void Parse_ObjectsThatFillTableChunksToTheEndAreKept()
+    {
+        var data = Enumerable.Range(0, 10_000).Select(i => (byte)i).ToArray();
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: items
+                type: item
+                repeat: expr
+                repeat-expr: 10000
+            types:
+              item:
+                -webide-representation: "{a:dec}"
+                seq:
+                  - id: a
+                    type: u1
+            """, data);
+
+        Assert.Equal("0", Node(root, "items/items[0]").Description);
+        Assert.Equal("15", Node(root, "items/items[9999]").Description);
+    }
+
+    [Fact]
+    public void Parse_ATypeWithMoreFieldsThanAChunkHolds()
+    {
+        var fields = string.Concat(Enumerable.Range(0, 3000).Select(i => $"\n      - id: f{i}\n        type: u1"));
+        var yaml = """
+            meta:
+              id: x
+            seq:
+              - id: wide
+                type: wide
+            types:
+              wide:
+                -webide-representation: "{f0:dec}/{f2999:dec}"
+                seq:
+            """ + fields;
+        var data = Enumerable.Range(0, 3000).Select(i => (byte)i).ToArray();
+
+        var root = Parse(yaml, data);
+
+        Assert.Equal("0/183", Node(root, "wide").Description);
+    }
+
+    [Fact]
+    public void Parse_RootParamsWithoutArgumentsAreAnInternalError()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+            params:
+              - id: p
+                type: u1
+            seq:
+              - id: a
+                type: u1
+            instances:
+              v:
+                value: p
+            """, [1]);
+
+        Assert.Equal("Internal error: Index was outside the bounds of the array.", Node(root, "v").Error?.Message);
+    }
+
+    [Fact]
     public void Parse_NestedTypeBecomesANodeWithItsFields()
     {
         var root = Parse("""

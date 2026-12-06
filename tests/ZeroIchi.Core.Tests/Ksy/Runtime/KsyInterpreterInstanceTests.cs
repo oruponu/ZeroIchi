@@ -1,11 +1,47 @@
+using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.FileStructure;
 using ZeroIchi.Models.FileStructure.Ksy.Runtime;
+using ZeroIchi.Tests.Ksy.Model;
 using static ZeroIchi.Tests.Ksy.Runtime.KsyTestRunner;
 
 namespace ZeroIchi.Tests.Ksy.Runtime;
 
 public sealed class KsyInterpreterInstanceTests
 {
+    [Fact]
+    public void Parse_InstanceStateIsWrittenAfterTheTablesGrowDuringItsEvaluation()
+    {
+        var run = new KsyRun(KsyTestLoader.Load("""
+            meta:
+              id: x
+            instances:
+              big:
+                pos: 0
+                type: cell
+                repeat: expr
+                repeat-expr: 3000
+              count:
+                value: big.size
+            types:
+              cell:
+                seq:
+                  - id: a
+                    type: u1
+                instances:
+                  twice:
+                    value: a * 2
+            """), new ArrayByteBuffer(new byte[3000]), KsyParseOptions.Default);
+
+        var root = run.Run();
+
+        Assert.Equal("3000", Node(root, "count").Description);
+        Assert.Equal(3000, Node(root, "big").Children.Count);
+        var big = run.RootObject!.Type.Instances.ToList().FindIndex(i => i.Id == "big");
+        ref var state = ref run.RootObject.Instance(big);
+        Assert.Equal(KsyInstanceStatus.Done, state.Status);
+        Assert.Equal(3000, state.Value.AsArray.Count);
+    }
+
     [Fact]
     public void Parse_ValueInstanceIsAComputedNodeWithoutRange()
     {
