@@ -1,23 +1,20 @@
-using System;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 
 namespace ZeroIchi.Models.FileStructure.Ksy.Runtime;
 
-// Rows can move when the table grows, so callers must not hold a ref to a row across a call that adds rows
 internal sealed class KsyNodeTable
 {
     public const int None = -1;
 
-    private KsyNodeRow[] _rows = new KsyNodeRow[256];
-    private int[] _instances = new int[64];
-    private int _instanceCount;
+    private readonly ChunkedList<KsyNodeRow> _rows = new(256);
+    private readonly ChunkedList<int> _instances = new(64);
 
     public int Count { get; private set; }
 
     public int Add(string name, int elementIndex, string? fieldId, KsStream? stream, long start)
     {
-        if (Count == _rows.Length) Array.Resize(ref _rows, _rows.Length * 2);
-        _rows[Count] = new KsyNodeRow
+        var node = _rows.Allocate(1);
+        _rows[node] = new KsyNodeRow
         {
             Name = name,
             ElementIndex = elementIndex,
@@ -28,7 +25,8 @@ internal sealed class KsyNodeTable
             LastChild = None,
             NextSibling = None,
         };
-        return Count++;
+        Count++;
+        return node;
     }
 
     public ref KsyNodeRow Row(int node) => ref _rows[node];
@@ -49,12 +47,11 @@ internal sealed class KsyNodeTable
 
     public void ReserveInstances(int node, int count)
     {
-        if (_instanceCount + count > _instances.Length)
-            Array.Resize(ref _instances, Math.Max(_instances.Length * 2, _instanceCount + count));
-        Array.Fill(_instances, None, _instanceCount, count);
-        _rows[node].InstanceStart = _instanceCount;
         _rows[node].InstanceCount = count;
-        _instanceCount += count;
+        if (count == 0) return;
+        var start = _instances.Allocate(count);
+        _instances.AsSpan(start, count).Fill(None);
+        _rows[node].InstanceStart = start;
     }
 
     public KsyNodeChildren Children(int node) => new(this, node);

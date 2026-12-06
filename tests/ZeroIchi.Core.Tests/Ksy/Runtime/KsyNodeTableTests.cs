@@ -48,4 +48,46 @@ public sealed class KsyNodeTableTests
         Assert.Equal(10_001, table.Count);
         Assert.Equal(10_000, Names(table, first).Count);
     }
+
+    [Fact]
+    public void Rows_DoNotMoveWhenTheTableGrows()
+    {
+        var table = new KsyNodeTable();
+        var first = table.Add("first", KsyNodeTable.None, null, null, 0);
+        ref var row = ref table.Row(first);
+        for (var i = 0; i < 10_000; i++) table.Add("c", i, null, null, i);
+
+        row.End = 9;
+
+        Assert.Equal(9, table.Row(first).End);
+    }
+
+    [Fact]
+    public void ReserveInstances_WithNoInstancesListsOnlyTheChildren()
+    {
+        var table = new KsyNodeTable();
+        var node = table.Add("node", KsyNodeTable.None, null, null, 0);
+        table.ReserveInstances(node, 0);
+        table.Attach(KsyNodeSlot.ChildOf(node), table.Add("a", KsyNodeTable.None, "a", null, 0));
+
+        Assert.Equal(["a"], Names(table, node));
+    }
+
+    [Fact]
+    public void Instances_KeepTheirNodesAcrossChunks()
+    {
+        var table = new KsyNodeTable();
+        var nodes = new int[40_000];
+        var children = new int[nodes.Length];
+        for (var i = 0; i < nodes.Length; i++)
+        {
+            nodes[i] = table.Add("n", i, null, null, 0);
+            table.ReserveInstances(nodes[i], 1);
+            children[i] = table.Add("x", KsyNodeTable.None, "x", null, 0);
+            table.Attach(KsyNodeSlot.InstanceOf(nodes[i], 0), children[i]);
+        }
+
+        Assert.Equal(children[0], table.Instance(nodes[0], 0));
+        Assert.Equal(children[^1], table.Instance(nodes[^1], 0));
+    }
 }
