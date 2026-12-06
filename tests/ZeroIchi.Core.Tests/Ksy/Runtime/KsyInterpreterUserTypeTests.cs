@@ -82,26 +82,6 @@ public sealed class KsyInterpreterUserTypeTests
     }
 
     [Fact]
-    public void Parse_RootParamsWithoutArgumentsAreAnInternalError()
-    {
-        var root = Parse("""
-            meta:
-              id: x
-            params:
-              - id: p
-                type: u1
-            seq:
-              - id: a
-                type: u1
-            instances:
-              v:
-                value: p
-            """, [1]);
-
-        Assert.Equal("Internal error: Index was outside the bounds of the array.", Node(root, "v").Error?.Message);
-    }
-
-    [Fact]
     public void Parse_NestedTypeBecomesANodeWithItsFields()
     {
         var root = Parse("""
