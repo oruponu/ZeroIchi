@@ -64,6 +64,16 @@ public sealed class ChunkedListTests
     }
 
     [Fact]
+    public void AsSpan_EmptyRangeAtTheEndOfAFullChunkIsEmpty()
+    {
+        var list = new ChunkedList<int>(firstChunkLength: 8, maxChunkLength: 8);
+        var start = 0;
+        for (var i = 0; i < 4; i++) start = list.Allocate(8);
+
+        Assert.True(list.AsSpan(start + 8, 0).IsEmpty);
+    }
+
+    [Fact]
     public void Elements_DoNotMoveWhenTheListGrows()
     {
         var list = new ChunkedList<int>(firstChunkLength: 2, maxChunkLength: 8);

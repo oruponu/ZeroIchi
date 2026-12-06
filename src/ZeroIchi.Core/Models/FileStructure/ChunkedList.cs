@@ -54,6 +54,7 @@ internal sealed class ChunkedList<T>
 
     public Span<T> AsSpan(int start, int length)
     {
+        if (length == 0) return [];
         var chunk = _chunks[start >> _shift];
         return chunk.Array.AsSpan(chunk.Base + (start & _mask), length);
     }
