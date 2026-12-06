@@ -105,6 +105,37 @@ public sealed class FileStructureTreeTests
         Assert.Throws<ArgumentOutOfRangeException>(() => children[-1]);
     }
 
+    [Fact]
+    public void Description_KeepsEmptyAndNonAsciiText()
+    {
+        string[] texts = ["", "日本語", "😀 a"];
+
+        Assert.Equal(texts, Descriptions(texts));
+    }
+
+    [Fact]
+    public void Description_KeepsTextAcrossChunks()
+    {
+        var texts = Enumerable.Range(0, 2000).Select(i => new string((char)('a' + i % 26), 100)).ToArray();
+
+        Assert.Equal(texts, Descriptions(texts));
+    }
+
+    [Fact]
+    public void Description_KeepsTextLongerThanAChunk()
+    {
+        string[] texts = ["before", new string('x', 70_000), "after"];
+
+        Assert.Equal(texts, Descriptions(texts));
+    }
+
+    private static string[] Descriptions(string[] texts)
+    {
+        var root = FileStructureTree.From(Info("root",
+            texts.Select((text, i) => new FileStructureNodeInfo { Name = $"n{i}", Offset = 0, Length = 0, Description = text }).ToArray())).Root;
+        return root.Children.Select(child => child.Description).ToArray();
+    }
+
     private static string Describe(FileStructureNodeInfo node) =>
         node.Children.Count == 0 ? node.Name : $"{node.Name}({string.Join(",", node.Children.Select(Describe))})";
 
