@@ -11,16 +11,8 @@ internal sealed partial class KsyRun
     {
         var attribute = obj.Type.Instances[index];
         ref var state = ref obj.Instance(index);
-        switch (state.Status)
-        {
-            case KsyInstanceStatus.Done:
-                return state.Value;
-            case KsyInstanceStatus.Failed:
-                throw new KsyParseException(state.Error!);
-            case KsyInstanceStatus.Evaluating:
-                throw new KsyParseException($"{attribute.Path}: Cyclic reference to instance '{attribute.Id}'");
-        }
-        if (_frozen && attribute.Kind != KsyAttributeKind.ValueInstance) throw new KsExpressionException($"Instance '{attribute.Id}' was not evaluated", -1, 0);
+        if (TryGetResult(state, attribute, out var result)) return result;
+        if (_frozen) return GetFrozenInstance(obj, index, attribute);
 
         EnterNesting();
         state.Status = KsyInstanceStatus.Evaluating;
@@ -40,6 +32,49 @@ internal sealed partial class KsyRun
         finally
         {
             _depth--;
+        }
+    }
+
+    private KsValue GetFrozenInstance(KsObject obj, int index, KsyAttribute attribute)
+    {
+        if (attribute.Kind != KsyAttributeKind.ValueInstance) throw new KsExpressionException($"Instance '{attribute.Id}' was not evaluated", -1, 0);
+
+        var key = (obj, index);
+        if (_frozenInstances.TryGetValue(key, out var state) && TryGetResult(state, attribute, out var result)) return result;
+
+        EnterNesting();
+        _frozenInstances[key] = new KsObject.InstanceState { Status = KsyInstanceStatus.Evaluating };
+        try
+        {
+            var value = EvaluateValueInstance(obj, index, attribute);
+            _frozenInstances[key] = new KsObject.InstanceState { Status = KsyInstanceStatus.Done, Value = value };
+            return value;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _frozenInstances[key] = new KsObject.InstanceState { Status = KsyInstanceStatus.Failed, Error = ErrorOf(e) };
+            throw;
+        }
+        finally
+        {
+            _depth--;
+        }
+    }
+
+    private static bool TryGetResult(in KsObject.InstanceState state, KsyAttribute attribute, out KsValue value)
+    {
+        switch (state.Status)
+        {
+            case KsyInstanceStatus.Done:
+                value = state.Value;
+                return true;
+            case KsyInstanceStatus.Failed:
+                throw new KsyParseException(state.Error!);
+            case KsyInstanceStatus.Evaluating:
+                throw new KsyParseException($"{attribute.Path}: Cyclic reference to instance '{attribute.Id}'");
+            default:
+                value = default;
+                return false;
         }
     }
 

@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.FileStructure;
+using ZeroIchi.Models.FileStructure.Ksy.Runtime;
+using ZeroIchi.Tests.Ksy.Model;
 using static ZeroIchi.Tests.Ksy.Runtime.KsyTestRunner;
 
 namespace ZeroIchi.Tests.Ksy.Runtime;
@@ -327,5 +330,131 @@ public sealed class KsySummaryTests
             """, [0, 7]);
 
         Assert.Equal("v=7", Node(root, "light").Description);
+    }
+
+    [Fact]
+    public void Parse_SummariesAfterAFailureDoNotWriteInstanceResultsIntoObjects()
+    {
+        var run = new KsyRun(KsyTestLoader.Load("""
+            meta:
+              id: x
+            seq:
+              - id: holder
+                type: holder
+              - id: tail
+                type: u4be
+            types:
+              holder:
+                -webide-representation: "v={v:dec} twice={twice:dec}"
+                seq:
+                  - id: v
+                    type: u1
+                instances:
+                  twice:
+                    value: v * 2
+            """), new ArrayByteBuffer([9]), KsyParseOptions.Default);
+
+        var root = run.Run();
+
+        Assert.Equal("v=9 twice=18", Node(root, "holder").Description);
+        Assert.True(run.RootObject!.TryGetMember("holder", out var value));
+        var holder = (KsObject)value.AsStruct;
+        var twice = holder.Type.Instances.ToList().FindIndex(i => i.Id == "twice");
+        Assert.Equal(KsyInstanceStatus.Unevaluated, holder.Instance(twice).Status);
+    }
+
+    [Fact]
+    public void Parse_CyclicValueInstancesInASummaryAfterAFailureAreEmpty()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: holder
+                type: holder
+              - id: tail
+                type: u4be
+            types:
+              holder:
+                -webide-representation: "[{a}]"
+                instances:
+                  a:
+                    value: b
+                  b:
+                    value: a
+            """, []);
+
+        Assert.Equal("[]", Node(root, "holder").Description);
+    }
+
+    private const string AccumulatingItems = """
+              item:
+                -webide-representation: "{acc:dec}"
+                params:
+                  - id: idx
+                    type: u1
+                seq:
+                  - id: v
+                    type: u1
+                instances:
+                  acc:
+                    value: 'idx == 0 ? 0 : _parent.items[idx - 1].acc + 1'
+            """;
+
+    [Fact]
+    public void Parse_AfterAFailureEachSummaryWalksAValueInstanceChainAgain()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: items
+                type: item(_index)
+                repeat: expr
+                repeat-expr: 12
+              - id: tail
+                type: u4be
+            types:
+            """ + "\n" + AccumulatingItems, new byte[12], new KsyParseOptions { MaxDepth = 8 });
+
+        Assert.Equal("3", Node(root, "items/items[3]").Description);
+        Assert.Equal("", Node(root, "items/items[11]").Description);
+    }
+
+    [Fact]
+    public void Parse_AfterAFailureALaterSummaryRetriesAnInstanceThatFailedDeepInAnEarlierOne()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+            seq:
+              - id: probe
+                type: probe
+              - id: items
+                type: item(_index)
+                repeat: expr
+                repeat-expr: 3
+              - id: tail
+                type: u4be
+            types:
+              probe:
+                -webide-representation: "{w1}"
+                instances:
+                  w1:
+                    value: w2
+                  w2:
+                    value: w3
+                  w3:
+                    value: w4
+                  w4:
+                    value: w5
+                  w5:
+                    value: w6
+                  w6:
+                    value: _parent.items[2].acc
+            """ + "\n" + AccumulatingItems, new byte[3], new KsyParseOptions { MaxDepth = 8 });
+
+        Assert.Equal("1", Node(root, "items/items[1]").Description);
+        Assert.Equal("2", Node(root, "items/items[2]").Description);
     }
 }
