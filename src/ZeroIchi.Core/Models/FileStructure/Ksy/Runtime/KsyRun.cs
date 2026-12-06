@@ -257,7 +257,6 @@ internal sealed partial class KsyRun(
         switch (value.Kind)
         {
             case KsValueKind.Struct when value.AsStruct is KsObject obj:
-                _frozenInstances.Clear();
                 try
                 {
                     (output.TextStart, output.TextLength) = builder.AddText(_summary.Describe(obj));
