@@ -8,8 +8,13 @@ namespace ZeroIchi.Models.FileStructure;
 public sealed class FileStructureTree
 {
     private readonly FileStructureRow[] _rows;
+    private readonly ChunkedList<char> _text;
 
-    internal FileStructureTree(FileStructureRow[] rows) => _rows = rows;
+    internal FileStructureTree(FileStructureRow[] rows, ChunkedList<char> text)
+    {
+        _rows = rows;
+        _text = text;
+    }
 
     public FileStructureNode Root => new(this, 0);
 
@@ -17,33 +22,41 @@ public sealed class FileStructureTree
 
     internal ref readonly FileStructureRow Row(int index) => ref _rows[index];
 
+    internal string Text(in FileStructureRow row) =>
+        row.TextLength == 0 ? "" : new string(_text.AsSpan(row.TextStart, row.TextLength));
+
     public static FileStructureTree From(FileStructureNodeInfo root, CancellationToken cancellationToken = default)
     {
-        var builder = new FileStructureTreeBuilder(RowOf(root));
+        var builder = new FileStructureTreeBuilder();
+        builder.AddRoot(RowOf(builder, root));
         var pending = new Stack<(int Node, FileStructureNodeInfo Info)>();
         pending.Push((0, root));
         while (pending.TryPop(out var item))
         {
             foreach (var child in item.Info.Children)
-                pending.Push((builder.Add(item.Node, RowOf(child)), child));
+                pending.Push((builder.Add(item.Node, RowOf(builder, child)), child));
         }
         return builder.Build(cancellationToken);
     }
 
-    private static FileStructureRow RowOf(FileStructureNodeInfo info) => new()
+    private static FileStructureRow RowOf(FileStructureTreeBuilder builder, FileStructureNodeInfo info)
     {
-        Name = info.Name,
-        ElementIndex = FileStructureRow.NoElement,
-        FieldId = info.FieldId,
-        Offset = info.Offset,
-        Length = info.Length,
-        Description = info.Description,
-        ValueKind = info.ValueKind,
-        HasRange = info.HasRange,
-        Error = info.Error,
-        IsIncomplete = info.IsIncomplete,
-        IsUnparsed = info.IsUnparsed,
-    };
+        var row = new FileStructureRow
+        {
+            Name = info.Name,
+            ElementIndex = FileStructureRow.NoElement,
+            FieldId = info.FieldId,
+            Offset = info.Offset,
+            Length = info.Length,
+            ValueKind = info.ValueKind,
+            HasRange = info.HasRange,
+            Error = info.Error,
+            IsIncomplete = info.IsIncomplete,
+            IsUnparsed = info.IsUnparsed,
+        };
+        (row.TextStart, row.TextLength) = builder.AddText(info.Description);
+        return row;
+    }
 }
 
 internal struct FileStructureRow
@@ -55,8 +68,10 @@ internal struct FileStructureRow
     public string? FieldId;
     public long Offset;
     public long Length;
-    // The text, or the name of an enum value
-    public string? Description;
+    // The range of the text in the tree
+    public int TextStart;
+    public int TextLength;
+    public string? EnumName;
     public DescriptionKind DescriptionKind;
     // The integer, enum or boolean value, or the bits of the float
     public long Number;
@@ -93,15 +108,25 @@ internal sealed class FileStructureTreeBuilder
 {
     private const int None = -1;
 
+    private readonly ChunkedList<char> _text = new(256);
     private FileStructureRow[] _rows;
     private (int First, int Last, int Next)[] _links;
     private int _count;
 
-    public FileStructureTreeBuilder(in FileStructureRow root, int capacity = 256)
+    public FileStructureTreeBuilder(int capacity = 256)
     {
         _rows = new FileStructureRow[Math.Max(capacity, 1)];
         _links = new (int, int, int)[_rows.Length];
-        Append(root);
+    }
+
+    public void AddRoot(in FileStructureRow root) => Append(root);
+
+    public (int Start, int Length) AddText(string text)
+    {
+        if (text.Length == 0) return (0, 0);
+        var start = _text.Allocate(text.Length);
+        text.AsSpan().CopyTo(_text.AsSpan(start, text.Length));
+        return (start, text.Length);
     }
 
     public int Add(int parent, in FileStructureRow row)
@@ -132,7 +157,7 @@ internal sealed class FileStructureTreeBuilder
             }
             rows[i].ChildCount = next - rows[i].FirstChild;
         }
-        return new FileStructureTree(rows);
+        return new FileStructureTree(rows, _text);
     }
 
     private int Append(in FileStructureRow row)

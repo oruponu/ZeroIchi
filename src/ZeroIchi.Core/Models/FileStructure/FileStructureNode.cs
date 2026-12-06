@@ -28,8 +28,8 @@ public readonly struct FileStructureNode : IEquatable<FileStructureNode>
         DescriptionKind.Integer => NumberText.Integer(Row.Number),
         DescriptionKind.Float => NumberText.Float(BitConverter.Int64BitsToDouble(Row.Number)),
         DescriptionKind.Boolean => NumberText.Boolean(Row.Number != 0),
-        DescriptionKind.Enum => NumberText.Enum(Row.Number, Row.Description),
-        _ => Row.Description!,
+        DescriptionKind.Enum => NumberText.Enum(Row.Number, Row.EnumName),
+        _ => Tree.Text(Row),
     };
     public ValueKind ValueKind => Row.ValueKind;
     public FileStructureNodeList Children => new(Tree, Row.FirstChild, Row.ChildCount);

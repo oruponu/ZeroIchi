@@ -37,17 +37,17 @@ internal sealed partial class KsyRun(
         }
 
         _frozen = true;
-        var builder = new FileStructureTreeBuilder(new FileStructureRow
+        var builder = new FileStructureTreeBuilder(Nodes.Count + 1);
+        builder.AddRoot(new FileStructureRow
         {
             Name = format.Id,
             ElementIndex = FileStructureRow.NoElement,
             Offset = 0,
             Length = buffer.Length,
-            Description = "",
             HasRange = true,
             Error = Nodes.Row(root).Error,
             IsIncomplete = Nodes.Row(root).IsIncomplete,
-        }, Nodes.Count + 1);
+        });
         AddChildren(builder, root);
         if (Failure is { } failure) builder.Add(0, Unparsed(failure, Parsed));
         return builder.Build(cancellationToken).Root;
@@ -223,7 +223,6 @@ internal sealed partial class KsyRun(
             ElementIndex = FileStructureRow.NoElement,
             Offset = offset,
             Length = buffer.Length - offset,
-            Description = "",
             HasRange = true,
             IsUnparsed = true,
             Error = ErrorOf(failure),
@@ -239,23 +238,20 @@ internal sealed partial class KsyRun(
             foreach (var child in Nodes.Children(item.Node))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                pending.Enqueue((child, builder.Add(item.Output, Output(child))));
+                pending.Enqueue((child, builder.Add(item.Output, Output(builder, child))));
             }
         }
     }
 
-    private void Describe(in KsyNodeRow row, ref FileStructureRow output)
+    private void Describe(FileStructureTreeBuilder builder, in KsyNodeRow row, ref FileStructureRow output)
     {
-        if (row.FixedDescription is var (text, kind))
+        if (row.FixedDescription is var (fixedText, fixedKind))
         {
-            (output.Description, output.ValueKind) = (text, kind);
+            (output.TextStart, output.TextLength) = builder.AddText(fixedText);
+            output.ValueKind = fixedKind;
             return;
         }
-        if (row.IsContainer)
-        {
-            output.Description = "";
-            return;
-        }
+        if (row.IsContainer) return;
 
         var value = row.Value;
         switch (value.Kind)
@@ -264,7 +260,7 @@ internal sealed partial class KsyRun(
                 _frozenInstances.Clear();
                 try
                 {
-                    output.Description = _summary.Describe(obj);
+                    (output.TextStart, output.TextLength) = builder.AddText(_summary.Describe(obj));
                 }
                 finally
                 {
@@ -282,10 +278,12 @@ internal sealed partial class KsyRun(
                 break;
             case KsValueKind.Enum when FitsInLong(value.EnumValue):
                 (output.DescriptionKind, output.Number) = (DescriptionKind.Enum, (long)value.EnumValue);
-                output.Description = value.EnumType.GetName(value.EnumValue);
+                output.EnumName = value.EnumType.GetName(value.EnumValue);
                 break;
             default:
-                (output.Description, output.ValueKind) = KsyDescriptions.Describe(value);
+                var (text, kind) = KsyDescriptions.Describe(value);
+                (output.TextStart, output.TextLength) = builder.AddText(text);
+                output.ValueKind = kind;
                 return;
         }
         output.ValueKind = ValueKind.Numeric;
@@ -293,7 +291,7 @@ internal sealed partial class KsyRun(
 
     private static bool FitsInLong(Int128 value) => value >= long.MinValue && value <= long.MaxValue;
 
-    private FileStructureRow Output(int node)
+    private FileStructureRow Output(FileStructureTreeBuilder builder, int node)
     {
         var row = Nodes.Row(node);
         var hasRange = row.Stream is { IsFileBacked: true };
@@ -309,7 +307,7 @@ internal sealed partial class KsyRun(
             Error = row.Error,
             IsIncomplete = row.IsIncomplete,
         };
-        Describe(row, ref output);
+        Describe(builder, row, ref output);
         if (!hasRange) output.ValueKind = ValueKind.None;
         return output;
     }
