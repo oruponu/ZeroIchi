@@ -6,7 +6,8 @@ internal sealed class KsyNodeTable
 {
     public const int None = -1;
 
-    private readonly ChunkedList<KsyNodeRow> _rows = new(256);
+    // Rows hold references, so their chunks stay below the large object heap, where an array is old as soon as it is allocated
+    private readonly ChunkedList<KsyNodeRow> _rows = new(256, 256);
     private readonly ChunkedList<int> _instances = new(64);
 
     public int Count { get; private set; }
