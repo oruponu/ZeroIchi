@@ -1,5 +1,6 @@
 using ZeroIchi.Infrastructure;
 using ZeroIchi.Models;
+using ZeroIchi.Models.Text;
 
 namespace ZeroIchi.Tests.Infrastructure;
 
@@ -33,6 +34,33 @@ public sealed class JsonSettingsStoreTests : IDisposable
         new JsonSettingsStore(SettingsPath).Save(new AppSettings { Language = "en" });
 
         Assert.Contains("\"language\": \"en\"", File.ReadAllText(SettingsPath));
+    }
+
+    [Fact]
+    public void SaveAndLoad_RoundTripsTextEncoding()
+    {
+        var settings = new AppSettings { Language = "ja", TextEncoding = TextColumnEncoding.Utf8 };
+
+        new JsonSettingsStore(SettingsPath).Save(settings);
+
+        Assert.Equal(settings, new JsonSettingsStore(SettingsPath).Load());
+    }
+
+    [Fact]
+    public void Save_WritesTextEncodingAsAName()
+    {
+        new JsonSettingsStore(SettingsPath).Save(new AppSettings { TextEncoding = TextColumnEncoding.Utf8 });
+
+        Assert.Contains("\"textEncoding\": \"Utf8\"", File.ReadAllText(SettingsPath));
+    }
+
+    [Fact]
+    public void Load_WithoutTextEncoding_IsAscii()
+    {
+        var settings = LoadFrom("""{ "language": "en" }""");
+
+        Assert.Equal(TextColumnEncoding.Ascii, settings.TextEncoding);
+        Assert.Equal("en", settings.Language);
     }
 
     [Fact]
