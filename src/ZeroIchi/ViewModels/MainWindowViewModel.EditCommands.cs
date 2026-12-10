@@ -152,24 +152,24 @@ public partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task PasteAsync()
     {
-        if (Document is null) return;
+        if (Document is not { } document) return;
 
         var bytes = await _clipboard.TryGetBytesAsync();
         if (bytes is null && await _clipboard.GetTextAsync() is { } text)
             bytes = HexText.Parse(text);
 
-        if (bytes is null || bytes.Length == 0 || IsBusy) return;
+        if (bytes is null || bytes.Length == 0 || IsBusy || Document != document) return;
 
         EndPendingNibble();
         var replaceCount = SelectionLength >= 2
-            ? CopyRange.EffectiveLength(SelectionLength, SelectionStart, Document.Buffer.Length)
+            ? CopyRange.EffectiveLength(SelectionLength, SelectionStart, document.Buffer.Length)
             : 0;
         var insertIndex = replaceCount > 0 ? SelectionStart : CursorPosition;
         var cursorPositionAfter = insertIndex + bytes.Length;
         EditCommand command = replaceCount > 0
-            ? new ReplaceBytesCommand(Document, insertIndex, replaceCount, bytes, CursorPosition, cursorPositionAfter)
-            : new InsertBytesCommand(Document, insertIndex, bytes, CursorPosition, cursorPositionAfter);
-        Document.ExecuteCommand(command);
+            ? new ReplaceBytesCommand(document, insertIndex, replaceCount, bytes, CursorPosition, cursorPositionAfter)
+            : new InsertBytesCommand(document, insertIndex, bytes, CursorPosition, cursorPositionAfter);
+        document.ExecuteCommand(command);
 
         CursorPosition = cursorPositionAfter;
         SelectByteAtCursor();

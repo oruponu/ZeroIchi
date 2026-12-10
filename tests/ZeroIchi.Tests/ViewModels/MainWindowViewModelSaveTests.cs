@@ -608,6 +608,27 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
     });
 
     [Fact]
+    public Task Paste_WhenAReplacementEndsWhileReadingTheClipboard_DoesNotEditTheNewDocument() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var clipboard = new PendingClipboardService();
+        var (vm, _, _) = await OpenDeletedAsync(clipboard: clipboard);
+        var other = WriteFile(PatternBytes());
+        try
+        {
+            var paste = vm.PasteCommand.ExecuteAsync(null);
+            await vm.OpenFileAsync(other);
+            Assert.Equal(other, vm.Document!.FilePath);
+
+            clipboard.Bytes.SetResult([1, 2]);
+            await paste;
+
+            Assert.Equal(FileSize, vm.Document.Buffer.Length);
+            Assert.False(vm.Document.IsModified);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
     public Task Cut_WhenAReplacementStartsWhileWritingTheClipboard_DoesNotEdit() => HeadlessTestApp.RunAsync(async () =>
     {
         var clipboard = new PendingClipboardService();
