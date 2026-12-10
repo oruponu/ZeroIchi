@@ -2,13 +2,22 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using System;
+using System.Buffers;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using ZeroIchi.Models.FileStructure;
+using ZeroIchi.Models.Text;
 
 namespace ZeroIchi.Controls;
 
 public partial class HexViewControl
 {
+    private static readonly IBrush UnderlineBrush = new SolidColorBrush(Color.FromArgb(0x59, 0xD4, 0xD4, 0xD4)).ToImmutable();
+    private static readonly Lazy<FallbackGlyphResolver<GlyphTypeface>> TextColumnGlyphs = new(CreateTextColumnGlyphs);
+    private static readonly Func<int, bool> CanDrawTextColumnCodePoint =
+        codePoint => TextColumnGlyphs.Value.TryResolve(codePoint, out _, out _, out _);
+
     private void DrawHeader(DrawingContext context)
     {
         if (Buffer is not null)
@@ -376,6 +385,122 @@ public partial class HexViewControl
             new Point(xs[0], y + _baseline));
         context.DrawGlyphRun(brush, run);
     }
+
+    // Reads up to Utf8TextDecoder.Lookaround bytes on each side so characters crossing the range are recognized
+    internal void DecodeTextCells(long offset, int count, Span<TextCell> cells)
+    {
+        cells = cells[..count];
+        var buffer = Buffer;
+        if (buffer is null || count == 0) return;
+
+        var from = Math.Max(0, offset - Utf8TextDecoder.Lookaround);
+        var to = Math.Min(buffer.Length, offset + count + Utf8TextDecoder.Lookaround);
+        var length = (int)(to - from);
+        var bytes = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            buffer.ReadBytes(from, bytes, 0, length);
+            Utf8TextDecoder.Decode(bytes.AsSpan(0, length), (int)(offset - from), cells);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(bytes);
+        }
+    }
+
+    private void DrawUtf8Text(DrawingContext context, ReadOnlySpan<TextCell> row, double y)
+    {
+        Span<TextColumnItem> items = stackalloc TextColumnItem[BytesPerLine * 2];
+        items = items[..TextColumnLayout.Layout(row, CanDrawTextColumnCodePoint, items)];
+
+        var glyphs = _rowTextGlyphs;
+        var glyphCount = 0;
+        foreach (var item in items)
+        {
+            var cellX = AsciiCellX(item.Column);
+            switch (item.Kind)
+            {
+                case TextColumnItemKind.Underline:
+                    context.FillRectangle(UnderlineBrush, new Rect(
+                        cellX + 2, y + _lineHeight, item.Span * _asciiCellWidth - 4, 1));
+                    break;
+                case TextColumnItemKind.Dot:
+                    glyphs[glyphCount++] = new TextColumnGlyph(MonospaceTypeface.GlyphTypeface,
+                        _rowBrushes[item.Column], _glyphIndices['.'], '.', cellX + CellPaddingX);
+                    break;
+                case TextColumnItemKind.Glyph when item.Span == 1 && item.CodePoint < 0x80:
+                    glyphs[glyphCount++] = new TextColumnGlyph(MonospaceTypeface.GlyphTypeface,
+                        _rowBrushes[item.Column], _glyphIndices[item.CodePoint], item.CodePoint, cellX + CellPaddingX);
+                    break;
+                case TextColumnItemKind.Glyph:
+                    TextColumnGlyphs.Value.TryResolve(item.CodePoint, out var font, out var glyph, out var advance);
+                    glyphs[glyphCount++] = new TextColumnGlyph(font!, _rowBrushes[item.Column], glyph, item.CodePoint,
+                        cellX + (item.Span * _asciiCellWidth - advance) / 2);
+                    break;
+            }
+        }
+
+        Span<bool> drawn = stackalloc bool[glyphCount];
+        Span<int> run = stackalloc int[glyphCount];
+        for (var first = 0; first < glyphCount; first++)
+        {
+            if (drawn[first]) continue;
+
+            var count = 0;
+            for (var i = first; i < glyphCount; i++)
+            {
+                if (drawn[i] || !ReferenceEquals(glyphs[i].Font, glyphs[first].Font)
+                    || !ReferenceEquals(glyphs[i].Brush, glyphs[first].Brush)) continue;
+                drawn[i] = true;
+                run[count++] = i;
+            }
+            DrawTextColumnRun(context, glyphs, run[..count], y);
+        }
+    }
+
+    private void DrawTextColumnRun(DrawingContext context, TextColumnGlyph[] glyphs, ReadOnlySpan<int> run, double y)
+    {
+        Span<char> chars = stackalloc char[run.Length * 2];
+        var charCount = 0;
+        var infos = new GlyphInfo[run.Length];
+        for (var k = 0; k < run.Length; k++)
+        {
+            var glyph = glyphs[run[k]];
+            var advance = k + 1 < run.Length ? glyphs[run[k + 1]].X - glyph.X : _charWidth;
+            infos[k] = new GlyphInfo(glyph.Glyph, charCount, advance);
+            charCount += new Rune(glyph.CodePoint).EncodeToUtf16(chars[charCount..]);
+        }
+
+        var first = glyphs[run[0]];
+        using var glyphRun = new GlyphRun(first.Font, FontSize, chars[..charCount].ToArray(), infos,
+            new Point(first.X, y + _baseline));
+        context.DrawGlyphRun(first.Brush, glyphRun);
+    }
+
+    private static double GlyphAdvance(GlyphTypeface font, ushort glyph) =>
+        font.TryGetHorizontalGlyphAdvance(glyph, out var advance)
+            ? advance * FontSize / font.Metrics.DesignEmHeight
+            : 0;
+
+    private static FallbackGlyphResolver<GlyphTypeface> CreateTextColumnGlyphs()
+    {
+        var fonts = new List<GlyphTypeface> { MonospaceTypeface.GlyphTypeface };
+        foreach (var name in TextColumnFonts.FallbackFamilyNames)
+        {
+            if (FontManager.Current.TryGetGlyphTypeface(new Typeface(name), out var font))
+                fonts.Add(font);
+        }
+
+        return new FallbackGlyphResolver<GlyphTypeface>(fonts,
+            (font, codePoint) => font.CharacterToGlyphMap.GetGlyph(codePoint),
+            GlyphAdvance,
+            codePoint => FontManager.Current.TryMatchCharacter(codePoint, FontStyle.Normal, FontWeight.Normal,
+                FontStretch.Normal, null, TextColumnFonts.FallbackCulture, out var typeface)
+                ? typeface.GlyphTypeface
+                : null);
+    }
+
+    private readonly record struct TextColumnGlyph(GlyphTypeface Font, IBrush Brush, ushort Glyph, int CodePoint, double X);
 
     private static char ToAsciiChar(byte b) => b is >= 0x20 and <= 0x7E ? (char)b : '.';
 

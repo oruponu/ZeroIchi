@@ -355,7 +355,8 @@
                                                      SearchMatchOffsets="{Binding SearchMatchOffsets}"
                                                      SelectionLength="{Binding SelectionLength}"
                                                      SelectionStart="{Binding SelectionStart}"
-                                                     StructureColors="{Binding StructureColors}"/>
+                                                     StructureColors="{Binding StructureColors}"
+                                                     TextEncoding="{Binding TextEncoding}"/>
                         </ScrollViewer>
                     </Border>
 

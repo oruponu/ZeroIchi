@@ -10,6 +10,7 @@ using System.Buffers;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.FileStructure;
+using ZeroIchi.Models.Text;
 
 namespace ZeroIchi.Controls;
 
@@ -51,6 +52,9 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     public static readonly StyledProperty<bool> IsInsertModeProperty =
         AvaloniaProperty.Register<HexViewControl, bool>(nameof(IsInsertMode));
 
+    public static readonly StyledProperty<TextColumnEncoding> TextEncodingProperty =
+        AvaloniaProperty.Register<HexViewControl, TextColumnEncoding>(nameof(TextEncoding));
+
     public static readonly StyledProperty<double> TopOverlayHeightProperty =
         AvaloniaProperty.Register<HexViewControl, double>(nameof(TopOverlayHeight));
 
@@ -89,7 +93,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         AffectsRender<HexViewControl>(DocumentProperty, DataVersionProperty, CursorPositionProperty,
             SelectionStartProperty, SelectionLengthProperty,
             SearchMatchOffsetsProperty, SearchMatchLengthProperty, CurrentSearchMatchOffsetProperty,
-            StructureColorsProperty);
+            StructureColorsProperty, TextEncodingProperty);
         AffectsMeasure<HexViewControl>(DocumentProperty, DataVersionProperty);
     }
 
@@ -106,6 +110,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     private double _baseline;
     private ushort[] _glyphIndices = [];
     private readonly IBrush[] _rowBrushes = new IBrush[BytesPerLine];
+    private readonly TextColumnGlyph[] _rowTextGlyphs = new TextColumnGlyph[BytesPerLine];
     private bool _metricsValid;
 
     private Vector _scrollOffset;
@@ -205,6 +210,12 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     {
         get => GetValue(IsInsertModeProperty);
         set => SetValue(IsInsertModeProperty, value);
+    }
+
+    public TextColumnEncoding TextEncoding
+    {
+        get => GetValue(TextEncodingProperty);
+        set => SetValue(TextEncodingProperty, value);
     }
 
     public double TopOverlayHeight
@@ -346,12 +357,18 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
             {
                 var visibleBytes = (int)((lastLine - firstLine) * BytesPerLine);
                 var rentedBuffer = ArrayPool<byte>.Shared.Rent(visibleBytes);
+                TextCell[]? textCells = null;
                 try
                 {
                     var startOffset = firstLine * BytesPerLine;
                     var bytesToRead = (int)Math.Min(visibleBytes, dataLength - startOffset);
                     if (bytesToRead > 0)
                         buffer.ReadBytes(startOffset, rentedBuffer, 0, bytesToRead);
+                    if (TextEncoding == TextColumnEncoding.Utf8 && bytesToRead > 0)
+                    {
+                        textCells = ArrayPool<TextCell>.Shared.Rent(bytesToRead);
+                        DecodeTextCells(startOffset, bytesToRead, textCells);
+                    }
 
                     using (context.PushClip(new Rect(_scrollOffset.X + contentLeft, dataTop,
                         Bounds.Width - contentLeft, Bounds.Height - dataTop)))
@@ -369,7 +386,10 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
                                 var bufferOffset = (int)(byteOffset - startOffset);
                                 FillRowBrushes(rentedBuffer, bufferOffset, byteOffset, bytesInLine);
                                 DrawHexBytes(context, rentedBuffer, bufferOffset, bytesInLine, textY);
-                                DrawAscii(context, rentedBuffer, bufferOffset, bytesInLine, textY);
+                                if (textCells is not null)
+                                    DrawUtf8Text(context, textCells.AsSpan(bufferOffset, bytesInLine), textY);
+                                else
+                                    DrawAscii(context, rentedBuffer, bufferOffset, bytesInLine, textY);
                             }
                         }
                     }
@@ -377,6 +397,8 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
                 finally
                 {
                     ArrayPool<byte>.Shared.Return(rentedBuffer);
+                    if (textCells is not null)
+                        ArrayPool<TextCell>.Shared.Return(textCells);
                 }
             }
         }
