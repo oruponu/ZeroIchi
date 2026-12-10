@@ -3,12 +3,14 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.FileStructure;
 using ZeroIchi.Models.FileTypes;
+using ZeroIchi.Models.Text;
 using ZeroIchi.Services;
 
 namespace ZeroIchi.ViewModels;
@@ -21,17 +23,21 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IClipboardService _clipboard;
     private readonly IWindowService _window;
     private readonly RecentFiles _recentFiles;
+    private readonly SettingsManager _settings;
 
     private bool _isSyncingSelection;
     private int _replacingDocumentCount;
     private Func<string>? _statusBarPositionFormat;
 
-    public MainWindowViewModel(IDialogService dialog, IClipboardService clipboard, IWindowService window, RecentFiles recentFiles)
+    public MainWindowViewModel(IDialogService dialog, IClipboardService clipboard, IWindowService window,
+        RecentFiles recentFiles, SettingsManager settings)
     {
         _dialog = dialog;
         _clipboard = clipboard;
         _window = window;
         _recentFiles = recentFiles;
+        _settings = settings;
+        TextEncoding = settings.Current.TextEncoding;
         RecentFilePaths = recentFiles.Items;
         Document = BinaryDocument.CreateNew();
         UpdateTitle();
@@ -195,6 +201,31 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private void ToggleInspector()
     {
         IsInspectorVisible = !IsInspectorVisible;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAsciiTextEncoding), nameof(IsUtf8TextEncoding))]
+    public partial TextColumnEncoding TextEncoding { get; private set; }
+
+    public bool IsAsciiTextEncoding => TextEncoding == TextColumnEncoding.Ascii;
+
+    public bool IsUtf8TextEncoding => TextEncoding == TextColumnEncoding.Utf8;
+
+    [RelayCommand]
+    private async Task SetTextEncodingAsync(TextColumnEncoding value)
+    {
+        if (value == TextEncoding) return;
+
+        TextEncoding = value;
+        _settings.Change(_settings.Current with { TextEncoding = value });
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await _dialog.ShowErrorAsync(Strings.SettingsSaveFailed, ex.Message);
+        }
     }
 
     [RelayCommand]

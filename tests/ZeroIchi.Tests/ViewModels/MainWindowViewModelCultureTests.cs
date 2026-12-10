@@ -93,7 +93,7 @@ public sealed class MainWindowViewModelCultureTests : IDisposable
     {
         const string yaml = "meta:\n  id: zi\nseq:\n  - id: magic\n    contents: ZI\n  - id: len\n    type: u1\n";
         var registry = KsyTestRegistry.Create(KsyModelBuilder.Parse(yaml).Format!);
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
+        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
         {
             KsyFormats = registry,
         };

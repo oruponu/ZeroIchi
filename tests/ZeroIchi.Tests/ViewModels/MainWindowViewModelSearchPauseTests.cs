@@ -31,7 +31,8 @@ public sealed class MainWindowViewModelSearchPauseTests : IDisposable
     private static (long, byte[]) Ab(long offset) => (offset, [0xAB]);
 
     private MainWindowViewModel CreateGated() =>
-        new(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
+        new(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(),
+            ViewModelTestFactory.CreateSettings())
         {
             SearchFlushInterval = TimeSpan.FromMilliseconds(10),
             SearchBusyDelay = TimeSpan.FromMilliseconds(50),

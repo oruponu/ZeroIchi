@@ -34,7 +34,7 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
 
         var path = Path.Combine(_tempDir, fileName);
         File.WriteAllBytes(path, content);
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
+        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
         {
             KsyFormats = registry,
         };

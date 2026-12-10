@@ -82,7 +82,8 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
 
     private MainWindowViewModel Create(CountingDialogService? dialog = null, IClipboardService? clipboard = null,
         bool gateSearch = false, TimeSpan? saveBusyDelay = null, TimeSpan? saveProgressInterval = null) =>
-        new(dialog ?? new CountingDialogService(), clipboard ?? new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
+        new(dialog ?? new CountingDialogService(), clipboard ?? new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(),
+            ViewModelTestFactory.CreateSettings())
         {
             SaveBusyDelay = saveBusyDelay ?? TimeSpan.FromMilliseconds(300),
             SaveProgressInterval = saveProgressInterval ?? TimeSpan.FromMilliseconds(100),

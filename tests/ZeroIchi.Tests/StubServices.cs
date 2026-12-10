@@ -33,10 +33,18 @@ internal sealed class InMemoryWindowPlacementStore : IWindowPlacementStore
 
 internal sealed class StubDialogService : IDialogService
 {
+    public List<(string Message, string Detail)> Errors { get; } = [];
+
     public Task<string?> PickOpenFileAsync(string title) => Task.FromResult<string?>(null);
     public Task<string?> PickSaveFileAsync(string title, string? suggestedFileName) => Task.FromResult<string?>(null);
     public Task<SaveChangesResult> ShowSaveChangesDialogAsync(string fileName) => Task.FromResult(SaveChangesResult.Discard);
-    public Task ShowErrorAsync(string message, string detail) => Task.CompletedTask;
+
+    public Task ShowErrorAsync(string message, string detail)
+    {
+        Errors.Add((message, detail));
+        return Task.CompletedTask;
+    }
+
     public Task ShowSettingsAsync() => Task.CompletedTask;
     public Task ShowAboutAsync() => Task.CompletedTask;
 }

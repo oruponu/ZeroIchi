@@ -105,7 +105,8 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
 
     internal static MainWindowViewModel Create(KsyFormatRegistry registry, TimeSpan? debounce = null,
         StubDialogService? dialog = null) =>
-        new(dialog ?? new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
+        new(dialog ?? new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(),
+            ViewModelTestFactory.CreateSettings())
         {
             KsyFormats = registry,
             StructureDebounce = debounce ?? TimeSpan.FromMilliseconds(250),
@@ -375,7 +376,7 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
     [Fact]
     public Task UnexpectedFailure_ClearsTheTreeWithoutThrowing() => HeadlessTestApp.RunAsync(async () =>
     {
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
+        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
         {
             KsyFormats = new KsyFormatRegistry(() => throw new InvalidOperationException("broken")),
         };
@@ -397,7 +398,7 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
     public Task SlowParse_ShowsTheBusyIndicatorUntilItEnds() => HeadlessTestApp.RunAsync(async () =>
     {
         var gate = new GateNative();
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles())
+        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
         {
             KsyFormats = Registry(gate, GateYaml),
             StructureBusyDelay = TimeSpan.Zero,
