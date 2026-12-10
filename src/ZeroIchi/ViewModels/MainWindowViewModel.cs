@@ -82,9 +82,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     internal Task SaveCompletion { get; private set; } = Task.CompletedTask;
 
-    internal TimeSpan SaveBusyDelay { get; init; } = TimeSpan.FromMilliseconds(300);
+    internal TimeSpan SaveBusyDelay { get; set; } = TimeSpan.FromMilliseconds(300);
 
-    internal TimeSpan SaveProgressInterval { get; init; } = TimeSpan.FromMilliseconds(100);
+    internal TimeSpan SaveProgressInterval { get; set; } = TimeSpan.FromMilliseconds(100);
 
     [ObservableProperty]
     public partial string SaveProgressText { get; private set; } = "";

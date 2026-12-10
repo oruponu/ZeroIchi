@@ -19,11 +19,11 @@ public partial class MainWindowViewModel
     private int _busySequence;
     private int _busyOwner;
 
-    internal KsyFormatRegistry KsyFormats { get; init; } = KsyFormatRegistry.Default;
+    internal KsyFormatRegistry KsyFormats { get; set; } = KsyFormatRegistry.Default;
 
-    internal TimeSpan StructureDebounce { get; init; } = TimeSpan.FromMilliseconds(250);
+    internal TimeSpan StructureDebounce { get; set; } = TimeSpan.FromMilliseconds(250);
 
-    internal TimeSpan StructureBusyDelay { get; init; } = TimeSpan.FromMilliseconds(300);
+    internal TimeSpan StructureBusyDelay { get; set; } = TimeSpan.FromMilliseconds(300);
 
     internal Task StructureUpdate { get; private set; } = Task.CompletedTask;
 

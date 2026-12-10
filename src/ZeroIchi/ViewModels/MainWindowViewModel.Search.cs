@@ -28,11 +28,11 @@ public partial class MainWindowViewModel
     private Func<string>? _searchStatusFormat;
     private Func<string>? _goToOffsetErrorFormat;
 
-    internal TimeSpan SearchFlushInterval { get; init; } = TimeSpan.FromMilliseconds(100);
+    internal TimeSpan SearchFlushInterval { get; set; } = TimeSpan.FromMilliseconds(100);
 
-    internal TimeSpan SearchBusyDelay { get; init; } = TimeSpan.FromMilliseconds(300);
+    internal TimeSpan SearchBusyDelay { get; set; } = TimeSpan.FromMilliseconds(300);
 
-    internal Func<ByteBuffer, ByteBuffer> SearchSource { get; init; } = static snapshot => snapshot;
+    internal Func<ByteBuffer, ByteBuffer> SearchSource { get; set; } = static snapshot => snapshot;
 
     internal Task SearchUpdate { get; private set; } = Task.CompletedTask;
 
