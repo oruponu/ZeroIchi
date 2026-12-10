@@ -238,6 +238,9 @@
   <data name="MenuViewInspector" xml:space="preserve">
     <value>インスペクター(_I)</value>
   </data>
+  <data name="MenuViewTextEncoding" xml:space="preserve">
+    <value>文字コード(_E)</value>
+  </data>
   <data name="MenuHelp" xml:space="preserve">
     <value>ヘルプ(_H)</value>
   </data>

@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Windows.Input;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
+using ZeroIchi.Models.Text;
 using ZeroIchi.ViewModels;
 using ZeroIchi.Views;
 using static ZeroIchi.Tests.ViewModelTestFactory;
@@ -326,6 +327,27 @@ public sealed class MacMenuBuilderTests
         Assert.True(insertMode.IsChecked);
         Assert.False(structureTree.IsChecked);
         Assert.False(inspector.IsChecked);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ViewMenu_HasTextEncodingRadioItems() => HeadlessTestApp.RunAsync(() =>
+    {
+        var (window, vm, _) = Create();
+        var view = ItemsOf(MacMenuBuilder.BuildWindowMenu(window, vm)).Single(item => item.Header == "表示").Menu!;
+        var encoding = ItemsOf(view).Single(item => item.Header == "文字コード").Menu!;
+        var items = ItemsOf(encoding).ToList();
+
+        Assert.Equal(["ASCII", "UTF-8"], items.Select(item => item.Header));
+        Assert.All(items, item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
+        Assert.True(items[0].IsChecked);
+        Assert.False(items[1].IsChecked);
+
+        items[1].Command!.Execute(items[1].CommandParameter);
+
+        Assert.Equal(TextColumnEncoding.Utf8, vm.TextEncoding);
+        Assert.False(items[0].IsChecked);
+        Assert.True(items[1].IsChecked);
         return Task.CompletedTask;
     });
 

@@ -238,6 +238,9 @@
   <data name="MenuViewInspector" xml:space="preserve">
     <value>_Inspector</value>
   </data>
+  <data name="MenuViewTextEncoding" xml:space="preserve">
+    <value>Text _Encoding</value>
+  </data>
   <data name="MenuHelp" xml:space="preserve">
     <value>_Help</value>
   </data>

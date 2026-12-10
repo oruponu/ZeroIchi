@@ -7,6 +7,7 @@
         xmlns:fs="using:ZeroIchi.Models.FileStructure"
         xmlns:l="using:ZeroIchi.Localization"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:text="using:ZeroIchi.Models.Text"
         xmlns:vm="using:ZeroIchi.ViewModels"
         Title="{Binding Title}"
         Width="1280"
@@ -183,6 +184,21 @@
                                   InputGesture="Ctrl+I"
                                   IsChecked="{Binding IsInspectorVisible, Mode=OneWay}"
                                   ToggleType="CheckBox"/>
+                        <Separator/>
+                        <MenuItem Header="{l:Localize MenuViewTextEncoding}">
+                            <MenuItem Command="{Binding SetTextEncodingCommand}"
+                                      CommandParameter="{x:Static text:TextColumnEncoding.Ascii}"
+                                      GroupName="TextEncoding"
+                                      Header="ASCII"
+                                      IsChecked="{Binding IsAsciiTextEncoding, Mode=OneWay}"
+                                      ToggleType="Radio"/>
+                            <MenuItem Command="{Binding SetTextEncodingCommand}"
+                                      CommandParameter="{x:Static text:TextColumnEncoding.Utf8}"
+                                      GroupName="TextEncoding"
+                                      Header="UTF-8"
+                                      IsChecked="{Binding IsUtf8TextEncoding, Mode=OneWay}"
+                                      ToggleType="Radio"/>
+                        </MenuItem>
                     </MenuItem>
                     <MenuItem Header="{l:Localize MenuHelp}">
                         <MenuItem Command="{Binding ShowAboutCommand}" Header="{l:Localize MenuHelpAbout}"/>

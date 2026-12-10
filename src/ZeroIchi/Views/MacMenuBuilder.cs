@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
+using ZeroIchi.Models.Text;
 using ZeroIchi.ViewModels;
 
 namespace ZeroIchi.Views;
@@ -47,6 +48,22 @@ internal static class MacMenuBuilder
             return item;
         }
 
+        // Encoding names are not translated, so the header is given as is
+        NativeMenuItem TextEncodingItem(string header, TextColumnEncoding encoding,
+            Expression<Func<MainWindowViewModel, bool>> isChecked)
+        {
+            var item = new NativeMenuItem
+            {
+                Header = header,
+                Command = viewModel.SetTextEncodingCommand,
+                CommandParameter = encoding,
+                ToggleType = MenuItemToggleType.Radio,
+            };
+            item.Bind(NativeMenuItem.IsCheckedProperty,
+                CompiledBinding.Create(isChecked, source: viewModel, mode: BindingMode.OneWay));
+            return item;
+        }
+
         return MenuBar(
             ("MenuFile", new NativeMenu
             {
@@ -80,6 +97,12 @@ internal static class MacMenuBuilder
             {
                 Check("MenuViewFileStructure", ShellCommand.ToggleStructureTree, vm => vm.IsStructureTreeVisible),
                 Check("MenuViewInspector", ShellCommand.ToggleInspector, vm => vm.IsInspectorVisible),
+                new NativeMenuItemSeparator(),
+                Submenu("MenuViewTextEncoding", new NativeMenu
+                {
+                    TextEncodingItem("ASCII", TextColumnEncoding.Ascii, vm => vm.IsAsciiTextEncoding),
+                    TextEncodingItem("UTF-8", TextColumnEncoding.Utf8, vm => vm.IsUtf8TextEncoding),
+                }),
             }, null),
             ("MacWindow", new NativeMenu
             {
