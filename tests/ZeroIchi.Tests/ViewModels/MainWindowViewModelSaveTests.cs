@@ -81,23 +81,24 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
     }
 
     private MainWindowViewModel Create(CountingDialogService? dialog = null, IClipboardService? clipboard = null,
-        bool gateSearch = false, TimeSpan? saveBusyDelay = null, TimeSpan? saveProgressInterval = null) =>
-        new(dialog ?? new CountingDialogService(), clipboard ?? new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(),
-            ViewModelTestFactory.CreateSettings())
+        bool gateSearch = false, TimeSpan? saveBusyDelay = null, TimeSpan? saveProgressInterval = null)
+    {
+        var vm = ViewModelTestFactory.CreateViewModel(dialog ?? new CountingDialogService(), clipboard);
+        if (saveBusyDelay is { } busyDelay) vm.SaveBusyDelay = busyDelay;
+        if (saveProgressInterval is { } progressInterval) vm.SaveProgressInterval = progressInterval;
+        vm.SearchFlushInterval = TimeSpan.FromMilliseconds(10);
+        if (gateSearch)
         {
-            SaveBusyDelay = saveBusyDelay ?? TimeSpan.FromMilliseconds(300),
-            SaveProgressInterval = saveProgressInterval ?? TimeSpan.FromMilliseconds(100),
-            SearchFlushInterval = TimeSpan.FromMilliseconds(10),
-            SearchSource = gateSearch
-                ? snapshot =>
-                {
-                    var gate = new GatedByteBuffer(snapshot);
-                    if (_searchGatesOpen) gate.OpenAll();
-                    _searchGates.Add(gate);
-                    return gate;
-                }
-                : static snapshot => snapshot,
-        };
+            vm.SearchSource = snapshot =>
+            {
+                var gate = new GatedByteBuffer(snapshot);
+                if (_searchGatesOpen) gate.OpenAll();
+                _searchGates.Add(gate);
+                return gate;
+            };
+        }
+        return vm;
+    }
 
     private void GateSaves(MainWindowViewModel vm) =>
         vm.Document!.SaveSourceWrapper = source =>

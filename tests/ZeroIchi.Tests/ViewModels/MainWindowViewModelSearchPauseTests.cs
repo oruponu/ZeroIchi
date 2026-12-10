@@ -30,19 +30,19 @@ public sealed class MainWindowViewModelSearchPauseTests : IDisposable
 
     private static (long, byte[]) Ab(long offset) => (offset, [0xAB]);
 
-    private MainWindowViewModel CreateGated() =>
-        new(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(),
-            ViewModelTestFactory.CreateSettings())
+    private MainWindowViewModel CreateGated()
+    {
+        var vm = ViewModelTestFactory.CreateViewModel();
+        vm.SearchFlushInterval = TimeSpan.FromMilliseconds(10);
+        vm.SearchBusyDelay = TimeSpan.FromMilliseconds(50);
+        vm.SearchSource = snapshot =>
         {
-            SearchFlushInterval = TimeSpan.FromMilliseconds(10),
-            SearchBusyDelay = TimeSpan.FromMilliseconds(50),
-            SearchSource = snapshot =>
-            {
-                var gate = new GatedByteBuffer(snapshot);
-                _gates.Add(gate);
-                return gate;
-            },
+            var gate = new GatedByteBuffer(snapshot);
+            _gates.Add(gate);
+            return gate;
         };
+        return vm;
+    }
 
     private async Task CleanUpAsync(MainWindowViewModel vm)
     {

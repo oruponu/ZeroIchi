@@ -41,26 +41,26 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
 
     private static (long, byte[]) Ab(long offset) => (offset, [0xAB]);
 
-    private MainWindowViewModel CreateGated() =>
-        new(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(),
-            ViewModelTestFactory.CreateSettings())
+    private MainWindowViewModel CreateGated()
+    {
+        var vm = ViewModelTestFactory.CreateViewModel();
+        vm.SearchFlushInterval = TimeSpan.FromMilliseconds(10);
+        vm.SearchBusyDelay = TimeSpan.FromMilliseconds(50);
+        vm.SearchSource = snapshot =>
         {
-            SearchFlushInterval = TimeSpan.FromMilliseconds(10),
-            SearchBusyDelay = TimeSpan.FromMilliseconds(50),
-            SearchSource = snapshot =>
-            {
-                var gate = new GatedByteBuffer(snapshot);
-                _gates.Add(gate);
-                return gate;
-            },
+            var gate = new GatedByteBuffer(snapshot);
+            _gates.Add(gate);
+            return gate;
         };
+        return vm;
+    }
 
-    private static MainWindowViewModel CreateFast() =>
-        new(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(),
-            ViewModelTestFactory.CreateSettings())
-        {
-            SearchFlushInterval = TimeSpan.FromMilliseconds(10),
-        };
+    private static MainWindowViewModel CreateFast()
+    {
+        var vm = ViewModelTestFactory.CreateViewModel();
+        vm.SearchFlushInterval = TimeSpan.FromMilliseconds(10);
+        return vm;
+    }
 
     private async Task CleanUpAsync(MainWindowViewModel vm)
     {
@@ -95,11 +95,9 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     public Task Search_ReadsTheFileWithoutTheMapping() => HeadlessTestApp.RunAsync(async () =>
     {
         MappedByteBuffer? mapping = null;
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
-        {
-            SearchFlushInterval = TimeSpan.FromMilliseconds(10),
-            SearchSource = snapshot => new MappingReleasedWhileReading(snapshot, mapping!),
-        };
+        var vm = ViewModelTestFactory.CreateViewModel();
+        vm.SearchFlushInterval = TimeSpan.FromMilliseconds(10);
+        vm.SearchSource = snapshot => new MappingReleasedWhileReading(snapshot, mapping!);
         await vm.OpenFileAsync(WriteFile(Ab(10)));
         await vm.StructureUpdate;
         try
@@ -606,11 +604,9 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     [Fact]
     public Task IsSearching_StaysOffForAQuickSearch() => HeadlessTestApp.RunAsync(async () =>
     {
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
-        {
-            SearchFlushInterval = TimeSpan.FromMilliseconds(10),
-            SearchBusyDelay = TimeSpan.FromSeconds(2),
-        };
+        var vm = ViewModelTestFactory.CreateViewModel();
+        vm.SearchFlushInterval = TimeSpan.FromMilliseconds(10);
+        vm.SearchBusyDelay = TimeSpan.FromSeconds(2);
         await vm.OpenFileAsync(WriteFile(Ab(10), Ab(70000)));
         try
         {
@@ -678,11 +674,9 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     [Fact]
     public Task Search_WhenReadingFails_ShowsAnError() => HeadlessTestApp.RunAsync(async () =>
     {
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
-        {
-            SearchFlushInterval = TimeSpan.FromMilliseconds(10),
-            SearchSource = s => new FailingByteBuffer(s.Length),
-        };
+        var vm = ViewModelTestFactory.CreateViewModel();
+        vm.SearchFlushInterval = TimeSpan.FromMilliseconds(10);
+        vm.SearchSource = s => new FailingByteBuffer(s.Length);
         await vm.OpenFileAsync(WriteFile(Ab(10)));
         try
         {

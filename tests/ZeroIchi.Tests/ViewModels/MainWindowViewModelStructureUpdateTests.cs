@@ -104,13 +104,13 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
     }
 
     internal static MainWindowViewModel Create(KsyFormatRegistry registry, TimeSpan? debounce = null,
-        StubDialogService? dialog = null) =>
-        new(dialog ?? new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(),
-            ViewModelTestFactory.CreateSettings())
-        {
-            KsyFormats = registry,
-            StructureDebounce = debounce ?? TimeSpan.FromMilliseconds(250),
-        };
+        StubDialogService? dialog = null)
+    {
+        var vm = ViewModelTestFactory.CreateViewModel(dialog ?? new StubDialogService());
+        vm.KsyFormats = registry;
+        if (debounce is { } structureDebounce) vm.StructureDebounce = structureDebounce;
+        return vm;
+    }
 
     internal static string Names(MainWindowViewModel vm) => string.Join(",", vm.StructureTreeItems.Select(i => i.Name));
 
@@ -376,10 +376,8 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
     [Fact]
     public Task UnexpectedFailure_ClearsTheTreeWithoutThrowing() => HeadlessTestApp.RunAsync(async () =>
     {
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
-        {
-            KsyFormats = new KsyFormatRegistry(() => throw new InvalidOperationException("broken")),
-        };
+        var vm = ViewModelTestFactory.CreateViewModel();
+        vm.KsyFormats = new KsyFormatRegistry(() => throw new InvalidOperationException("broken"));
         await vm.OpenFileAsync(Write("a.bin", [1, 2, 3]));
         try
         {
@@ -398,11 +396,9 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
     public Task SlowParse_ShowsTheBusyIndicatorUntilItEnds() => HeadlessTestApp.RunAsync(async () =>
     {
         var gate = new GateNative();
-        var vm = new MainWindowViewModel(new StubDialogService(), new StubClipboardService(), new StubWindowService(), ViewModelTestFactory.CreateRecentFiles(), ViewModelTestFactory.CreateSettings())
-        {
-            KsyFormats = Registry(gate, GateYaml),
-            StructureBusyDelay = TimeSpan.Zero,
-        };
+        var vm = ViewModelTestFactory.CreateViewModel();
+        vm.KsyFormats = Registry(gate, GateYaml);
+        vm.StructureBusyDelay = TimeSpan.Zero;
         await vm.OpenFileAsync(Write("a.bin", "ZI\u0005"u8.ToArray()));
         try
         {
