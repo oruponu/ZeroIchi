@@ -26,4 +26,13 @@ public sealed class AppFontFallbackTests
     {
         Assert.Equal("en-US", App.SelectFontFallbackCulture(English, EnglishUnitedStates).Name);
     }
+
+    [Fact]
+    public void SelectTextColumnFallbacks_DropsTheUiFontAndDuplicates()
+    {
+        var names = App.SelectTextColumnFallbacks(".AppleSystemUIFont",
+            [".AppleSystemUIFont", "Hiragino Sans", "Hiragino Sans", "PingFang TC"]);
+
+        Assert.Equal(["Hiragino Sans", "PingFang TC"], names);
+    }
 }

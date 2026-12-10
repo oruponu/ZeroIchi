@@ -8,7 +8,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
+using ZeroIchi.Controls;
 using ZeroIchi.Infrastructure;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
@@ -80,28 +82,40 @@ public sealed partial class App : Application
     internal static CultureInfo SelectFontFallbackCulture(CultureInfo displayCulture, CultureInfo systemCulture) =>
         displayCulture.TwoLetterISOLanguageName == "ja" ? displayCulture : systemCulture;
 
+    internal static List<string> SelectTextColumnFallbacks(string uiFontName, IEnumerable<string> matchedNames)
+    {
+        var names = new List<string>();
+        foreach (var name in matchedNames)
+        {
+            if (name != uiFontName && !names.Contains(name))
+                names.Add(name);
+        }
+        return names;
+    }
+
     private void ApplyDefaultFontFamily()
     {
-        var fontFamily = CreateDefaultFontFamily(
-            SelectFontFallbackCulture(Localizer.Instance.Culture, CultureInfo.CurrentUICulture));
+        var culture = SelectFontFallbackCulture(Localizer.Instance.Culture, CultureInfo.CurrentUICulture);
+        var uiFontName = OperatingSystem.IsMacOS() ? MacSystemFontFamilyName : "Inter";
+        var cjkNames = SelectTextColumnFallbacks(uiFontName, MatchCjkFallbacks(culture));
+        TextColumnFonts.FallbackFamilyNames = cjkNames;
+        TextColumnFonts.FallbackCulture = culture;
+
+        var fontFamily = new FontFamily(string.Join(", ", cjkNames.Prepend(uiFontName)));
         Resources["DefaultFontFamily"] = fontFamily;
         Resources["ContentControlThemeFontFamily"] = fontFamily;
     }
 
-    private static FontFamily CreateDefaultFontFamily(CultureInfo culture)
+    private static IEnumerable<string> MatchCjkFallbacks(CultureInfo culture)
     {
-        var names = new List<string> { OperatingSystem.IsMacOS() ? MacSystemFontFamilyName : "Inter" };
         foreach (var codepoint in CjkFallbackCodepoints)
         {
             if (FontManager.Current.TryMatchCharacter(
                     codepoint, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal,
-                    null, culture, out var matched)
-                && !names.Contains(matched.FontFamily.Name))
+                    null, culture, out var matched))
             {
-                names.Add(matched.FontFamily.Name);
+                yield return matched.FontFamily.Name;
             }
         }
-
-        return new FontFamily(string.Join(", ", names));
     }
 }
