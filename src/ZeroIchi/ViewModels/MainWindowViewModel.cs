@@ -46,18 +46,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     private void OnCultureChanged(object? sender, EventArgs e)
     {
-        if (_goToOffsetErrorFormat is { } goToOffsetError) GoToOffsetError = goToOffsetError();
-        if (_searchStatusFormat is { } searchStatus) SearchStatusText = searchStatus();
-        if (_statusBarPositionFormat is { } statusBarPosition) StatusBarPositionText = statusBarPosition();
-        if (_shownSaveProgress is { } saveProgress) SaveProgressText = saveProgress.Text;
+        RefreshSearchText();
+        RefreshStatusBarText();
+        RefreshSaveProgressText();
         UpdateTitle();
-        OnPropertyChanged(nameof(GoToOffsetError));
-        OnPropertyChanged(nameof(SearchStatusText));
-        OnPropertyChanged(nameof(StatusBarPositionText));
-        OnPropertyChanged(nameof(SaveProgressText));
-
-        foreach (var item in StructureTreeItems)
-            item.RefreshText();
+        RefreshStructureTreeText();
     }
 
     [ObservableProperty]
@@ -320,6 +313,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         _statusBarPositionFormat = format;
         StatusBarPositionText = format?.Invoke() ?? "";
+    }
+
+    private void RefreshStatusBarText()
+    {
+        if (_statusBarPositionFormat is { } format) StatusBarPositionText = format();
+        OnPropertyChanged(nameof(StatusBarPositionText));
     }
 
     private void UpdateFileType(ByteBuffer buffer) =>

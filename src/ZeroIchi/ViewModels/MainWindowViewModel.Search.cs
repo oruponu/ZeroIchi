@@ -358,4 +358,12 @@ public partial class MainWindowViewModel
         _searchStatusFormat = format;
         SearchStatusText = format?.Invoke() ?? "";
     }
+
+    private void RefreshSearchText()
+    {
+        if (_goToOffsetErrorFormat is { } goToOffsetError) GoToOffsetError = goToOffsetError();
+        if (_searchStatusFormat is { } searchStatus) SearchStatusText = searchStatus();
+        OnPropertyChanged(nameof(GoToOffsetError));
+        OnPropertyChanged(nameof(SearchStatusText));
+    }
 }

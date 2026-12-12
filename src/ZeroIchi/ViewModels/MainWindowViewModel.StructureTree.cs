@@ -188,6 +188,12 @@ public partial class MainWindowViewModel
         StructureTreeItems.Clear();
     }
 
+    private void RefreshStructureTreeText()
+    {
+        foreach (var item in StructureTreeItems)
+            item.RefreshText();
+    }
+
     private HashSet<string> CollectExpanded()
     {
         var expanded = new HashSet<string>();

@@ -150,6 +150,12 @@ public partial class MainWindowViewModel
         await saving;
     }
 
+    private void RefreshSaveProgressText()
+    {
+        if (_shownSaveProgress is { } progress) SaveProgressText = progress.Text;
+        OnPropertyChanged(nameof(SaveProgressText));
+    }
+
     [RelayCommand]
     private void Exit()
     {
