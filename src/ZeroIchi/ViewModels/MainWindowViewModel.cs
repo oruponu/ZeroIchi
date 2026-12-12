@@ -156,6 +156,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     private void UpdateIsBusy() => IsBusy = IsSaving || _replacingDocumentCount > 0;
 
+    private bool IsNotBusy() => !IsBusy;
+
     partial void OnIsBusyChanged(bool value)
     {
         EndPendingNibble();

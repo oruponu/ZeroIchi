@@ -29,8 +29,6 @@ public partial class MainWindowViewModel
     [ObservableProperty]
     public partial string Title { get; set; } = "";
 
-    private bool IsNotBusy() => !IsBusy;
-
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task NewFileAsync()
     {
