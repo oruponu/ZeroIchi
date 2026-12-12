@@ -140,4 +140,54 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
             await vm.DisposeDocumentAsync();
         }
     }
+
+    private static void ThrowOnceWhenChanged(MainWindowViewModel vm, string propertyName)
+    {
+        var thrown = false;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (thrown || e.PropertyName != propertyName) return;
+            thrown = true;
+            throw new InvalidOperationException();
+        };
+    }
+
+    [Fact]
+    public async Task MovingTheCursor_AfterSelectingANodeThrows_SelectsTheNodeAtTheCursor()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005"u8.ToArray(), MagicYaml);
+        try
+        {
+            ThrowOnceWhenChanged(vm, nameof(MainWindowViewModel.CursorPosition));
+            Assert.Throws<InvalidOperationException>(() =>
+                vm.SelectedStructureItem = vm.StructureTreeItems.Single(i => i.Name == "len"));
+
+            vm.CursorPosition = 0;
+
+            Assert.Equal("magic", vm.SelectedStructureItem?.Name);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task SelectingANode_AfterMovingTheCursorThrows_MovesTheCursorToTheNode()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005"u8.ToArray(), MagicYaml);
+        try
+        {
+            ThrowOnceWhenChanged(vm, nameof(MainWindowViewModel.SelectedStructureItem));
+            Assert.Throws<InvalidOperationException>(() => vm.CursorPosition = 2);
+
+            vm.SelectedStructureItem = vm.StructureTreeItems.Single(i => i.Name == "magic");
+
+            Assert.Equal((0L, 0L, 2L), (vm.CursorPosition, vm.SelectionStart, vm.SelectionLength));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
 }

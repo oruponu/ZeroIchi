@@ -39,10 +39,16 @@ public partial class MainWindowViewModel
         var length = buffer.Length;
         var offset = Math.Min(item.Node.Offset, length);
         _isSyncingSelection = true;
-        CursorPosition = offset;
-        SelectionStart = offset;
-        SelectionLength = Math.Min(item.Node.Length, length - offset);
-        _isSyncingSelection = false;
+        try
+        {
+            CursorPosition = offset;
+            SelectionStart = offset;
+            SelectionLength = Math.Min(item.Node.Length, length - offset);
+        }
+        finally
+        {
+            _isSyncingSelection = false;
+        }
     }
 
     private void SyncStructureTreeSelection(long cursorPosition)
@@ -61,8 +67,14 @@ public partial class MainWindowViewModel
         if (best != SelectedStructureItem)
         {
             _isSyncingSelection = true;
-            SelectedStructureItem = best;
-            _isSyncingSelection = false;
+            try
+            {
+                SelectedStructureItem = best;
+            }
+            finally
+            {
+                _isSyncingSelection = false;
+            }
         }
     }
 
