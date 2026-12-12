@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
 using System.Globalization;
 using System.Text;
 using ZeroIchi.Localization;
@@ -157,6 +158,24 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
         return shown;
     }
 
+    private static async Task AssertNotifiesCommandsThatChangeAsync(MainWindowViewModel vm, Func<Task> transition)
+    {
+        var commands = typeof(MainWindowViewModel).GetProperties()
+            .Where(p => typeof(IRelayCommand).IsAssignableFrom(p.PropertyType))
+            .Select(p => (p.Name, Command: (IRelayCommand)p.GetValue(vm)!))
+            .ToList();
+        var before = commands.Select(c => c.Command.CanExecute(null)).ToList();
+        var notified = new HashSet<string>();
+        foreach (var (name, command) in commands)
+            command.CanExecuteChanged += (_, _) => notified.Add(name);
+
+        await transition();
+
+        var changed = commands.Where((c, i) => c.Command.CanExecute(null) != before[i]).Select(c => c.Name).ToList();
+        Assert.NotEmpty(changed);
+        Assert.Empty(changed.Except(notified));
+    }
+
     [Fact]
     public Task Saving_DisablesEditAndFileCommandsUntilTheSaveEnds() => HeadlessTestApp.RunAsync(async () =>
     {
@@ -187,6 +206,27 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
             Assert.True(vm.CanUndo);
             vm.UndoCommand.Execute(null);
             Assert.True(vm.Document!.IsModified);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
+    public Task Saving_NotifiesEveryCommandWhoseAvailabilityChanges() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, _, _) = await OpenDeletedAsync();
+        try
+        {
+            var save = Task.CompletedTask;
+            await AssertNotifiesCommandsThatChangeAsync(vm, async () =>
+            {
+                save = vm.SaveFileCommand.ExecuteAsync(null);
+                await WaitForSaveGateAsync();
+            });
+            await AssertNotifiesCommandsThatChangeAsync(vm, async () =>
+            {
+                OpenSaveGates();
+                await save;
+            });
         }
         finally { await CleanUpAsync(vm); }
     });
