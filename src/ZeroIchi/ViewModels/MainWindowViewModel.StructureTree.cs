@@ -1,6 +1,8 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using ZeroIchi.Models;
@@ -18,6 +20,7 @@ public partial class MainWindowViewModel
     private HashSet<string> _expandedHint = [];
     private int _busySequence;
     private int _busyOwner;
+    private bool _isSyncingSelection;
 
     internal KsyFormatRegistry KsyFormats { get; set; } = KsyFormatRegistry.Default;
 
@@ -26,6 +29,22 @@ public partial class MainWindowViewModel
     internal TimeSpan StructureBusyDelay { get; set; } = TimeSpan.FromMilliseconds(300);
 
     internal Task StructureUpdate { get; private set; } = Task.CompletedTask;
+
+    public ObservableCollection<StructureTreeItem> StructureTreeItems { get; } = [];
+
+    [ObservableProperty]
+    public partial StructureColorMap? StructureColors { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsStructureParsing { get; set; }
+
+    [ObservableProperty]
+    public partial StructureTreeItem? SelectedStructureItem { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsInspectorBigEndian { get; set; }
+
+    public ObservableCollection<InspectorRow> InspectorRows { get; } = [];
 
     partial void OnSelectedStructureItemChanged(StructureTreeItem? value)
     {

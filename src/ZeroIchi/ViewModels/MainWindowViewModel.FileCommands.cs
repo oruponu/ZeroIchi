@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.IO;
@@ -12,6 +13,21 @@ public partial class MainWindowViewModel
 {
     private bool _isCloseRequested;
     private SaveProgress? _shownSaveProgress;
+
+    [ObservableProperty]
+    public partial bool IsSaving { get; private set; }
+
+    internal Task SaveCompletion { get; private set; } = Task.CompletedTask;
+
+    internal TimeSpan SaveBusyDelay { get; set; } = TimeSpan.FromMilliseconds(300);
+
+    internal TimeSpan SaveProgressInterval { get; set; } = TimeSpan.FromMilliseconds(100);
+
+    [ObservableProperty]
+    public partial string SaveProgressText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string Title { get; set; } = "";
 
     private bool IsNotBusy() => !IsBusy;
 

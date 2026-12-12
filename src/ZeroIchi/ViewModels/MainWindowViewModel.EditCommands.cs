@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Threading.Tasks;
 using ZeroIchi.Models;
@@ -8,6 +9,15 @@ namespace ZeroIchi.ViewModels;
 public partial class MainWindowViewModel
 {
     private IEditCommand? _pendingNibbleCommand;
+
+    [ObservableProperty]
+    public partial bool CanUndo { get; set; }
+
+    [ObservableProperty]
+    public partial bool CanRedo { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsInsertMode { get; set; }
 
     public void OnByteModified(long index, byte value, long cursorPositionAfter,
         bool isInsert = false, ByteInputPart part = ByteInputPart.Whole)

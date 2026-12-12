@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Concurrent;
@@ -35,6 +36,47 @@ public partial class MainWindowViewModel
     internal Func<ByteBuffer, ByteBuffer> SearchSource { get; set; } = static snapshot => snapshot;
 
     internal Task SearchUpdate { get; private set; } = Task.CompletedTask;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CloseOverlayCommand))]
+    public partial bool IsGoToOffsetVisible { get; set; }
+
+    [ObservableProperty]
+    public partial string GoToOffsetText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string GoToOffsetError { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsHexGoToOffset { get; set; } = true;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CloseOverlayCommand))]
+    public partial bool IsSearchVisible { get; set; }
+
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsHexSearch { get; set; } = true;
+
+    [ObservableProperty]
+    public partial long[] SearchMatchOffsets { get; set; } = [];
+
+    [ObservableProperty]
+    public partial int SearchMatchLength { get; set; }
+
+    [ObservableProperty]
+    public partial int CurrentSearchMatchIndex { get; set; } = -1;
+
+    [ObservableProperty]
+    public partial long CurrentSearchMatchOffset { get; set; } = -1;
+
+    [ObservableProperty]
+    public partial string SearchStatusText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsSearching { get; set; }
 
     public event EventHandler? GoToOffsetFocusRequested;
 

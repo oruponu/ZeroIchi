@@ -1,14 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Buffers;
-using ZeroIchi.Models.FileStructure;
 using ZeroIchi.Models.FileTypes;
 using ZeroIchi.Models.Text;
 using ZeroIchi.Services;
@@ -25,7 +23,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly RecentFiles _recentFiles;
     private readonly SettingsManager _settings;
 
-    private bool _isSyncingSelection;
     private int _replacingDocumentCount;
     private Func<string>? _statusBarPositionFormat;
 
@@ -59,9 +56,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public partial BinaryDocument? Document { get; set; }
 
     [ObservableProperty]
-    public partial bool IsSaving { get; private set; }
-
-    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(NewFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenFileCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenRecentFileCommand))]
@@ -72,24 +66,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(CutCommand))]
     [NotifyCanExecuteChangedFor(nameof(PasteCommand))]
     public partial bool IsBusy { get; private set; }
-
-    internal Task SaveCompletion { get; private set; } = Task.CompletedTask;
-
-    internal TimeSpan SaveBusyDelay { get; set; } = TimeSpan.FromMilliseconds(300);
-
-    internal TimeSpan SaveProgressInterval { get; set; } = TimeSpan.FromMilliseconds(100);
-
-    [ObservableProperty]
-    public partial string SaveProgressText { get; private set; } = "";
-
-    [ObservableProperty]
-    public partial bool CanUndo { get; set; }
-
-    [ObservableProperty]
-    public partial bool CanRedo { get; set; }
-
-    [ObservableProperty]
-    public partial string Title { get; set; } = "";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CopyCommand))]
@@ -119,70 +95,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public partial string StatusBarSizeText { get; set; } = "0 B";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CloseOverlayCommand))]
-    public partial bool IsGoToOffsetVisible { get; set; }
-
-    [ObservableProperty]
-    public partial string GoToOffsetText { get; set; } = "";
-
-    [ObservableProperty]
-    public partial string GoToOffsetError { get; private set; } = "";
-
-    [ObservableProperty]
-    public partial bool IsHexGoToOffset { get; set; } = true;
-
-    [ObservableProperty]
-    public partial bool IsInsertMode { get; set; }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CloseOverlayCommand))]
-    public partial bool IsSearchVisible { get; set; }
-
-    [ObservableProperty]
-    public partial string SearchText { get; set; } = "";
-
-    [ObservableProperty]
-    public partial bool IsHexSearch { get; set; } = true;
-
-    [ObservableProperty]
-    public partial long[] SearchMatchOffsets { get; set; } = [];
-
-    [ObservableProperty]
-    public partial int SearchMatchLength { get; set; }
-
-    [ObservableProperty]
-    public partial int CurrentSearchMatchIndex { get; set; } = -1;
-
-    [ObservableProperty]
-    public partial long CurrentSearchMatchOffset { get; set; } = -1;
-
-    [ObservableProperty]
-    public partial string SearchStatusText { get; private set; } = "";
-
-    [ObservableProperty]
-    public partial bool IsSearching { get; set; }
-
-    [ObservableProperty]
     public partial bool IsStructureTreeVisible { get; set; } = true;
-
-    public ObservableCollection<StructureTreeItem> StructureTreeItems { get; } = [];
-
-    [ObservableProperty]
-    public partial StructureColorMap? StructureColors { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsStructureParsing { get; set; }
-
-    [ObservableProperty]
-    public partial StructureTreeItem? SelectedStructureItem { get; set; }
 
     [ObservableProperty]
     public partial bool IsInspectorVisible { get; set; } = true;
-
-    [ObservableProperty]
-    public partial bool IsInspectorBigEndian { get; set; }
-
-    public ObservableCollection<InspectorRow> InspectorRows { get; } = [];
 
     [RelayCommand]
     private void ToggleStructureTree()
