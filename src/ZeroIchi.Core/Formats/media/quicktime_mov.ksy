@@ -73,9 +73,17 @@ types:
       - id: flags
         size: 3
       - id: creation_time
-        type: u4
+        type:
+          switch-on: version
+          cases:
+            1: u8
+            _: u4
       - id: modification_time
-        type: u4
+        type:
+          switch-on: version
+          cases:
+            1: u8
+            _: u4
       - id: time_scale
         type: u4
         doc: |
@@ -85,7 +93,11 @@ types:
           measures time in sixtieths of a second, for example, has a
           time scale of 60.
       - id: duration
-        type: u4
+        type:
+          switch-on: version
+          cases:
+            1: u8
+            _: u4
         doc: |
           A time value that indicates the duration of the movie in
           time scale units. Note that this property is derived from
@@ -134,16 +146,28 @@ types:
       - id: flags
         size: 3
       - id: creation_time
-        type: u4
+        type:
+          switch-on: version
+          cases:
+            1: u8
+            _: u4
       - id: modification_time
-        type: u4
+        type:
+          switch-on: version
+          cases:
+            1: u8
+            _: u4
       - id: track_id
         type: u4
         doc: Integer that uniquely identifies the track. The value 0 cannot be used.
       - id: reserved1
         size: 4
       - id: duration
-        type: u4
+        type:
+          switch-on: version
+          cases:
+            1: u8
+            _: u4
       - id: reserved2
         size: 8
       - id: layer
