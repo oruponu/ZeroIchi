@@ -322,11 +322,11 @@ public sealed class BinaryDocumentBackgroundSaveTests : IDisposable
     {
         var original = MakeSequential(100);
         var path = CreateTestFile(original);
-        Directory.CreateDirectory(path + ".zitmp");
         using var doc = BinaryDocument.Open(path);
+        doc.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         doc.InsertBytes(50, [0xAA]);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => doc.SaveAsync());
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => doc.SaveAsync());
 
         var view = doc.Buffer.SliceToArray(0, 101);
         Assert.Equal(0xAA, view[50]);
@@ -340,11 +340,11 @@ public sealed class BinaryDocumentBackgroundSaveTests : IDisposable
     {
         var original = MakeSequential(100);
         var path = CreateTestFile(original);
-        Directory.CreateDirectory(path + ".zitmp");
         using var doc = BinaryDocument.Open(path);
+        doc.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         doc.InsertBytes(0, [0xAA]);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => doc.SaveAsync());
-        Directory.Delete(path + ".zitmp");
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => doc.SaveAsync());
+        Directory.CreateDirectory(Path.Combine(_tempDir, "missing"));
 
         await doc.SaveAsync();
 
@@ -470,11 +470,11 @@ public sealed class BinaryDocumentBackgroundSaveTests : IDisposable
     public async Task IsSaving_IsClearedWhenTheSaveFails()
     {
         var path = CreateTestFile(MakeSequential(100));
-        Directory.CreateDirectory(path + ".zitmp");
         using var doc = BinaryDocument.Open(path);
+        doc.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         doc.InsertBytes(50, [0xAA]);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => doc.SaveAsync());
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => doc.SaveAsync());
 
         Assert.False(doc.IsSaving);
         doc.ExecuteCommand(new WriteByteCommand(doc, 1, 0x22, 1, 1));

@@ -338,16 +338,16 @@ public sealed class BinaryDocumentUndoAcrossSaveTests : IDisposable
         var newer = new DeleteBytesCommand(doc, 20, 6, cursorPositionBefore: 20, cursorPositionAfter: 20);
         doc.ExecuteCommand(newer);
         Write(doc, 0, 0xAA);
-        Directory.CreateDirectory(path + ".zitmp");
+        doc.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
 
-        Assert.Throws<UnauthorizedAccessException>(() => doc.Save());
-        Assert.Throws<UnauthorizedAccessException>(() => doc.Save());
+        Assert.Throws<DirectoryNotFoundException>(() => doc.Save());
+        Assert.Throws<DirectoryNotFoundException>(() => doc.Save());
 
         Assert.False(newer.HasRetainedBytes);
         Assert.True(older.HasRetainedBytes);
         Assert.Equal(26, new FileInfo(path).Length);
 
-        Directory.Delete(path + ".zitmp");
+        Directory.CreateDirectory(Path.Combine(_tempDir, "missing"));
         doc.Save();
 
         Assert.True(newer.HasRetainedBytes);

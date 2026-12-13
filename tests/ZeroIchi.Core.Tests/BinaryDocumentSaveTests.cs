@@ -235,12 +235,11 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     {
         var original = MakeSequential(100);
         var path = CreateTestFile(original);
-        Directory.CreateDirectory(path + ".zitmp");
-
         using var doc = BinaryDocument.Open(path);
+        doc.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         doc.InsertBytes(50, [0xAA]);
 
-        Assert.Throws<UnauthorizedAccessException>(() => doc.Save());
+        Assert.Throws<DirectoryNotFoundException>(() => doc.Save());
 
         var view = new byte[101];
         doc.Buffer.ReadBytes(0, view, 0, 101);
@@ -255,13 +254,12 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     {
         var original = MakeSequential(100);
         var path = CreateTestFile(original);
-        Directory.CreateDirectory(path + ".zitmp");
-
         using var doc = BinaryDocument.Open(path);
+        doc.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         doc.WriteByte(0, 0xAA);
         doc.DeleteBytes(90, 10);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => doc.SaveAsync());
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => doc.SaveAsync());
 
         Assert.True(doc.IsUsable);
         Assert.True(doc.IsModified);
@@ -585,12 +583,11 @@ public sealed class BinaryDocumentSaveTests : IDisposable
         var sourcePath = CreateTestFile(original);
         byte[] targetContent = [9, 9, 9];
         var targetPath = CreateTestFile(targetContent);
-        Directory.CreateDirectory(targetPath + ".zitmp");
-
         using var doc = BinaryDocument.Open(sourcePath);
+        doc.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         doc.InsertBytes(50, [0xAA]);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => doc.SaveAsAsync(targetPath));
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => doc.SaveAsAsync(targetPath));
 
         Assert.Equal(sourcePath, doc.FilePath);
         Assert.Equal(0xAA, doc.Buffer.ReadByte(50));

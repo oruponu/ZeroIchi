@@ -379,7 +379,7 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
     {
         var dialog = new CountingDialogService();
         var (vm, path, _) = await OpenDeletedAsync(dialog);
-        Directory.CreateDirectory(path + ".zitmp");
+        vm.Document!.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         try
         {
             OpenSaveGates();
@@ -457,7 +457,7 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
     {
         var dialog = new CountingDialogService();
         var (vm, path, _) = await OpenDeletedAsync(dialog, saveBusyDelay: TimeSpan.Zero);
-        Directory.CreateDirectory(path + ".zitmp");
+        vm.Document!.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         var shown = RecordSaveProgressText(vm);
         string? textAtError = null;
         dialog.ErrorShowing = () => textAtError = vm.SaveProgressText;

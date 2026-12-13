@@ -321,10 +321,10 @@ public sealed class MainWindowViewModelFileCommandsTests : IDisposable
     {
         var path = CreateTestFile([1, 2, 3]);
         var targetPath = Path.Combine(_tempDir, "target.bin");
-        Directory.CreateDirectory(targetPath + ".zitmp");
         var (vm, dialog) = CreateViewModel();
         dialog.SaveFilePath = targetPath;
         await vm.OpenFileAsync(path);
+        vm.Document!.TempPathFactory = _ => Path.Combine(_tempDir, "missing", "blocked.zitmp");
         try
         {
             vm.OnByteModified(0, 0xFF, cursorPositionAfter: 1);
