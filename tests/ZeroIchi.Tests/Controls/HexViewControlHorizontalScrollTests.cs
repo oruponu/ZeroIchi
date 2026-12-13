@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
+using ZeroIchi.Controls;
 using ZeroIchi.ViewModels;
 using ZeroIchi.Views;
 using static ZeroIchi.Tests.ViewModelTestFactory;
@@ -157,6 +158,33 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
         return window.HexView.AsciiStartX > scrollable.Offset.X
             && window.HexView.AsciiStartX < scrollable.Offset.X + scrollable.Viewport.Width;
     }
+
+    [Fact]
+    public Task ClickInAsciiColumn_WhileScrolledHorizontally_TypesAscii() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, window) = await ShowAsync(800);
+        try
+        {
+            vm.CursorPosition = 5;
+            Dispatcher.UIThread.RunJobs();
+            var scrollX = ScrollHorizontally(window, 260);
+            Assert.True(IsAsciiColumnStartVisible(window));
+
+            Click(window, window.HexView.AsciiStartX - scrollX + 2);
+            window.KeyTextInput("A");
+            Dispatcher.UIThread.RunJobs();
+
+            var position = vm.CursorPosition - 1;
+            Assert.Equal(0, position % 16);
+            Assert.Equal(HexViewPane.Ascii, window.HexView.ActivePane);
+            Assert.Equal(0x41, vm.Document!.Buffer.ReadByte(position));
+            Assert.Equal(scrollX, ((IScrollable)window.HexView).Offset.X);
+        }
+        finally
+        {
+            await CloseAsync(vm, window);
+        }
+    });
 
     [Fact]
     public Task Tab_ScrollsAsciiCursorIntoView() => HeadlessTestApp.RunAsync(async () =>

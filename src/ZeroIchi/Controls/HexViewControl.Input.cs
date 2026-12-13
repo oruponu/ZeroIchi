@@ -101,6 +101,7 @@ public partial class HexViewControl
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
         _editingHighNibble = false;
+        _activePane = ToContentX(point.X) >= _asciiStartX ? HexViewPane.Ascii : HexViewPane.Hex;
 
         if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
         {
@@ -113,7 +114,8 @@ public partial class HexViewControl
             SelectionLength = Buffer is { } b && byteIndex < b.Length ? 1 : 0;
         }
 
-        SetActivePane(ToContentX(point.X) >= _asciiStartX ? HexViewPane.Ascii : HexViewPane.Hex);
+        EnsureCursorVisible();
+        InvalidateVisual();
 
         _isDragging = true;
         e.Pointer.Capture(this);
