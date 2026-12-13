@@ -51,7 +51,7 @@ types:
             'atom_type::mvhd': mvhd_body
     instances:
       len:
-        value: 'len32 == 0 ? (_io.size - 8) : (len32 == 1 ? len64 - 16 : len32 - 8)'
+        value: 'len32 == 0 ? (_io.size - _io.pos) : (len32 == 1 ? len64 - 16 : len32 - 8)'
   ftyp_body:
     doc-ref: 'https://developer.apple.com/library/archive/documentation/QuickTime/QTFF/QTFFChap1/qtff1.html#//apple_ref/doc/uid/TP40000939-CH203-CJBCBIFF'
     seq:

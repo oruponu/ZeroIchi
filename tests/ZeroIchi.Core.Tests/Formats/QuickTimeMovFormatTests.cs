@@ -92,4 +92,38 @@ public sealed class QuickTimeMovFormatTests
         Assert.Equal("1", Node(tkhd, "track_id").Description);
         Assert.Equal(("4294970296", 8L), (Node(tkhd, "duration").Description, Node(tkhd, "duration").Length));
     }
+
+    [Fact]
+    public void Parse_OpenEndedAtomAfterOtherAtoms_EndsAtTheFileEnd()
+    {
+        byte[] head = [.. Atom("ftyp", [.. "isom"u8, 0, 0, 2, 0, .. "isom"u8]), .. Atom("free", [1, 2, 3])];
+        var root = Parse("media/quicktime_mov", [.. head, 0, 0, 0, 0, .. "mdat"u8, 9, 9, 9, 9, 9]);
+
+        Assert.Equal("", Errors(root));
+        var body = Node(root, "atoms/items/items[2]/body");
+        Assert.Equal((head.Length + 8L, 5L), (body.Offset, body.Length));
+    }
+
+    [Fact]
+    public void Parse_OpenEndedAtomInsideAContainer_EndsAtTheContainerEnd()
+    {
+        var root = Parse("media/quicktime_mov",
+            [.. Atom("moov", [.. Atom("free", [1]), 0, 0, 0, 0, .. "free"u8, 7, 7, 7]), .. Atom("free", [5, 5])]);
+
+        Assert.Equal("", Errors(root));
+        Assert.Equal(3L, Node(root, "atoms/items/items[0]/body/items/items[1]/body").Length);
+        Assert.Equal(2L, Node(root, "atoms/items/items[1]/body").Length);
+    }
+
+    [Fact]
+    public void Parse_LargeSizeAtom_UsesTheSixtyFourBitLength()
+    {
+        var root = Parse("media/quicktime_mov",
+            [0, 0, 0, 1, .. "mdat"u8, .. U8(19), 4, 4, 4, .. Atom("free", [6])]);
+
+        Assert.Equal("", Errors(root));
+        var body = Node(root, "atoms/items/items[0]/body");
+        Assert.Equal((16L, 3L), (body.Offset, body.Length));
+        Assert.Equal(1L, Node(root, "atoms/items/items[1]/body").Length);
+    }
 }
