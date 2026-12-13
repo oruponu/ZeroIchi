@@ -374,6 +374,8 @@ public partial class HexViewControl
             RaiseEvent(new ByteModifiedEventArgs(ByteModifiedEvent, this, pos, highValue, pos, isInsert, ByteInputPart.HighNibble));
             _editingHighNibble = true;
             _highNibbleInserted = isInsert || pos == dataLength;
+            SelectionStart = pos;
+            SelectionLength = 1;
             EnsureCursorVisible();
             return;
         }

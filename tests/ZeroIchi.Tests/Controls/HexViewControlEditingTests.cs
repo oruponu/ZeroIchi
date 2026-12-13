@@ -2,6 +2,7 @@ using System.Text;
 using Avalonia.Data;
 using Avalonia.Input;
 using ZeroIchi.Controls;
+using ZeroIchi.Services;
 using ZeroIchi.ViewModels;
 using static ZeroIchi.Tests.ViewModelTestFactory;
 
@@ -18,12 +19,13 @@ public sealed class HexViewControlEditingTests : IDisposable
 
     public void Dispose() => Directory.Delete(_tempDir, recursive: true);
 
-    private async Task<(MainWindowViewModel Vm, HexViewControl Control)> OpenAsync(byte[] content)
+    private async Task<(MainWindowViewModel Vm, HexViewControl Control)> OpenAsync(
+        byte[] content, IClipboardService? clipboard = null)
     {
         var path = Path.Combine(_tempDir, Guid.NewGuid().ToString("N") + ".bin");
         File.WriteAllBytes(path, content);
 
-        var vm = CreateViewModel();
+        var vm = CreateViewModel(clipboard: clipboard);
         await vm.OpenFileAsync(path);
 
         var control = new HexViewControl();
@@ -51,6 +53,20 @@ public sealed class HexViewControlEditingTests : IDisposable
 
     private static void PressKey(HexViewControl control, Key key, KeyModifiers modifiers = KeyModifiers.None)
         => control.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers });
+
+    private sealed class RecordingClipboardService : IClipboardService
+    {
+        public byte[]? Bytes { get; private set; }
+
+        public Task SetBytesAsync(byte[] bytes, string? text)
+        {
+            Bytes = bytes;
+            return Task.CompletedTask;
+        }
+
+        public Task<byte[]?> TryGetBytesAsync() => Task.FromResult(Bytes);
+        public Task<string?> GetTextAsync() => Task.FromResult<string?>(null);
+    }
 
     [Fact]
     public Task Overwrite_TwoNibbles_SingleUndoRestoresByte() => HeadlessTestApp.RunAsync(async () =>
@@ -226,6 +242,227 @@ public sealed class HexViewControlEditingTests : IDisposable
 
             Assert.Equal([0x42, 0x33], ReadAll(vm));
             Assert.Equal(0, vm.CursorPosition);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task InsertMode_SelectAllThenHighNibbleThenBackspace_RemovesOnlyHalfTypedByte() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            vm.IsInsertMode = true;
+            vm.SelectAllCommand.Execute(null);
+            Type(control, "a");
+            Assert.Equal([0xA0, 0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+
+            PressKey(control, Key.Back);
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+            Assert.Equal(0, vm.CursorPosition);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task InsertMode_SelectAllThenHighNibbleThenDelete_RemovesOnlyHalfTypedByte() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            vm.IsInsertMode = true;
+            vm.SelectAllCommand.Execute(null);
+            Type(control, "a");
+            Assert.Equal([0xA0, 0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+
+            PressKey(control, Key.Delete);
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+            Assert.Equal(0, vm.CursorPosition);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task Overwrite_SelectAllThenHighNibbleThenBackspace_DeletesNothing() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            vm.SelectAllCommand.Execute(null);
+            Type(control, "a");
+
+            PressKey(control, Key.Back);
+
+            Assert.Equal([0xA1, 0x22, 0x33, 0x44], ReadAll(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task Overwrite_RangeThenHighNibbleThenBackspace_DeletesOnlyPreviousByte() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            vm.CursorPosition = 1;
+            vm.SelectionStart = 1;
+            vm.SelectionLength = 2;
+            Type(control, "a");
+            Assert.Equal([0x11, 0xA2, 0x33, 0x44], ReadAll(vm));
+
+            PressKey(control, Key.Back);
+
+            Assert.Equal([0xA2, 0x33, 0x44], ReadAll(vm));
+            Assert.Equal(0, vm.CursorPosition);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task AtEnd_RangeThenHighNibbleThenBackspace_RemovesOnlyHalfTypedByte() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            vm.CursorPosition = 4;
+            vm.SelectionStart = 2;
+            vm.SelectionLength = 3;
+            Type(control, "a");
+            Assert.Equal([0x11, 0x22, 0x33, 0x44, 0xA0], ReadAll(vm));
+
+            PressKey(control, Key.Back);
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+            Assert.Equal(4, vm.CursorPosition);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Theory]
+    [InlineData(true, 0, 0, 4)]
+    [InlineData(true, 2, 1, 2)]
+    [InlineData(false, 0, 0, 4)]
+    [InlineData(false, 4, 2, 3)]
+    public Task HighNibble_NarrowsSelectionToCursorByte(bool insert, long cursor, long selectionStart, long selectionLength) =>
+        HeadlessTestApp.RunAsync(async () =>
+        {
+            var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+            try
+            {
+                vm.IsInsertMode = insert;
+                vm.CursorPosition = cursor;
+                vm.SelectionStart = selectionStart;
+                vm.SelectionLength = selectionLength;
+
+                Type(control, "a");
+
+                Assert.Equal(cursor, vm.SelectionStart);
+                Assert.Equal(1, vm.SelectionLength);
+            }
+            finally
+            {
+                await vm.DisposeDocumentAsync();
+            }
+        });
+
+    [Fact]
+    public Task InsertMode_SelectAllThenHighNibbleThenCopy_CopiesOnlyHalfTypedByte() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var clipboard = new RecordingClipboardService();
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44], clipboard);
+        try
+        {
+            vm.IsInsertMode = true;
+            vm.SelectAllCommand.Execute(null);
+            Type(control, "a");
+
+            await vm.CopyCommand.ExecuteAsync(null);
+
+            Assert.Equal([0xA0], clipboard.Bytes);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task InsertMode_SelectAllThenHighNibbleThenCut_RemovesOnlyHalfTypedByte() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var clipboard = new RecordingClipboardService();
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44], clipboard);
+        try
+        {
+            vm.IsInsertMode = true;
+            vm.SelectAllCommand.Execute(null);
+            Type(control, "a");
+
+            await vm.CutCommand.ExecuteAsync(null);
+
+            Assert.Equal([0xA0], clipboard.Bytes);
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task HighNibbleThenSelectAll_Backspace_DeletesWholeSelection() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            vm.IsInsertMode = true;
+            Type(control, "a");
+            vm.SelectAllCommand.Execute(null);
+
+            PressKey(control, Key.Back);
+
+            Assert.Empty(ReadAll(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task InsertMode_SelectAllThenTwoNibbles_SingleUndoRestores() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, control) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            vm.IsInsertMode = true;
+            vm.SelectAllCommand.Execute(null);
+            Type(control, "a");
+            Type(control, "b");
+            Assert.Equal([0xAB, 0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+
+            vm.UndoCommand.Execute(null);
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
         }
         finally
         {
