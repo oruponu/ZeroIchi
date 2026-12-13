@@ -31,6 +31,7 @@ public sealed class BinaryDocument : IDisposable
     private readonly Lock _snapshotLock = new();
     private readonly List<ByteBuffer> _deferredReleases = [];
     private int _liveSnapshotCount;
+    private long[]? _leftFileLengths;
 
     public event EventHandler? Changed;
 
@@ -38,7 +39,8 @@ public sealed class BinaryDocument : IDisposable
     public string FileName { get; private set; }
     public ByteBuffer Buffer => _buffer;
     public long FileSize => _pieceTable.Length;
-    public bool IsModified => _pieceTable.Length != _original.Length || _pieceTable.HasAddPieces;
+    public bool IsModified =>
+        _pieceTable.Length != _original.Length || _pieceTable.HasAddPieces || _leftFileLengths is not null;
     public bool IsNew => FilePath == "";
     public bool IsSaving { get; private set; }
     public bool IsUsable => _original is not MappedByteBuffer { IsReadable: false };
@@ -335,6 +337,7 @@ public sealed class BinaryDocument : IDisposable
         var newOriginal = new MappedByteBuffer(path);
         var previous = _original;
         ResetPieceTable(newOriginal);
+        _leftFileLengths = null;
         CommitHistoryAfterSave(historyPlan);
         return previous;
     }
@@ -350,7 +353,8 @@ public sealed class BinaryDocument : IDisposable
             {
                 (_original as MappedByteBuffer)?.UnlockForWrite();
                 using var fs = new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, MappedByteBuffer.WriterShare, bufferSize: 0);
-                if (fs.Length != originalLength) throw FileResizedExternally();
+                var startLength = fs.Length;
+                if (!IsAcceptedFileLength(startLength)) throw FileResizedExternally();
                 var stream = InPlaceStreamWrapper?.Invoke(fs) ?? fs;
                 try
                 {
@@ -359,7 +363,13 @@ public sealed class BinaryDocument : IDisposable
                 }
                 catch
                 {
-                    historyLost.Value = !TryRestoreOverwrittenRanges(stream, fs, overwrittenRanges, originalLength);
+                    var restored = TryRestoreOverwrittenRanges(stream, fs, overwrittenRanges, originalLength);
+                    historyLost.Value = !restored;
+                    _leftFileLengths = restored
+                        ? null
+                        : TryGetLength(stream) is { } leftLength
+                            ? [leftLength]
+                            : [originalLength, startLength, finalSize];
                     throw;
                 }
             }
@@ -426,6 +436,21 @@ public sealed class BinaryDocument : IDisposable
         return restored;
     }
 
+    private static long? TryGetLength(Stream stream)
+    {
+        try
+        {
+            return stream.Length;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private bool IsAcceptedFileLength(long length) =>
+        _leftFileLengths is null ? length == _original.Length : _leftFileLengths.Contains(length);
+
     private void ReplaceOriginalFile(string tempPath)
     {
         try
@@ -490,7 +515,7 @@ public sealed class BinaryDocument : IDisposable
             return null;
 
         var file = new FileByteBuffer(FilePath);
-        if (file.Length != _original.Length)
+        if (!IsAcceptedFileLength(file.Length))
         {
             file.Dispose();
             throw FileResizedExternally();
@@ -699,7 +724,7 @@ public sealed class BinaryDocument : IDisposable
         Stream stream, WritePlanEntry[] entries, long finalSize, byte[] workBuffer,
         Action<long, byte[], int, int> readAddBuffer)
     {
-        if (finalSize > stream.Length)
+        if (finalSize != stream.Length)
             stream.SetLength(finalSize);
 
         foreach (var entry in entries)
