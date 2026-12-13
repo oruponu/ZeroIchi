@@ -17,7 +17,7 @@ public sealed class BinaryDocument : IDisposable
     private readonly record struct WritePlanEntry(Piece Piece, long OutputOffset);
     private readonly record struct OverwrittenRange(long Offset, byte[] Bytes);
     private readonly record struct HistorySavePlan(IEditCommand? DiscardThrough, Dictionary<IEditCommand, byte[]> RetainedBytes);
-    private readonly record struct SavePlan(HistorySavePlan History, WritePlanEntry[] Entries, long FinalSize, bool NeedsShift, string TempPath);
+    private readonly record struct SavePlan(HistorySavePlan History, WritePlanEntry[] Entries, long FinalSize, bool NeedsShift);
 
     private const int ReplaceAttempts = 4;
     private const int WriteChunkSize = 81920;
@@ -48,6 +48,7 @@ public sealed class BinaryDocument : IDisposable
     internal Func<ByteBuffer, ByteBuffer>? SaveSourceWrapper { get; set; }
     internal Action? ReplaceRetrying { get; set; }
     internal Func<string, FileId> FileIdProvider { get; set; } = FileIdentity.Get;
+    internal Func<string, string> TempPathFactory { get; set; } = path => path + ".zitmp";
     internal Action<string, string> MetadataCopier { get; set; } = FileMetadata.Copy;
     internal long UndoRetentionLimit { get; set; } = 64L * 1024 * 1024;
     internal PieceTable CurrentPieceTable => _pieceTable;
@@ -233,16 +234,17 @@ public sealed class BinaryDocument : IDisposable
         try
         {
             var plan = PlanSave();
+            string? tempPath = null;
             if (plan.NeedsShift)
             {
                 using var snapshot = CreateSaveSnapshot();
-                WriteTempFile(plan.TempPath, WrapSaveSource(snapshot), progress: null);
+                tempPath = WriteTempFile(FilePath, WrapSaveSource(snapshot), progress: null);
             }
 
             var historyLost = new StrongBox<bool>();
             try
             {
-                WriteSavedFile(plan, historyLost);
+                WriteSavedFile(plan, tempPath, historyLost);
             }
             catch
             {
@@ -269,17 +271,18 @@ public sealed class BinaryDocument : IDisposable
         try
         {
             var plan = PlanSave();
+            string? tempPath = null;
             if (plan.NeedsShift)
             {
                 using var snapshot = CreateSaveSnapshot();
                 var source = WrapSaveSource(snapshot);
-                await Task.Run(() => WriteTempFile(plan.TempPath, source, progress));
+                tempPath = await Task.Run(() => WriteTempFile(FilePath, source, progress));
             }
 
             var historyLost = new StrongBox<bool>();
             try
             {
-                await Task.Run(() => WriteSavedFile(plan, historyLost));
+                await Task.Run(() => WriteSavedFile(plan, tempPath, historyLost));
             }
             catch
             {
@@ -301,14 +304,14 @@ public sealed class BinaryDocument : IDisposable
     {
         var historyPlan = PlanHistoryForSave();
         var (entries, finalSize, needsShift) = ComputeWritePlan();
-        return new SavePlan(historyPlan, entries, finalSize, needsShift, FilePath + ".zitmp");
+        return new SavePlan(historyPlan, entries, finalSize, needsShift);
     }
 
     // Unlocks the original while writing, but keeps it readable, so the caller may read the document meanwhile
-    private void WriteSavedFile(SavePlan plan, StrongBox<bool> historyLost)
+    private void WriteSavedFile(SavePlan plan, string? tempPath, StrongBox<bool> historyLost)
     {
         if (plan.NeedsShift)
-            ReplaceOriginalFile(plan.TempPath);
+            ReplaceOriginalFile(tempPath!);
         else
             SaveInPlace(plan.Entries, plan.FinalSize, historyLost);
     }
@@ -492,8 +495,9 @@ public sealed class BinaryDocument : IDisposable
 
     private ByteBuffer WrapSaveSource(ByteBuffer snapshot) => SaveSourceWrapper?.Invoke(snapshot) ?? snapshot;
 
-    private static void WriteTempFile(string tempPath, ByteBuffer source, IProgress<long>? progress)
+    private string WriteTempFile(string destinationPath, ByteBuffer source, IProgress<long>? progress)
     {
+        var tempPath = TempPathFactory(destinationPath);
         var buffer = ArrayPool<byte>.Shared.Rent(WriteChunkSize);
         try
         {
@@ -508,6 +512,7 @@ public sealed class BinaryDocument : IDisposable
                 progress?.Report(written);
             }
             fs.Flush(flushToDisk: true);
+            return tempPath;
         }
         catch
         {
@@ -537,11 +542,11 @@ public sealed class BinaryDocument : IDisposable
         try
         {
             var historyPlan = PlanHistoryForSave();
-            var tempPath = path + ".zitmp";
+            string tempPath;
             using (var snapshot = CreateSaveSnapshot())
             {
                 var source = WrapSaveSource(snapshot);
-                await Task.Run(() => WriteTempFile(tempPath, source, progress));
+                tempPath = await Task.Run(() => WriteTempFile(path, source, progress));
             }
 
             await Task.Run(() => MoveSavedFile(tempPath, path));
