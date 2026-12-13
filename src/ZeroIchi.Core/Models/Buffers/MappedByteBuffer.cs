@@ -144,6 +144,7 @@ public sealed class MappedByteBuffer : ByteBuffer
 
     // Reads still return the bytes the buffer had while it is unlocked.
     // Windows keeps a file mapped through a handle locked, so reads switch to a handle that shares writes and deletion.
+    // On Unix the mapping object keeps the file handle and its lock open, so only the view is kept.
     public void UnlockForWrite()
     {
         if (_file is null) return;
@@ -153,6 +154,11 @@ public sealed class MappedByteBuffer : ByteBuffer
             Volatile.Write(ref _sharedHandle, File.OpenHandle(
                 _filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
             ReleaseMappingOnly();
+        }
+        else
+        {
+            _mmf?.Dispose();
+            _mmf = null;
         }
 
         _file.Dispose();
