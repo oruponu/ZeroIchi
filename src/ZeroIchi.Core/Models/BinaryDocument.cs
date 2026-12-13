@@ -77,16 +77,6 @@ public sealed class BinaryDocument : IDisposable
         if (File.Exists(path))
             path = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
 
-        var tempPath = path + ".zitmp";
-        if (File.Exists(path))
-        {
-            TryDeleteTempFile(tempPath);
-        }
-        else if (File.Exists(tempPath))
-        {
-            File.Move(tempPath, path);
-        }
-
         return new BinaryDocument(path, new MappedByteBuffer(path));
     }
 

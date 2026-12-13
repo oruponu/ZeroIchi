@@ -394,29 +394,26 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task Open_CompletesInterruptedReplace()
-    {
-        var path = Path.Combine(_tempDir, "main.bin");
-        var newContent = MakeSequential(80);
-        File.WriteAllBytes(path + ".zitmp", newContent);
-
-        using var doc = BinaryDocument.Open(path);
-        doc.Dispose();
-
-        Assert.False(File.Exists(path + ".zitmp"));
-        Assert.Equal(newContent, await File.ReadAllBytesAsync(path));
-    }
-
-    [Fact]
-    public void Open_DeletesStaleTempFile()
+    public void Open_LeavesAnUnrelatedTempNamedFile()
     {
         var path = CreateTestFile(MakeSequential(10));
         File.WriteAllBytes(path + ".zitmp", [1, 2, 3]);
 
-        using var doc = BinaryDocument.Open(path);
-        doc.Dispose();
+        BinaryDocument.Open(path).Dispose();
 
-        Assert.False(File.Exists(path + ".zitmp"));
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(path + ".zitmp"));
+    }
+
+    [Fact]
+    public void Open_WithoutTheFile_DoesNotRenameATempNamedFile()
+    {
+        var path = Path.Combine(_tempDir, "main.bin");
+        File.WriteAllBytes(path + ".zitmp", [1, 2, 3]);
+
+        Assert.Throws<FileNotFoundException>(() => BinaryDocument.Open(path));
+
+        Assert.False(File.Exists(path));
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(path + ".zitmp"));
     }
 
     [Fact]
