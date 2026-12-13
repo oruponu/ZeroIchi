@@ -55,8 +55,24 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
             Text = text;
         }
 
-        public Task<byte[]?> TryGetBytesAsync() => Task.FromResult(Bytes);
-        public Task<string?> GetTextAsync() => Task.FromResult(Text);
+        public TaskCompletionSource? PendingRead { get; set; }
+        public TaskCompletionSource? PendingTextRead { get; set; }
+        public int TextReadCount { get; private set; }
+
+        public async Task<byte[]?> TryGetBytesAsync()
+        {
+            if (PendingRead is not null)
+                await PendingRead.Task;
+            return Bytes;
+        }
+
+        public async Task<string?> GetTextAsync()
+        {
+            TextReadCount++;
+            if (PendingTextRead is not null)
+                await PendingTextRead.Task;
+            return Text;
+        }
     }
 
     [Fact]
@@ -168,6 +184,173 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
 
             Assert.NotSame(original, vm.Document);
             Assert.Equal([0xA0, 0xA1, 0xA2, 0xA3], ReadAll(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_InsertsAtStartPosition_WhenSelectionChangesDuringClipboardRead()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            await clipboard.SetBytesAsync([0xFF], null);
+            clipboard.PendingRead = new TaskCompletionSource();
+            vm.CursorPosition = 1;
+            vm.SelectionStart = 1;
+            vm.SelectionLength = 1;
+
+            var paste = vm.PasteCommand.ExecuteAsync(null);
+            vm.SelectAllCommand.Execute(null);
+            clipboard.PendingRead.SetResult();
+            await paste;
+
+            Assert.Equal([0x11, 0xFF, 0x22, 0x33, 0x44], ReadAll(vm));
+            Assert.Equal(2, vm.CursorPosition);
+            Assert.Equal(2, vm.SelectionStart);
+            Assert.Equal(1, vm.SelectionLength);
+
+            vm.UndoCommand.Execute(null);
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+            Assert.Equal(1, vm.CursorPosition);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_ReplacesStartSelection_WhenCursorMovesDuringClipboardRead()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            await clipboard.SetBytesAsync([0xFF], null);
+            clipboard.PendingRead = new TaskCompletionSource();
+            vm.CursorPosition = 1;
+            vm.SelectionStart = 1;
+            vm.SelectionLength = 2;
+
+            var paste = vm.PasteCommand.ExecuteAsync(null);
+            vm.CursorPosition = 3;
+            vm.SelectionStart = 3;
+            vm.SelectionLength = 1;
+            clipboard.PendingRead.SetResult();
+            await paste;
+
+            Assert.Equal([0x11, 0xFF, 0x44], ReadAll(vm));
+            Assert.Equal(2, vm.CursorPosition);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_FromText_InsertsAtStartPosition_WhenSelectionChangesDuringClipboardRead()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            clipboard.SetTextFromOtherApp("FF");
+            clipboard.PendingTextRead = new TaskCompletionSource();
+            vm.CursorPosition = 1;
+            vm.SelectionStart = 1;
+            vm.SelectionLength = 1;
+
+            var paste = vm.PasteCommand.ExecuteAsync(null);
+            Assert.Equal(1, clipboard.TextReadCount);
+            vm.SelectAllCommand.Execute(null);
+            clipboard.PendingTextRead.SetResult();
+            await paste;
+
+            Assert.Equal([0x11, 0xFF, 0x22, 0x33, 0x44], ReadAll(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_AtEnd_LeavesEmptySelection_WhenSelectionChangesDuringClipboardRead()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            await clipboard.SetBytesAsync([0xFF], null);
+            clipboard.PendingRead = new TaskCompletionSource();
+            vm.CursorPosition = 4;
+            vm.SelectionStart = 4;
+            vm.SelectionLength = 0;
+
+            var paste = vm.PasteCommand.ExecuteAsync(null);
+            vm.SelectAllCommand.Execute(null);
+            clipboard.PendingRead.SetResult();
+            await paste;
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44, 0xFF], ReadAll(vm));
+            Assert.Equal(5, vm.CursorPosition);
+            Assert.Equal(5, vm.SelectionStart);
+            Assert.Equal(0, vm.SelectionLength);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_KeepsData_WhenDataChangesDuringClipboardRead()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            await clipboard.SetBytesAsync([0xFF], null);
+            clipboard.PendingRead = new TaskCompletionSource();
+            vm.CursorPosition = 1;
+            vm.SelectionStart = 1;
+            vm.SelectionLength = 1;
+
+            var paste = vm.PasteCommand.ExecuteAsync(null);
+            vm.OnByteModified(3, 0xEE, cursorPositionAfter: 4);
+            clipboard.PendingRead.SetResult();
+            await paste;
+
+            Assert.Equal([0x11, 0x22, 0x33, 0xEE], ReadAll(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_DoesNotPaste_WhenEditIsUndoneDuringClipboardRead()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            await clipboard.SetBytesAsync([0xFF], null);
+            clipboard.PendingRead = new TaskCompletionSource();
+            vm.CursorPosition = 1;
+            vm.SelectionStart = 1;
+            vm.SelectionLength = 1;
+
+            var paste = vm.PasteCommand.ExecuteAsync(null);
+            vm.OnByteModified(3, 0xEE, cursorPositionAfter: 4);
+            vm.UndoCommand.Execute(null);
+            clipboard.PendingRead.SetResult();
+            await paste;
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+            Assert.True(vm.CanRedo);
         }
         finally
         {

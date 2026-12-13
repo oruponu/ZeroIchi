@@ -164,21 +164,24 @@ public partial class MainWindowViewModel
     {
         if (Document is not { } document) return;
 
-        var bytes = await _clipboard.TryGetBytesAsync();
-        if (bytes is null && await _clipboard.GetTextAsync() is { } text)
-            bytes = HexText.Parse(text);
-
-        if (bytes is null || bytes.Length == 0 || IsBusy || Document != document) return;
-
-        EndPendingNibble();
+        var cursorPositionBefore = CursorPosition;
+        var version = DataVersion;
         var replaceCount = SelectionLength >= 2
             ? CopyRange.EffectiveLength(SelectionLength, SelectionStart, document.Buffer.Length)
             : 0;
         var insertIndex = replaceCount > 0 ? SelectionStart : CursorPosition;
+
+        var bytes = await _clipboard.TryGetBytesAsync();
+        if (bytes is null && await _clipboard.GetTextAsync() is { } text)
+            bytes = HexText.Parse(text);
+
+        if (bytes is null || bytes.Length == 0 || IsBusy || Document != document || DataVersion != version) return;
+
+        EndPendingNibble();
         var cursorPositionAfter = insertIndex + bytes.Length;
         EditCommand command = replaceCount > 0
-            ? new ReplaceBytesCommand(document, insertIndex, replaceCount, bytes, CursorPosition, cursorPositionAfter)
-            : new InsertBytesCommand(document, insertIndex, bytes, CursorPosition, cursorPositionAfter);
+            ? new ReplaceBytesCommand(document, insertIndex, replaceCount, bytes, cursorPositionBefore, cursorPositionAfter)
+            : new InsertBytesCommand(document, insertIndex, bytes, cursorPositionBefore, cursorPositionAfter);
         document.ExecuteCommand(command);
 
         CursorPosition = cursorPositionAfter;
