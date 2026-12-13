@@ -20,6 +20,7 @@ public sealed class BinaryDocument : IDisposable
     private readonly record struct SavePlan(HistorySavePlan History, WritePlanEntry[] Entries, long FinalSize, bool NeedsShift);
 
     private const int ReplaceAttempts = 4;
+    private const int TempFileAttempts = 8;
     private const int WriteChunkSize = 81920;
     private static readonly TimeSpan ReplaceRetryDelay = TimeSpan.FromMilliseconds(50);
 
@@ -48,7 +49,7 @@ public sealed class BinaryDocument : IDisposable
     internal Func<ByteBuffer, ByteBuffer>? SaveSourceWrapper { get; set; }
     internal Action? ReplaceRetrying { get; set; }
     internal Func<string, FileId> FileIdProvider { get; set; } = FileIdentity.Get;
-    internal Func<string, string> TempPathFactory { get; set; } = path => path + ".zitmp";
+    internal Func<string, string> TempPathFactory { get; set; } = TempFileName.Create;
     internal Action<string, string> MetadataCopier { get; set; } = FileMetadata.Copy;
     internal long UndoRetentionLimit { get; set; } = 64L * 1024 * 1024;
     internal PieceTable CurrentPieceTable => _pieceTable;
@@ -487,21 +488,23 @@ public sealed class BinaryDocument : IDisposable
 
     private string WriteTempFile(string destinationPath, ByteBuffer source, IProgress<long>? progress)
     {
-        var tempPath = TempPathFactory(destinationPath);
+        var fs = CreateTempFile(destinationPath, out var tempPath);
         var buffer = ArrayPool<byte>.Shared.Rent(WriteChunkSize);
         try
         {
-            using var fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            long written = 0;
-            while (written < source.Length)
+            using (fs)
             {
-                var chunk = (int)Math.Min(source.Length - written, WriteChunkSize);
-                source.ReadBytes(written, buffer, 0, chunk);
-                fs.Write(buffer, 0, chunk);
-                written += chunk;
-                progress?.Report(written);
+                long written = 0;
+                while (written < source.Length)
+                {
+                    var chunk = (int)Math.Min(source.Length - written, WriteChunkSize);
+                    source.ReadBytes(written, buffer, 0, chunk);
+                    fs.Write(buffer, 0, chunk);
+                    written += chunk;
+                    progress?.Report(written);
+                }
+                fs.Flush(flushToDisk: true);
             }
-            fs.Flush(flushToDisk: true);
             return tempPath;
         }
         catch
@@ -512,6 +515,22 @@ public sealed class BinaryDocument : IDisposable
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    // Only ever creates a new file, so a file that another program or another save owns is never overwritten
+    private FileStream CreateTempFile(string destinationPath, out string tempPath)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            tempPath = TempPathFactory(destinationPath);
+            try
+            {
+                return new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            }
+            catch (IOException) when (attempt < TempFileAttempts && Path.Exists(tempPath))
+            {
+            }
         }
     }
 

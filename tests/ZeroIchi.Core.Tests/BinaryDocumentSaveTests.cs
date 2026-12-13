@@ -431,6 +431,133 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     }
 
     [Fact]
+    public void Save_WithShift_LeavesAnUnrelatedTempNamedFile()
+    {
+        var original = MakeSequential(10);
+        var path = CreateTestFile(original);
+        File.WriteAllBytes(path + ".zitmp", [7, 7]);
+
+        using var doc = BinaryDocument.Open(path);
+        doc.InsertBytes(0, [0xAA]);
+        doc.Save();
+        doc.Dispose();
+
+        Assert.Equal([7, 7], File.ReadAllBytes(path + ".zitmp"));
+        Assert.Equal([0xAA, .. original], File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public async Task SaveAs_ToANewFile_LeavesAnUnrelatedTempNamedFile()
+    {
+        var original = MakeSequential(10);
+        var sourcePath = CreateTestFile(original);
+        var target = Path.Combine(_tempDir, "target.bin");
+        File.WriteAllBytes(target + ".zitmp", [7, 7]);
+
+        using var doc = BinaryDocument.Open(sourcePath);
+        doc.InsertBytes(0, [0xAA]);
+        await doc.SaveAsAsync(target);
+        doc.Dispose();
+
+        Assert.Equal([7, 7], await File.ReadAllBytesAsync(target + ".zitmp"));
+        Assert.Equal([0xAA, .. original], await File.ReadAllBytesAsync(target));
+    }
+
+    [Fact]
+    public void Save_WhenTheTempNameIsTaken_PicksAnotherName()
+    {
+        var original = MakeSequential(10);
+        var path = CreateTestFile(original);
+        var taken = Path.Combine(_tempDir, "taken.zitmp");
+        File.WriteAllBytes(taken, [7, 7]);
+        var calls = 0;
+
+        using var doc = BinaryDocument.Open(path);
+        doc.TempPathFactory = _ => ++calls == 1 ? taken : Path.Combine(_tempDir, "second.zitmp");
+        doc.InsertBytes(0, [0xAA]);
+        doc.Save();
+        doc.Dispose();
+
+        Assert.Equal([0xAA, .. original], File.ReadAllBytes(path));
+        Assert.Equal([7, 7], File.ReadAllBytes(taken));
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public void Save_WhenEveryTempNameIsTaken_FailsWithoutDeletingIt()
+    {
+        var original = MakeSequential(10);
+        var path = CreateTestFile(original);
+        var taken = Path.Combine(_tempDir, "taken.zitmp");
+        File.WriteAllBytes(taken, [7, 7]);
+
+        var calls = 0;
+        using var doc = BinaryDocument.Open(path);
+        doc.TempPathFactory = _ =>
+        {
+            calls++;
+            return taken;
+        };
+        doc.InsertBytes(0, [0xAA]);
+
+        Assert.Throws<IOException>(doc.Save);
+
+        Assert.Equal(8, calls);
+        Assert.Equal([7, 7], File.ReadAllBytes(taken));
+        Assert.Equal([0xAA, .. original], doc.Buffer.SliceToArray(0, (int)doc.FileSize));
+        doc.Dispose();
+        Assert.Equal(original, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void Save_WithALongFileName_Succeeds()
+    {
+        var original = MakeSequential(10);
+        var path = Path.Combine(_tempDir, new string('a', 250));
+        File.WriteAllBytes(path, original);
+
+        using var doc = BinaryDocument.Open(path);
+        doc.InsertBytes(0, [0xAA]);
+        doc.Save();
+        doc.Dispose();
+
+        Assert.Equal([0xAA, .. original], File.ReadAllBytes(path));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
+    }
+
+    [Fact]
+    public async Task SaveAs_ToALongFileName_Succeeds()
+    {
+        var original = MakeSequential(10);
+        var sourcePath = CreateTestFile(original);
+        var target = Path.Combine(_tempDir, new string('a', 250));
+
+        using var doc = BinaryDocument.Open(sourcePath);
+        doc.InsertBytes(0, [0xAA]);
+        await doc.SaveAsAsync(target);
+        doc.Dispose();
+
+        Assert.Equal([0xAA, .. original], await File.ReadAllBytesAsync(target));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
+    }
+
+    [Fact]
+    public void Save_WhenTheFileNameIsLostDuringTheReplace_MovesTheTempFileIntoPlace()
+    {
+        var original = MakeSequential(10);
+        var path = CreateTestFile(original);
+
+        using var doc = BinaryDocument.Open(path);
+        doc.MetadataCopier = (file, _) => File.Delete(file);
+        doc.InsertBytes(0, [0xAA]);
+        doc.Save();
+        doc.Dispose();
+
+        Assert.Equal([0xAA, .. original], File.ReadAllBytes(path));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
+    }
+
+    [Fact]
     public async Task Save_NoChangeNoJournal()
     {
         var path = CreateTestFile(MakeSequential(50));

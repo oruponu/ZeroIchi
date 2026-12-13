@@ -318,6 +318,47 @@ public sealed class BinaryDocumentBackgroundSaveTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveAs_TwoDocumentsToTheSameTarget_NeitherTakesTheOthersContent()
+    {
+        var target = CreateTestFile([1, 2, 3]);
+        using var first = BinaryDocument.CreateNew();
+        using var second = BinaryDocument.CreateNew();
+        first.InsertBytes(0, [0xAA, 0xAA]);
+        second.InsertBytes(0, [0xBB, 0xBB]);
+        using var firstGate = new WriteGate();
+        using var secondGate = new WriteGate();
+        first.MetadataCopier = firstGate.Block;
+        second.MetadataCopier = secondGate.Block;
+
+        try
+        {
+            var firstSave = first.SaveAsAsync(target);
+            Assert.True(firstGate.WaitUntilBlocked());
+            var secondSave = second.SaveAsAsync(target);
+            Assert.True(secondGate.WaitUntilBlocked());
+
+            firstGate.Open();
+            await firstSave.WaitAsync(TimeSpan.FromSeconds(10));
+            secondGate.Open();
+            var secondError = await Record.ExceptionAsync(() => secondSave.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.True(secondError is null or IOException, secondError?.ToString());
+        }
+        finally
+        {
+            firstGate.Open();
+            secondGate.Open();
+        }
+
+        Assert.Equal([0xAA, 0xAA], first.Buffer.SliceToArray(0, (int)first.FileSize));
+        Assert.Equal([0xBB, 0xBB], second.Buffer.SliceToArray(0, (int)second.FileSize));
+        first.Dispose();
+        second.Dispose();
+        var saved = await File.ReadAllBytesAsync(target);
+        Assert.True(saved is [0xAA, 0xAA] or [0xBB, 0xBB]);
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
+    }
+
+    [Fact]
     public async Task SaveAsync_WhenTheTempFileCannotBeCreated_KeepsTheOriginalAndTheDocumentReadable()
     {
         var original = MakeSequential(100);
