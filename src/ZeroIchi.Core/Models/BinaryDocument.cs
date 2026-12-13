@@ -391,21 +391,39 @@ public sealed class BinaryDocument : IDisposable
     private static bool TryRestoreOverwrittenRanges(
         Stream stream, FileStream file, List<OverwrittenRange> ranges, long originalLength)
     {
-        try
+        var restored = true;
+        foreach (var range in ranges)
         {
-            foreach (var range in ranges)
+            try
             {
                 stream.Position = range.Offset;
                 stream.Write(range.Bytes);
             }
+            catch
+            {
+                restored = false;
+            }
+        }
+
+        try
+        {
             stream.SetLength(originalLength);
-            file.Flush(flushToDisk: true);
-            return true;
         }
         catch
         {
-            return false;
+            restored = false;
         }
+
+        try
+        {
+            file.Flush(flushToDisk: true);
+        }
+        catch
+        {
+            restored = false;
+        }
+
+        return restored;
     }
 
     private void ReplaceOriginalFile(string tempPath)

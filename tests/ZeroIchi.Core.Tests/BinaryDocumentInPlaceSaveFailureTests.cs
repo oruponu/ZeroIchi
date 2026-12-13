@@ -123,9 +123,68 @@ public sealed class BinaryDocumentInPlaceSaveFailureTests : IDisposable
         Assert.Equal([1, 2, 3], ReadAll(doc));
     }
 
-    private sealed class FailingStream(Stream inner, int failingWrite, bool keepFailing) : Stream
+    [Fact]
+    public async Task Save_WhenTheFirstRangeCannotBeRestored_RestoresTheRestAndTheLength()
+    {
+        var path = CreateTestFile([1, 2, 3, 4, 5, 6]);
+        using var doc = BinaryDocument.Open(path);
+        WriteByte(doc, 1, 0xAA);
+        WriteByte(doc, 4, 0xBB);
+        doc.ExecuteCommand(new AppendByteCommand(doc, 0xCC, cursorPositionBefore: 6, cursorPositionAfter: 7));
+        doc.InPlaceStreamWrapper = s => new FailingStream(s, n => n is 3 or 4);
+
+        Assert.Throws<IOException>(() => doc.Save());
+
+        Assert.Equal([1, 0xAA, 3, 4, 5, 6], await File.ReadAllBytesAsync(path));
+        Assert.False(doc.CanUndo);
+        Assert.Equal([1, 0xAA, 3, 4, 0xBB, 6, 0xCC], ReadAll(doc));
+    }
+
+    [Fact]
+    public async Task Save_AfterWriteAndRestoreFail_SavesOnceTheFaultClears()
+    {
+        var path = CreateTestFile([1, 2, 3, 4]);
+        using var doc = BinaryDocument.Open(path);
+        WriteByte(doc, 0, 0xAA);
+        doc.ExecuteCommand(new AppendByteCommand(doc, 0xCC, cursorPositionBefore: 4, cursorPositionAfter: 5));
+        doc.InPlaceStreamWrapper = s => new FailingStream(s, failingWrite: 2, keepFailing: true);
+
+        Assert.Throws<IOException>(() => doc.Save());
+        Assert.Equal([0xAA, 2, 3, 4], await File.ReadAllBytesAsync(path));
+
+        doc.InPlaceStreamWrapper = null;
+        doc.Save();
+
+        Assert.Equal([0xAA, 2, 3, 4, 0xCC], await File.ReadAllBytesAsync(path));
+        Assert.False(doc.IsModified);
+    }
+
+    [Fact]
+    public async Task SaveAs_AfterWriteAndRestoreFail_SavesToANewPath()
+    {
+        var path = CreateTestFile([1, 2, 3, 4]);
+        using var doc = BinaryDocument.Open(path);
+        WriteByte(doc, 0, 0xAA);
+        doc.ExecuteCommand(new AppendByteCommand(doc, 0xCC, cursorPositionBefore: 4, cursorPositionAfter: 5));
+        doc.InPlaceStreamWrapper = s => new FailingStream(s, failingWrite: 2, keepFailing: true);
+        Assert.Throws<IOException>(() => doc.Save());
+
+        doc.InPlaceStreamWrapper = null;
+        var newPath = Path.Combine(_tempDir, "saved-as.bin");
+        await doc.SaveAsAsync(newPath);
+
+        Assert.Equal([0xAA, 2, 3, 4, 0xCC], await File.ReadAllBytesAsync(newPath));
+        Assert.Equal(newPath, doc.FilePath);
+    }
+
+    private sealed class FailingStream(Stream inner, Func<int, bool> failsWrite) : Stream
     {
         private int _writeCount;
+
+        public FailingStream(Stream inner, int failingWrite, bool keepFailing)
+            : this(inner, n => n == failingWrite || (keepFailing && n > failingWrite))
+        {
+        }
 
         public override bool CanRead => inner.CanRead;
         public override bool CanSeek => inner.CanSeek;
@@ -141,7 +200,7 @@ public sealed class BinaryDocumentInPlaceSaveFailureTests : IDisposable
         public override void Write(byte[] buffer, int offset, int count)
         {
             _writeCount++;
-            if (_writeCount == failingWrite || (keepFailing && _writeCount > failingWrite))
+            if (failsWrite(_writeCount))
                 throw new IOException("Injected write failure");
             inner.Write(buffer, offset, count);
         }
