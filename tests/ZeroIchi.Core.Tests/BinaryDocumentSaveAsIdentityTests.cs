@@ -101,7 +101,7 @@ public sealed class BinaryDocumentSaveAsIdentityTests : IDisposable
         Assert.True(doc.IsModified);
         Assert.False(doc.IsSaving);
         Assert.Equal([9, 9], await File.ReadAllBytesAsync(dest));
-        Assert.False(File.Exists(dest + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
     }
 
     [Fact]

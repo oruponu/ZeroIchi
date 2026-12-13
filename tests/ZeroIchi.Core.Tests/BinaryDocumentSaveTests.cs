@@ -292,7 +292,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
         var view = new byte[101];
         doc.Buffer.ReadBytes(0, view, 0, 101);
         Assert.Equal(0xAA, view[50]);
-        Assert.False(File.Exists(path + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
 
         doc.Dispose();
         Assert.Equal(original, await File.ReadAllBytesAsync(path));
@@ -314,7 +314,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
 
         byte[] expected = [.. original[..50], 0xAA, .. original[50..]];
         Assert.Equal(expected, await File.ReadAllBytesAsync(path));
-        Assert.False(File.Exists(path + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
     }
 
     [Fact]
@@ -353,7 +353,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
 
         await Assert.ThrowsAsync<IOException>(() => doc.SaveAsync());
 
-        Assert.False(File.Exists(path + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
         Assert.Equal(original[..4], await File.ReadAllBytesAsync(path));
     }
 
@@ -426,7 +426,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
         doc.Save();
         doc.Dispose();
 
-        Assert.False(File.Exists(path + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
         Assert.False(File.Exists(path + ".journal"));
     }
 
@@ -533,7 +533,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
         await doc.SaveAsAsync(targetPath);
 
         Assert.Equal(targetPath, doc.FilePath);
-        Assert.False(File.Exists(targetPath + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
         doc.Dispose();
 
         byte[] expected = [.. original[..50], 0xAA, .. original[50..]];
@@ -617,7 +617,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
 
         Assert.Equal(sourcePath, doc.FilePath);
         Assert.Equal(0xAA, doc.Buffer.ReadByte(50));
-        Assert.False(File.Exists(targetPath + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
         doc.Dispose();
         Assert.Equal(targetContent, await File.ReadAllBytesAsync(targetPath));
     }
@@ -639,7 +639,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
 
         byte[] expected = [.. original[..50], 0xAA, .. original[50..]];
         Assert.Equal(expected, await File.ReadAllBytesAsync(targetPath));
-        Assert.False(File.Exists(targetPath + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
     }
 
     [Fact]
@@ -674,7 +674,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
         await Assert.ThrowsAsync<IOException>(() => doc.SaveAsAsync(targetPath));
 
         Assert.False(File.Exists(targetPath));
-        Assert.False(File.Exists(targetPath + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
         Assert.Equal(path, doc.FilePath);
     }
 }

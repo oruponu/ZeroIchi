@@ -74,7 +74,7 @@ public sealed class BinaryDocumentMetadataTests : IDisposable
 
         Assert.Throws<IOException>(doc.Save);
 
-        Assert.False(File.Exists(_filePath + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
         Assert.True(doc.IsUsable);
         Assert.True(doc.IsModified);
         Assert.False(doc.IsSaving);
@@ -103,7 +103,7 @@ public sealed class BinaryDocumentMetadataTests : IDisposable
         Assert.True(doc.IsUsable);
         Assert.True(doc.IsModified);
         Assert.False(doc.IsSaving);
-        Assert.False(File.Exists(_destination + ".zitmp"));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.zitmp"));
         Assert.Equal([9, 9], await File.ReadAllBytesAsync(_destination));
     }
 
