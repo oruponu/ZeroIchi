@@ -375,6 +375,33 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
     });
 
     [Fact]
+    public Task SaveAs_WhenTheDocumentIsReplacedWhileThePickerIsOpen_DoesNotSaveTheNewDocument() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var dialog = new CountingDialogService();
+        var (vm, _, _) = await OpenDeletedAsync(dialog);
+        var other = WriteFile([0x01, 0x02, 0x03]);
+        var target = Path.Combine(_tempDir, "target.bin");
+        var picker = new TaskCompletionSource<string?>();
+        dialog.PickSaveFile = () => picker.Task;
+        try
+        {
+            var saveAs = vm.SaveAsFileCommand.ExecuteAsync(null);
+            await vm.OpenFileAsync(other);
+            var replaced = vm.Document!;
+            vm.OnBytesDeleted(0, 1, cursorPositionAfter: 0);
+
+            picker.SetResult(target);
+            await saveAs;
+
+            Assert.False(File.Exists(target));
+            Assert.Same(replaced, vm.Document);
+            Assert.Equal(other, replaced.FilePath);
+            Assert.True(replaced.IsModified);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
     public Task Save_WhenTheWriteFails_ClearsIsSavingAndShowsTheError() => HeadlessTestApp.RunAsync(async () =>
     {
         var dialog = new CountingDialogService();

@@ -109,12 +109,11 @@ public partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task SaveAsFileAsync()
     {
-        if (IsBusy || Document is null) return;
+        if (IsBusy || Document is not { } document) return;
 
-        var path = await _dialog.PickSaveFileAsync(Strings.FileSaveAsTitle, DisplayFileName(Document));
-        if (path is null || IsBusy) return;
+        var path = await _dialog.PickSaveFileAsync(Strings.FileSaveAsTitle, DisplayFileName(document));
+        if (path is null || IsBusy || Document != document) return;
 
-        var document = Document;
         if (await RunSaveAsync(document, (d, p) => d.SaveAsAsync(path, p)))
             AddRecentFile(document.FilePath);
     }
