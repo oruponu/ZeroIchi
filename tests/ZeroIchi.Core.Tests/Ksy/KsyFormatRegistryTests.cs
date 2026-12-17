@@ -131,6 +131,40 @@ public sealed class KsyFormatRegistryTests
     }
 
     [Fact]
+    public void Match_Undetected_ReturnsNull()
+    {
+        var registry = new KsyFormatRegistry(Detector(Type("x/a", null, "A")));
+
+        Assert.Null(registry.Match(Text("Q")));
+    }
+
+    [Fact]
+    public void Match_MagicMismatch_KeepsTheTypeWithoutAFormat()
+    {
+        var registry = new KsyFormatRegistry(Detector(Type("x/p", null, "PC")));
+        registry.Register(Format("meta:\n  id: p\nseq:\n  - id: m\n    contents: [0x50, 0x43, 0x44]\n"), "x/p");
+
+        var match = registry.Match(Text("PCX"));
+
+        Assert.NotNull(match);
+        Assert.Equal("x/p", match.FileType.MimeType);
+        Assert.Null(match.Format);
+    }
+
+    [Fact]
+    public void Match_FormatFailsToLoad_KeepsTheTypeWithoutAFormat()
+    {
+        var registry = new KsyFormatRegistry(Detector(Type("x/a", null, "A")), [new KsyFormatRoot("a", ["x/a"])],
+            _ => null);
+
+        var match = registry.Match(Text("A"));
+
+        Assert.NotNull(match);
+        Assert.Equal("x/a", match.FileType.MimeType);
+        Assert.Null(match.Format);
+    }
+
+    [Fact]
     public void Detect_LoadsAFormatOnlyWhenSelectedAndOnlyOnce()
     {
         var loaded = new List<string>();

@@ -32,18 +32,22 @@ public sealed class KsyFormatRegistry
         foreach (var mimeType in mimeTypes) _formats.Add(mimeType, loaded);
     }
 
-    public KsyFormat? Detect(ByteBuffer buffer)
+    public KsyFormat? Detect(ByteBuffer buffer) => Match(buffer)?.Format;
+
+    public KsyFormatMatch? Match(ByteBuffer buffer)
     {
         var detector = _detector();
-        if (detector.Detect(buffer)?.MimeType is not { } mimeType) return null;
+        if (detector.Detect(buffer) is not { } fileType) return null;
 
-        foreach (var name in detector.SelfAndAncestorNames(mimeType))
+        foreach (var name in detector.SelfAndAncestorNames(fileType.MimeType))
         {
             if (!_formats.TryGetValue(name, out var entry)) continue;
-            if (entry.Value is not { } format) return null;
-            return format.Magic is { } magic && !Matches(buffer, magic) ? null : format;
+            var format = entry.Value is { } loaded && (loaded.Magic is not { } magic || Matches(buffer, magic))
+                ? loaded
+                : null;
+            return new KsyFormatMatch(fileType, format);
         }
-        return null;
+        return new KsyFormatMatch(fileType, null);
     }
 
     private static bool Matches(ByteBuffer buffer, byte?[] magic)
