@@ -111,7 +111,7 @@ public partial class MainWindowViewModel
 
         if (Document is not { Buffer.Length: > 0 } document)
         {
-            ClearStructure();
+            ClearAnalysis();
             StructureUpdate = Task.CompletedTask;
             return;
         }
@@ -134,7 +134,6 @@ public partial class MainWindowViewModel
         try
         {
             if (!immediate) await Task.Delay(StructureDebounce, cancellationToken);
-            UpdateFileType(document.Buffer);
             var snapshot = document.CreateSnapshot();
             var formats = KsyFormats;
             var previous = _parseTail;
@@ -144,7 +143,7 @@ public partial class MainWindowViewModel
                 {
                     await previous;
                     cancellationToken.ThrowIfCancellationRequested();
-                    return DocumentAnalysis.Analyze(formats, snapshot, cancellationToken)?.Structure;
+                    return DocumentAnalysis.Analyze(formats, snapshot, cancellationToken);
                 }
                 finally
                 {
@@ -161,14 +160,15 @@ public partial class MainWindowViewModel
             }
             var analysis = await parse;
             if (cancellationToken.IsCancellationRequested || Document != document || DataVersion != version) return;
-            ApplyStructure(analysis);
+            ApplyAnalysis(analysis);
         }
         catch (OperationCanceledException)
         {
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            if (!cancellationToken.IsCancellationRequested && Document == document) ApplyStructure(null);
+            if (!cancellationToken.IsCancellationRequested && Document == document && DataVersion == version)
+                ApplyAnalysis(null);
         }
         finally
         {
@@ -176,28 +176,30 @@ public partial class MainWindowViewModel
         }
     }
 
-    private void ApplyStructure(StructureAnalysis? analysis)
+    private void ApplyAnalysis(DocumentAnalysis? analysis)
     {
+        StatusBarFileTypeText = analysis?.FileType.Extension ?? "";
         var expanded = StructureTreeItems.Count > 0 ? CollectExpanded() : _expandedHint;
         ClearStructureItems();
 
-        if (analysis is null)
+        if (analysis?.Structure is not { } structure)
         {
             StructureColors = null;
             return;
         }
 
-        StructureColors = analysis.Colors;
-        foreach (var child in analysis.Root.Children)
+        StructureColors = structure.Colors;
+        foreach (var child in structure.Root.Children)
             AddTreeItem(child, 0, ChildKey("", child), expanded);
         SyncStructureTreeSelection(CursorPosition);
     }
 
-    private void ClearStructure()
+    private void ClearAnalysis()
     {
         if (StructureTreeItems.Count > 0) _expandedHint = CollectExpanded();
         ClearStructureItems();
         StructureColors = null;
+        StatusBarFileTypeText = "";
     }
 
     // Clearing the items does not update ListBox.SelectedValue, which would keep the old tree alive

@@ -6,11 +6,13 @@ namespace ZeroIchi.Tests;
 
 internal static class KsyTestRegistry
 {
-    public static KsyFormatRegistry Create(params KsyFormat[] formats)
+    public static KsyFormatRegistry Create(params KsyFormat[] formats) =>
+        Create(static detector => () => detector, formats);
+
+    public static KsyFormatRegistry Create(Func<FileTypeDetector, Func<FileTypeDetector>> source, params KsyFormat[] formats)
     {
         var types = formats.Select((format, i) => Type($"x-test/{i}", format)).ToList();
-        var detector = new FileTypeDetector(types);
-        var registry = new KsyFormatRegistry(() => detector);
+        var registry = new KsyFormatRegistry(source(new FileTypeDetector(types)));
         for (var i = 0; i < formats.Length; i++) registry.Register(formats[i], types[i].Name);
         return registry;
     }

@@ -105,6 +105,42 @@ public sealed class MainWindowViewModelFileTypeTests : IDisposable
     }
 
     [Fact]
+    public async Task DeletingEveryByteOfAPng_ClearsAllThreeAndUndoRestoresThem()
+    {
+        var vm = await OpenAsync("image.png", Png);
+        var document = vm.Document!;
+        try
+        {
+            Assert.Equal("png", vm.StatusBarFileTypeText);
+            Assert.NotEmpty(vm.StructureTreeItems);
+            Assert.NotNull(vm.StructureColors);
+
+            document.ExecuteCommand(new DeleteBytesCommand(document, 0, Png.Length, 0, 0));
+
+            Assert.Equal("", vm.StatusBarFileTypeText);
+            Assert.Empty(vm.StructureTreeItems);
+            Assert.Null(vm.StructureColors);
+
+            await vm.StructureUpdate;
+
+            Assert.Equal("", vm.StatusBarFileTypeText);
+            Assert.Empty(vm.StructureTreeItems);
+            Assert.Null(vm.StructureColors);
+
+            vm.UndoCommand.Execute(null);
+            await vm.StructureUpdate;
+
+            Assert.Equal("png", vm.StatusBarFileTypeText);
+            Assert.NotEmpty(vm.StructureTreeItems);
+            Assert.NotNull(vm.StructureColors);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
     public async Task EditingTheMagic_UpdatesTheFileType()
     {
         var vm = await OpenAsync("image.png", Png);

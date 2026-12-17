@@ -1,8 +1,11 @@
 using System.Text;
+using ZeroIchi.Models.Buffers;
+using ZeroIchi.Models.Commands;
 using ZeroIchi.Models.FileStructure.Ksy;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
 using ZeroIchi.Models.FileStructure.Ksy.Runtime;
+using ZeroIchi.Models.FileTypes;
 using ZeroIchi.Services;
 using ZeroIchi.ViewModels;
 
@@ -378,16 +381,152 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
     {
         var vm = ViewModelTestFactory.CreateViewModel();
         vm.KsyFormats = new KsyFormatRegistry(() => throw new InvalidOperationException("broken"));
-        await vm.OpenFileAsync(Write("a.bin", [1, 2, 3]));
+        await vm.OpenFileAsync(Write("a.bin", PngGateContent));
         try
         {
             await vm.StructureUpdate;
 
             Assert.Empty(vm.StructureTreeItems);
             Assert.Null(vm.StructureColors);
+            Assert.Equal("", vm.StatusBarFileTypeText);
         }
         finally
         {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task UnexpectedFailureAfterASuccessfulParse_ClearsAllThree() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var detections = 0;
+        var format = KsyModelBuilder.Parse(NestedYaml, "main", null, new KsyNativeTypeRegistry()).Format!;
+        var registry = KsyTestRegistry.Create(
+            detector => () => ++detections == 1 ? detector : throw new InvalidOperationException("broken"), format);
+        var vm = Create(registry, TimeSpan.Zero);
+        await vm.OpenFileAsync(Write("a.bin", "ZI\u0005"u8.ToArray()));
+        try
+        {
+            await vm.StructureUpdate;
+            Assert.Equal("zi", vm.StatusBarFileTypeText);
+            Assert.NotEmpty(vm.StructureTreeItems);
+            Assert.NotNull(vm.StructureColors);
+
+            vm.OnByteModified(2, 9, cursorPositionAfter: 2);
+            await vm.StructureUpdate;
+
+            Assert.Equal(2, detections);
+            Assert.Equal("", vm.StatusBarFileTypeText);
+            Assert.Empty(vm.StructureTreeItems);
+            Assert.Null(vm.StructureColors);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    private const string PngGateYaml = """
+        meta:
+          id: zp
+          ks-opaque-types: true
+        seq:
+          - id: magic
+            contents: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+          - id: wait
+            type: gate
+          - id: len
+            type: u1
+        """;
+
+    private const string ZjGateYaml = """
+        meta:
+          id: zj
+          ks-opaque-types: true
+        seq:
+          - id: magic
+            contents: ZJ
+          - id: wait
+            type: gate
+          - id: other
+            type: u1
+        """;
+
+    private static readonly byte[] PngGateContent = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x05];
+
+    [Fact]
+    public Task OpeningAnotherFile_ShowsNoFileTypeUntilItsParseEnds() => HeadlessTestApp.RunAsync(async () =>
+    {
+        Assert.Equal("png", FileTypeDetector.Default.Detect(new ArrayByteBuffer(PngGateContent))?.Extension);
+        var gate = new GateNative();
+        var vm = Create(Registry(gate, PngGateYaml), TimeSpan.Zero);
+        try
+        {
+            gate.Release.Set();
+            await vm.OpenFileAsync(Write("a.png", PngGateContent));
+            await vm.StructureUpdate;
+            Assert.Equal("zp", vm.StatusBarFileTypeText);
+
+            gate.Release.Reset();
+            gate.Entered.Reset();
+            await vm.OpenFileAsync(Write("b.png", PngGateContent));
+
+            Assert.Equal("", vm.StatusBarFileTypeText);
+            Assert.Empty(vm.StructureTreeItems);
+            Assert.Null(vm.StructureColors);
+
+            await WaitUntil(() => gate.Entered.IsSet);
+
+            Assert.Equal("", vm.StatusBarFileTypeText);
+            Assert.Empty(vm.StructureTreeItems);
+            Assert.Null(vm.StructureColors);
+
+            gate.Release.Set();
+            await vm.StructureUpdate;
+
+            Assert.Equal("zp", vm.StatusBarFileTypeText);
+        }
+        finally
+        {
+            gate.Release.Set();
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task EditingTheMagic_KeepsThePreviousResultUntilTheParseEnds() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var gate = new GateNative();
+        var vm = Create(Registry(gate, GateYaml, ZjGateYaml), TimeSpan.Zero);
+        try
+        {
+            gate.Release.Set();
+            await vm.OpenFileAsync(Write("a.bin", "ZI\u0005"u8.ToArray()));
+            await vm.StructureUpdate;
+            Assert.Equal("zi", vm.StatusBarFileTypeText);
+            Assert.Equal("magic,wait,len", Names(vm));
+            var colors = vm.StructureColors;
+            var document = vm.Document!;
+
+            gate.Release.Reset();
+            gate.Entered.Reset();
+            document.ExecuteCommand(new WriteByteCommand(document, 1, (byte)'J', cursorPositionBefore: 1, cursorPositionAfter: 1));
+            await WaitUntil(() => gate.Entered.IsSet);
+
+            Assert.Equal("zi", vm.StatusBarFileTypeText);
+            Assert.Same(colors, vm.StructureColors);
+            Assert.Equal("magic,wait,len", Names(vm));
+
+            gate.Release.Set();
+            await vm.StructureUpdate;
+
+            Assert.Equal("zj", vm.StatusBarFileTypeText);
+            Assert.NotSame(colors, vm.StructureColors);
+            Assert.Equal("magic,wait,other", Names(vm));
+        }
+        finally
+        {
+            gate.Release.Set();
             await vm.DisposeDocumentAsync();
         }
     });

@@ -177,9 +177,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (newValue is not null)
             newValue.Changed += OnDocumentContentChanged;
 
-        if (newValue?.Buffer is not { Length: > 0 })
-            StatusBarFileTypeText = "";
-        ClearStructure();
+        ClearAnalysis();
         ScheduleStructureUpdate(immediate: true);
         UpdateStatusBar();
         UpdateInspector();
@@ -238,9 +236,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (_statusBarPositionFormat is { } format) StatusBarPositionText = format();
         OnPropertyChanged(nameof(StatusBarPositionText));
     }
-
-    private void UpdateFileType(ByteBuffer buffer) =>
-        StatusBarFileTypeText = FileTypeDetector.Default.Detect(buffer)?.Extension ?? "";
 
     internal static void WarmUpFileTypeDetection() => FileTypeDetector.Default.Detect(new ArrayByteBuffer(new byte[1024]));
 
