@@ -20,7 +20,7 @@ internal static class KsyTestRegistry
         var magic = format.Magic ?? throw new InvalidOperationException($"Format '{format.Id}' has no magic");
         var pattern = magic.Select(b => b ?? 0).ToArray();
         var mask = magic.Select(b => b is null ? (byte)0x00 : (byte)0xFF).ToArray();
-        return new MimeTypeEntry(name, null, [],
+        return new MimeTypeEntry(name, null, [format.Id],
             [new MimeMagic(50, new MagicMatch(MagicMatchKind.Bytes, 0, 0, pattern, mask, null, 0, []))]);
     }
 }

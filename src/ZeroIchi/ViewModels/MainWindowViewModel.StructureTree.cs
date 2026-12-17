@@ -144,7 +144,7 @@ public partial class MainWindowViewModel
                 {
                     await previous;
                     cancellationToken.ThrowIfCancellationRequested();
-                    return StructureAnalysis.Analyze(formats, snapshot, cancellationToken);
+                    return DocumentAnalysis.Analyze(formats, snapshot, cancellationToken)?.Structure;
                 }
                 finally
                 {
