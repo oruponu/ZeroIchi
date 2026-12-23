@@ -114,8 +114,15 @@ public sealed partial class App : Application
                     codepoint, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal,
                     null, culture, out var matched))
             {
-                yield return matched.FontFamily.Name;
+                yield return GetFamilyName(matched);
             }
         }
     }
+
+    // A matched typeface can name a family of a single weight, such as "Hiragino Sans W3", which has no bold face
+    internal static string GetFamilyName(Typeface typeface) =>
+        FontManager.Current.TryGetGlyphTypeface(typeface, out var glyphTypeface) &&
+        glyphTypeface.TypographicFamilyName is { Length: > 0 } name
+            ? name
+            : typeface.FontFamily.Name;
 }

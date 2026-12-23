@@ -494,10 +494,10 @@ public partial class HexViewControl
         return new FallbackGlyphResolver<GlyphTypeface>(fonts,
             (font, codePoint) => font.CharacterToGlyphMap.GetGlyph(codePoint),
             GlyphAdvance,
-            codePoint => FontManager.Current.TryMatchCharacter(codePoint, FontStyle.Normal, FontWeight.Normal,
-                FontStretch.Normal, null, TextColumnFonts.FallbackCulture, out var typeface)
+            ScriptSamples.AskFirst(codePoint => FontManager.Current.TryMatchCharacter(codePoint, FontStyle.Normal,
+                FontWeight.Normal, FontStretch.Normal, null, TextColumnFonts.FallbackCulture, out var typeface)
                 ? OpenMatchedFont(typeface)
-                : null);
+                : null));
     }
 
     // Avalonia can match a font by a name that it then fails to open, such as "DIN Condensed" on macOS
