@@ -12,20 +12,24 @@ public sealed partial class SaveChangesDialog : Window
 {
     private SaveChangesResult Result { get; set; } = SaveChangesResult.Cancel;
 
-    public SaveChangesDialog()
+    public SaveChangesDialog() : this(OperatingSystem.IsMacOS(), OperatingSystem.IsLinux())
+    {
+    }
+
+    internal SaveChangesDialog(bool isMacOS, bool isLinux)
     {
         InitializeComponent();
 
         SaveButton.Click += (_, _) => { Result = SaveChangesResult.Save; Close(); };
         DiscardButton.Click += (_, _) => { Result = SaveChangesResult.Discard; Close(); };
         CancelButton.Click += (_, _) => Close();
-        DialogAppearance.Attach(this);
+        DialogAppearance.Attach(this, isMacOS, isLinux);
 
-        if (OperatingSystem.IsMacOS())
-            UseMacOSButtonOrder();
+        if (isMacOS || isLinux)
+            UseSaveLastButtonOrder();
     }
 
-    private void UseMacOSButtonOrder()
+    private void UseSaveLastButtonOrder()
     {
         ButtonGrid.ColumnDefinitions = ColumnDefinitions.Parse("Auto,*,Auto,8,Auto");
         Grid.SetColumn(DiscardButton, 0);

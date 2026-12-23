@@ -72,6 +72,28 @@ public sealed class SaveChangesDialogTests
     });
 
     [Fact]
+    public Task Linux_PutsTheSaveButtonLast() => HeadlessTestApp.RunAsync(() =>
+    {
+        var dialog = new SaveChangesDialog(isMacOS: false, isLinux: true);
+
+        Assert.Equal(0, Grid.GetColumn(dialog.DiscardButton));
+        Assert.Equal(2, Grid.GetColumn(dialog.CancelButton));
+        Assert.Equal(4, Grid.GetColumn(dialog.SaveButton));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Windows_KeepsTheSaveButtonFirst() => HeadlessTestApp.RunAsync(() =>
+    {
+        var dialog = new SaveChangesDialog(isMacOS: false, isLinux: false);
+
+        Assert.Equal(0, Grid.GetColumn(dialog.SaveButton));
+        Assert.Equal(2, Grid.GetColumn(dialog.DiscardButton));
+        Assert.Equal(4, Grid.GetColumn(dialog.CancelButton));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task FocusingTheSaveButtonAgain_RestoresTheAccent() => HeadlessTestApp.RunAsync(() =>
     {
         var dialog = Show();
