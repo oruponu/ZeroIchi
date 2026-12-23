@@ -100,6 +100,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         ExtendClientAreaToDecorationsHint = false;
         Styles.Add(new LinuxStyles());
         ExtendClientAreaToDecorationsHint = true;
+        LinuxFrameExtents.Attach(this);
         LinuxTitleBar.Attach(TitleBar, BeginMoveDrag, ToggleMaximized);
     }
 
