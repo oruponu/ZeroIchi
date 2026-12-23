@@ -414,8 +414,12 @@ public sealed partial class MainWindow : Window, IShellWindow
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
-    private static void OnDragOver(object? sender, DragEventArgs e) =>
-        e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
+    private void OnDragOver(object? sender, DragEventArgs e) =>
+        e.DragEffects = AcceptsDrop(e.DataTransfer) ? DragDropEffects.Copy : DragDropEffects.None;
+
+    // On macOS and Linux, drops still reach a window that a dialog blocks
+    private bool AcceptsDrop(IDataTransfer data) =>
+        data.Contains(DataFormat.File) && !OwnedWindows.Any(window => window.IsDialog);
 
     private async void OnOpenedOpenStartupFile(object? sender, EventArgs e)
     {
@@ -434,7 +438,7 @@ public sealed partial class MainWindow : Window, IShellWindow
     {
         try
         {
-            if (DataContext is not MainWindowViewModel vm)
+            if (DataContext is not MainWindowViewModel vm || !AcceptsDrop(e.DataTransfer))
                 return;
 
             var files = e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().ToList();
