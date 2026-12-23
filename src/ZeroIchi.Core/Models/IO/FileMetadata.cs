@@ -22,6 +22,7 @@ internal static unsafe partial class FileMetadata
 
         var mode = ModeToCopy(File.GetUnixFileMode(sourcePath), OperatingSystem.IsLinux());
         CopyExtendedAttributes(sourcePath, destinationPath);
+        mode = RestrictGroupToAcl(mode, sourcePath, destinationPath);
 
         // Set the mode last so that a read-only mode does not block writing the attributes
         try
@@ -101,8 +102,8 @@ internal static unsafe partial class FileMetadata
         throw new IOException($"Could not list the extended attributes of '{path}': they kept changing while being read.");
     }
 
-    // Returns null when the attribute was removed after it was listed
-    private static byte[]? ReadValue(string path, byte* name)
+    // Returns null when there is no such attribute, such as one removed after it was listed
+    private static byte[]? ReadValue(string path, byte* name, bool nullIfUnsupported = false)
     {
         for (var attempt = 0; attempt < ReadAttempts; attempt++)
         {
@@ -110,7 +111,7 @@ internal static unsafe partial class FileMetadata
             if (size < 0)
             {
                 var error = Marshal.GetLastPInvokeError();
-                if (error == AttributeNotFound) return null;
+                if (error == AttributeNotFound || nullIfUnsupported && IsUnsupportedError(error)) return null;
                 throw CreateException($"Could not read the extended attribute '{DecodeName(name)}' of '{path}'", error);
             }
 

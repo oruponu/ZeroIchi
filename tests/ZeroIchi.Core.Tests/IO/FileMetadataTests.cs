@@ -14,6 +14,7 @@ public sealed class FileMetadataTests : IDisposable
     private const UnixFileMode Mode0666 =
         Mode0600 | UnixFileMode.GroupRead | UnixFileMode.GroupWrite |
         UnixFileMode.OtherRead | UnixFileMode.OtherWrite;
+    private const string AccessAcl = "system.posix_acl_access";
     private const UnixFileMode SpecialBits =
         UnixFileMode.SetUser | UnixFileMode.SetGroup | UnixFileMode.StickyBit;
 
@@ -108,6 +109,92 @@ public sealed class FileMetadataTests : IDisposable
         var exception = Record.Exception(() => FileMetadata.Copy(_source, "/dev/null"));
 
         Assert.Null(exception);
+    }
+
+    [Fact]
+    public void Copy_SourceWithAcl_GivesTheGroupOnlyItsOwnPermission()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        File.SetUnixFileMode(_source, Mode0600 | UnixFileMode.OtherRead);
+        TestExtendedAttributes.SetAcl(_source, "-m", "u:12345:rw,g::r");
+
+        FileMetadata.Copy(_source, _destination);
+
+        Assert.Equal(Mode0600 | UnixFileMode.GroupRead | UnixFileMode.OtherRead, File.GetUnixFileMode(_destination));
+        Assert.DoesNotContain(AccessAcl, TestExtendedAttributes.ListNames(_destination));
+    }
+
+    [Fact]
+    public void Copy_SourceWithAcl_DestinationWithInheritedAcl_KeepsTheMask()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        File.SetUnixFileMode(_source, Mode0600 | UnixFileMode.OtherRead);
+        TestExtendedAttributes.SetAcl(_source, "-m", "u:12345:rwx,g::r");
+        var destination = CreateFileWithInheritedAcl();
+
+        FileMetadata.Copy(_source, destination);
+
+        Assert.Equal(
+            Mode0600 | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
+            UnixFileMode.OtherRead,
+            File.GetUnixFileMode(destination));
+    }
+
+    [Fact]
+    public void Copy_SourceWithoutAcl_DestinationWithInheritedAcl_CopiesTheMode()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        File.SetUnixFileMode(_source, Mode0755);
+        var destination = CreateFileWithInheritedAcl();
+
+        FileMetadata.Copy(_source, destination);
+
+        Assert.Equal(Mode0755, File.GetUnixFileMode(destination));
+    }
+
+    // Entry tags: 1 owner, 2 named user, 4 owning group, 16 mask, 32 others
+    [Theory]
+    [InlineData(new[] { 1, 6, 2, 6, 4, 4, 16, 6, 32, 4 }, UnixFileMode.GroupRead)]
+    [InlineData(new[] { 1, 6, 4, 7, 16, 4, 32, 0 }, UnixFileMode.GroupRead)]
+    [InlineData(new[] { 1, 6, 4, 6, 32, 4 }, UnixFileMode.GroupRead | UnixFileMode.GroupWrite)]
+    [InlineData(new[] { 1, 6, 16, 6, 32, 4 }, UnixFileMode.None)]
+    public void OwningGroupMode_ReadsTheEffectivePermission(int[] entries, UnixFileMode expected)
+    {
+        Assert.Equal(expected, FileMetadata.OwningGroupMode(CreateAcl(2, entries)));
+    }
+
+    [Fact]
+    public void OwningGroupMode_BrokenData_GrantsNothing()
+    {
+        var valid = CreateAcl(2, [4, 7]);
+
+        Assert.Equal(UnixFileMode.None, FileMetadata.OwningGroupMode([]));
+        Assert.Equal(UnixFileMode.None, FileMetadata.OwningGroupMode(valid.AsSpan(0, valid.Length - 1)));
+        Assert.Equal(UnixFileMode.None, FileMetadata.OwningGroupMode(CreateAcl(1, [4, 7])));
+    }
+
+    private static byte[] CreateAcl(uint version, int[] entries)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write(version);
+        for (var i = 0; i < entries.Length; i += 2)
+        {
+            writer.Write((ushort)entries[i]);
+            writer.Write((ushort)entries[i + 1]);
+            writer.Write(uint.MaxValue);
+        }
+        return stream.ToArray();
+    }
+
+    private string CreateFileWithInheritedAcl()
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(_tempDir, "shared")).FullName;
+        TestExtendedAttributes.SetAcl(directory, "-d", "-m", "u:12345:rw");
+        var path = Path.Combine(directory, "destination.bin");
+        File.WriteAllBytes(path, [4, 5, 6]);
+        Assert.Contains(AccessAcl, TestExtendedAttributes.ListNames(path));
+        return path;
     }
 
     [Fact]

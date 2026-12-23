@@ -20,6 +20,10 @@ internal static class TestExtendedAttributes
         ? Run("getfattr", "--only-values", "-n", name, path)
         : Run("xattr", "-p", name, path).TrimEnd('\n');
 
+    public static void SetAcl(string path, params string[] arguments) => Run("setfacl", [.. arguments, path]);
+
+    public static string ListNames(string path) => Run("getfattr", "--absolute-names", "-m", "-", path);
+
     private static string Run(string fileName, params string[] arguments)
     {
         var startInfo = new ProcessStartInfo(fileName)
