@@ -496,9 +496,17 @@ public partial class HexViewControl
             GlyphAdvance,
             codePoint => FontManager.Current.TryMatchCharacter(codePoint, FontStyle.Normal, FontWeight.Normal,
                 FontStretch.Normal, null, TextColumnFonts.FallbackCulture, out var typeface)
-                ? typeface.GlyphTypeface
+                ? OpenMatchedFont(typeface)
                 : null);
     }
+
+    // Avalonia can match a font by a name that it then fails to open, such as "DIN Condensed" on macOS
+    internal static GlyphTypeface? OpenMatchedFont(Typeface typeface) =>
+        FontManager.Current.TryGetGlyphTypeface(typeface, out var font) ||
+        FontManager.Current.SystemFonts.TryGetNearestMatch(
+            typeface.FontFamily.Name, typeface.Style, typeface.Weight, typeface.Stretch, out font)
+            ? font
+            : null;
 
     private readonly record struct TextColumnGlyph(GlyphTypeface Font, IBrush Brush, ushort Glyph, int CodePoint, double X);
 

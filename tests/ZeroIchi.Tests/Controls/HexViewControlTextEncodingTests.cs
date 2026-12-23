@@ -1,6 +1,8 @@
 using System.Text;
 using Avalonia;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
+using Avalonia.Media.Fonts;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using ZeroIchi.Controls;
@@ -109,6 +111,26 @@ public sealed class HexViewControlTextEncodingTests : IDisposable
             Render(window.HexView);
         }
         finally { await CloseAsync(vm, window); }
+    });
+
+    [Fact]
+    public Task OpenMatchedFont_FontThatCannotBeOpened_ReturnsNull() => HeadlessTestApp.RunAsync(() =>
+    {
+        var typeface = new Typeface(new FontFamily("fonts:App#Missing Condensed"));
+
+        Assert.Null(HexViewControl.OpenMatchedFont(typeface));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task OpenMatchedFont_NameThatOnlyTheSystemFontsKnow_ReturnsTheLoadedFont() => HeadlessTestApp.RunAsync(() =>
+    {
+        var inter = new Typeface(new FontFamily("avares://Avalonia.Fonts.Inter/Assets#Inter")).GlyphTypeface;
+        ((FontCollectionBase)FontManager.Current.SystemFonts).TryAddGlyphTypeface(inter);
+        var typeface = new Typeface(new FontFamily($"fonts:App#{inter.FamilyName}"));
+
+        Assert.Same(inter, HexViewControl.OpenMatchedFont(typeface));
+        return Task.CompletedTask;
     });
 
     [Fact]
