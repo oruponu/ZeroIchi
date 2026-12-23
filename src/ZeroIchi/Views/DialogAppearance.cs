@@ -5,12 +5,23 @@ namespace ZeroIchi.Views;
 
 internal static class DialogAppearance
 {
-    public static void Attach(Window dialog)
+    public static void Attach(Window dialog) =>
+        Attach(dialog, OperatingSystem.IsMacOS(), OperatingSystem.IsLinux());
+
+    internal static void Attach(Window dialog, bool isMacOS, bool isLinux)
     {
-        if (OperatingSystem.IsMacOS())
+        if (isMacOS)
+        {
             MacAppearance.Apply(dialog);
+        }
         else
+        {
+            if (isLinux)
+            {
+                dialog.Styles.Add(new LinuxStyles());
+            }
             DefaultButtonAccent.Attach(dialog);
+        }
         DialogAnimation.Attach(dialog);
     }
 }
