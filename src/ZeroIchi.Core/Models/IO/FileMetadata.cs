@@ -8,30 +8,45 @@ namespace ZeroIchi.Models.IO;
 internal static unsafe partial class FileMetadata
 {
     private const int Erange = 34;
-    private const int Enotsup = 45;
-    private const int Enoattr = 93;
-    private const int Eopnotsupp = 102;
+    private const int MacEnotsup = 45;
+    private const int MacEnoattr = 93;
+    private const int MacEopnotsupp = 102;
     private const int ReadAttempts = 4;
 
-    // Windows File.Replace keeps the attributes itself; Linux is not handled yet
+    private static int AttributeNotFound => OperatingSystem.IsLinux() ? Enodata : MacEnoattr;
+
+    // Windows File.Replace keeps the attributes itself
     public static void Copy(string sourcePath, string destinationPath)
     {
-        if (!OperatingSystem.IsMacOS()) return;
+        if (!OperatingSystem.IsMacOS() && !OperatingSystem.IsLinux()) return;
 
-        var mode = File.GetUnixFileMode(sourcePath);
+        var mode = ModeToCopy(File.GetUnixFileMode(sourcePath), OperatingSystem.IsLinux());
         CopyExtendedAttributes(sourcePath, destinationPath);
 
         // Set the mode last so that a read-only mode does not block writing the attributes
         try
         {
-            File.SetUnixFileMode(destinationPath, mode);
+            // Some FAT and CIFS mounts show another user as the owner, where even setting the same mode fails
+            if (File.GetUnixFileMode(destinationPath) != mode)
+                File.SetUnixFileMode(destinationPath, mode);
         }
         catch (IOException ex) when (IsUnsupportedError(ex.HResult))
         {
         }
     }
 
-    internal static bool IsUnsupportedError(int errno) => errno is Enotsup or Eopnotsupp;
+    internal static bool IsUnsupportedError(int errno) => IsUnsupportedError(errno, OperatingSystem.IsLinux());
+
+    internal static bool IsUnsupportedError(int errno, bool isLinux) =>
+        isLinux ? errno is LinuxEnotsup : errno is MacEnotsup or MacEopnotsupp;
+
+    // Linux drops setuid and setgid when an ordinary user writes to a file, so replacing it does the same
+    internal static UnixFileMode ModeToCopy(UnixFileMode mode, bool isLinux) =>
+        isLinux ? mode & PermissionBits : mode;
+
+    // On Linux the other namespaces (security, system, trusted) are left to the OS and the folder
+    internal static bool ShouldCopyAttribute(ReadOnlySpan<byte> name, bool isLinux) =>
+        !isLinux || name.StartsWith("user."u8);
 
     private static void CopyExtendedAttributes(string sourcePath, string destinationPath)
     {
@@ -45,7 +60,7 @@ internal static unsafe partial class FileMetadata
             {
                 var end = Array.IndexOf(names, (byte)0, start);
                 if (end < 0) break;
-                if (end > start)
+                if (end > start && ShouldCopyAttribute(names.AsSpan(start, end - start), OperatingSystem.IsLinux()))
                 {
                     var name = namesPointer + start;
                     var value = ReadValue(sourcePath, name);
@@ -62,7 +77,7 @@ internal static unsafe partial class FileMetadata
     {
         for (var attempt = 0; attempt < ReadAttempts; attempt++)
         {
-            var size = ListXattr(path, null, 0, 0);
+            var size = ListXattr(path, null, 0);
             if (size < 0)
             {
                 var error = Marshal.GetLastPInvokeError();
@@ -74,7 +89,7 @@ internal static unsafe partial class FileMetadata
             var buffer = new byte[size];
             nint read;
             fixed (byte* pointer = buffer)
-                read = ListXattr(path, pointer, (nuint)buffer.Length, 0);
+                read = ListXattr(path, pointer, (nuint)buffer.Length);
             if (read >= 0) return buffer[..(int)read];
 
             var readError = Marshal.GetLastPInvokeError();
@@ -91,11 +106,11 @@ internal static unsafe partial class FileMetadata
     {
         for (var attempt = 0; attempt < ReadAttempts; attempt++)
         {
-            var size = GetXattr(path, name, null, 0, 0, 0);
+            var size = GetXattr(path, name, null, 0);
             if (size < 0)
             {
                 var error = Marshal.GetLastPInvokeError();
-                if (error == Enoattr) return null;
+                if (error == AttributeNotFound) return null;
                 throw CreateException($"Could not read the extended attribute '{DecodeName(name)}' of '{path}'", error);
             }
 
@@ -104,11 +119,11 @@ internal static unsafe partial class FileMetadata
 
             nint read;
             fixed (byte* pointer = buffer)
-                read = GetXattr(path, name, pointer, (nuint)buffer.Length, 0, 0);
+                read = GetXattr(path, name, pointer, (nuint)buffer.Length);
             if (read >= 0) return buffer[..(int)read];
 
             var readError = Marshal.GetLastPInvokeError();
-            if (readError == Enoattr) return null;
+            if (readError == AttributeNotFound) return null;
             if (readError != Erange)
                 throw CreateException($"Could not read the extended attribute '{DecodeName(name)}' of '{path}'", readError);
         }
@@ -123,7 +138,7 @@ internal static unsafe partial class FileMetadata
         int result;
         byte placeholder = 0;
         fixed (byte* pointer = value)
-            result = SetXattr(path, name, value.Length == 0 ? &placeholder : pointer, (nuint)value.Length, 0, 0);
+            result = SetXattr(path, name, value.Length == 0 ? &placeholder : pointer, (nuint)value.Length);
         if (result == 0) return true;
 
         var error = Marshal.GetLastPInvokeError();
@@ -137,12 +152,24 @@ internal static unsafe partial class FileMetadata
     private static IOException CreateException(string message, int error) =>
         new($"{message}: {Marshal.GetPInvokeErrorMessage(error)}");
 
+    private static nint ListXattr(string path, byte* nameBuffer, nuint size) => OperatingSystem.IsLinux()
+        ? LinuxListXattr(path, nameBuffer, size)
+        : MacListXattr(path, nameBuffer, size, 0);
+
+    private static nint GetXattr(string path, byte* name, byte* value, nuint size) => OperatingSystem.IsLinux()
+        ? LinuxGetXattr(path, name, value, size)
+        : MacGetXattr(path, name, value, size, 0, 0);
+
+    private static int SetXattr(string path, byte* name, byte* value, nuint size) => OperatingSystem.IsLinux()
+        ? LinuxSetXattr(path, name, value, size, 0)
+        : MacSetXattr(path, name, value, size, 0, 0);
+
     [LibraryImport("libc", EntryPoint = "listxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial nint ListXattr(string path, byte* nameBuffer, nuint size, int options);
+    private static partial nint MacListXattr(string path, byte* nameBuffer, nuint size, int options);
 
     [LibraryImport("libc", EntryPoint = "getxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial nint GetXattr(string path, byte* name, byte* value, nuint size, uint position, int options);
+    private static partial nint MacGetXattr(string path, byte* name, byte* value, nuint size, uint position, int options);
 
     [LibraryImport("libc", EntryPoint = "setxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial int SetXattr(string path, byte* name, byte* value, nuint size, uint position, int options);
+    private static partial int MacSetXattr(string path, byte* name, byte* value, nuint size, uint position, int options);
 }

@@ -4,13 +4,25 @@ namespace ZeroIchi.Tests.IO;
 
 internal static class TestExtendedAttributes
 {
-    public static void Write(string path, string name, string value) => Run("-w", name, value, path);
+    // Linux lets ordinary users write only the "user." namespace
+    public static string Name(string suffix) =>
+        OperatingSystem.IsLinux() ? $"user.zeroichi.{suffix}" : $"com.zeroichi.{suffix}";
 
-    public static string Read(string path, string name) => Run("-p", name, path).TrimEnd('\n');
-
-    private static string Run(params string[] arguments)
+    public static void Write(string path, string name, string value)
     {
-        var startInfo = new ProcessStartInfo("xattr")
+        if (OperatingSystem.IsLinux())
+            Run("setfattr", "-n", name, "-v", value, path);
+        else
+            Run("xattr", "-w", name, value, path);
+    }
+
+    public static string Read(string path, string name) => OperatingSystem.IsLinux()
+        ? Run("getfattr", "--only-values", "-n", name, path)
+        : Run("xattr", "-p", name, path).TrimEnd('\n');
+
+    private static string Run(string fileName, params string[] arguments)
+    {
+        var startInfo = new ProcessStartInfo(fileName)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -23,7 +35,7 @@ internal static class TestExtendedAttributes
         var error = process.StandardError.ReadToEnd();
         process.WaitForExit();
         if (process.ExitCode != 0)
-            throw new InvalidOperationException($"xattr failed: {error}");
+            throw new InvalidOperationException($"{fileName} failed: {error}");
         return output;
     }
 }
