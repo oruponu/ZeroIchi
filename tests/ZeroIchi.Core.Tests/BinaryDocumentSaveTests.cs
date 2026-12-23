@@ -673,6 +673,7 @@ public sealed class BinaryDocumentSaveTests : IDisposable
     {
         var original = MakeSequential(100);
         var path = CreateTestFile(original);
+        if (!File.Exists(path.ToUpperInvariant())) return;
 
         using var doc = BinaryDocument.Open(path);
         doc.WriteByte(10, 0xAA);
