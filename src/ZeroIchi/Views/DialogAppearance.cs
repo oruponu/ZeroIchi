@@ -19,6 +19,7 @@ internal static class DialogAppearance
             if (isLinux)
             {
                 dialog.Styles.Add(new LinuxStyles());
+                LinuxDialogFocus.Attach(dialog);
             }
             DefaultButtonAccent.Attach(dialog);
         }
