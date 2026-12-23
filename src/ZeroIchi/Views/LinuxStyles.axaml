@@ -1,0 +1,94 @@
+<Styles x:Class="ZeroIchi.Views.LinuxStyles"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chrome="using:Avalonia.Controls.Chrome">
+    <Styles.Resources>
+        <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FF323232"/>
+        <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#26FFFFFF"/>
+        <SolidColorBrush x:Key="ToolTipBackground" Color="#FF323232"/>
+        <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#26FFFFFF"/>
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF323232"/>
+        <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#26FFFFFF"/>
+
+        <Thickness x:Key="WindowShadowThickness">10</Thickness>
+        <SolidColorBrush x:Key="WindowFrameBackground" Color="#FF202020"/>
+
+        <!--  Avalonia turns the frame and shadow thickness into the area that resizes the window  -->
+        <ControlTheme x:Key="{x:Type chrome:WindowDrawnDecorations}" TargetType="chrome:WindowDrawnDecorations">
+            <Setter Property="DefaultFrameThickness" Value="1"/>
+            <Setter Property="DefaultShadowThickness" Value="{StaticResource WindowShadowThickness}"/>
+            <Setter Property="Template">
+                <WindowDrawnDecorationsTemplate>
+                    <WindowDrawnDecorationsContent>
+                        <WindowDrawnDecorationsContent.Underlay>
+                            <Border x:Name="PART_WindowBorder"
+                                    Margin="{TemplateBinding ShadowThickness}"
+                                    Background="{StaticResource WindowFrameBackground}"
+                                    BorderBrush="#FF404040"
+                                    BorderThickness="{TemplateBinding FrameThickness}"
+                                    IsHitTestVisible="False"/>
+                        </WindowDrawnDecorationsContent.Underlay>
+                    </WindowDrawnDecorationsContent>
+                </WindowDrawnDecorationsTemplate>
+            </Setter>
+
+            <Style Selector="^:has-shadow /template/ Border#PART_WindowBorder">
+                <Setter Property="BoxShadow" Value="0 2 8 0 #80000000"/>
+                <Setter Property="CornerRadius" Value="12"/>
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <!--  The padding is the frame and shadow thickness of the decorations, which are gone in these two states  -->
+    <Style Selector="Window[ExtendClientAreaToDecorationsHint=True]">
+        <Setter Property="Padding" Value="11"/>
+    </Style>
+    <Style Selector="Window[ExtendClientAreaToDecorationsHint=True] /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
+    <Style Selector="Window[WindowState=Maximized], Window[WindowState=FullScreen]">
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="Window[WindowState=Normal] Border#ModalOverlay">
+        <Setter Property="CornerRadius" Value="11"/>
+    </Style>
+    <Style Selector="Window[WindowState=Maximized] DockPanel#RootPanel">
+        <Setter Property="Margin" Value="0"/>
+    </Style>
+
+    <!--  Avalonia hides the drawn frame, which is the background in the other states  -->
+    <Style Selector="Window[WindowState=FullScreen] DockPanel#RootPanel">
+        <Setter Property="Background" Value="{StaticResource WindowFrameBackground}"/>
+    </Style>
+
+    <!--  Lets the empty parts of the title bar receive the pointer  -->
+    <Style Selector="Grid#TitleBar">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+    <!--  X11 has no blur, and the area outside the rounded corners has to show through  -->
+    <Style Selector="PopupRoot">
+        <Setter Property="TransparencyLevelHint" Value="Transparent"/>
+    </Style>
+
+    <!--  Also replaces the red close button of the window styles, because these styles are added after them  -->
+    <Style Selector="Button.caption-button">
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Background" Value="#1AFFFFFF"/>
+    </Style>
+    <Style Selector="Button.caption-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#26FFFFFF"/>
+    </Style>
+    <Style Selector="Button.caption-button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#4DFFFFFF"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <Style Selector="StackPanel#CaptionButtons">
+        <Setter Property="Spacing" Value="10"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+</Styles>

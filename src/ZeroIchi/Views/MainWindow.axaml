@@ -104,7 +104,8 @@
 
     <Panel>
         <DockPanel x:Name="RootPanel">
-            <Grid Height="32"
+            <Grid x:Name="TitleBar"
+                  Height="32"
                   ColumnDefinitions="Auto,*,Auto"
                   DockPanel.Dock="Top">
                 <Menu x:Name="MainMenu"

@@ -37,11 +37,11 @@ public sealed partial class MainWindow : Window, IShellWindow
 
     internal bool IsMacOS { get; }
 
-    public MainWindow() : this(OperatingSystem.IsMacOS())
+    public MainWindow() : this(OperatingSystem.IsMacOS(), OperatingSystem.IsLinux())
     {
     }
 
-    internal MainWindow(bool isMacOS)
+    internal MainWindow(bool isMacOS, bool isLinux = false)
     {
         IsMacOS = isMacOS;
         _closeWindowCommand = new RelayCommand(Close);
@@ -72,6 +72,8 @@ public sealed partial class MainWindow : Window, IShellWindow
 
         if (IsMacOS)
             UseMacOSAppearance();
+        if (isLinux)
+            UseLinuxAppearance();
     }
 
     private void UseMacOSAppearance()
@@ -89,6 +91,16 @@ public sealed partial class MainWindow : Window, IShellWindow
         TransparencyLevelHint = [WindowTransparencyLevel.None];
         Background = new SolidColorBrush(MacOSBackgroundColor);
         MacAppearance.Apply(this);
+    }
+
+    private void UseLinuxAppearance()
+    {
+        TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
+        // Avalonia looks up the theme of the drawn decorations only when it creates them, so they are created anew
+        ExtendClientAreaToDecorationsHint = false;
+        Styles.Add(new LinuxStyles());
+        ExtendClientAreaToDecorationsHint = true;
+        LinuxTitleBar.Attach(TitleBar, BeginMoveDrag, ToggleMaximized);
     }
 
     internal ICommand ResolveCommand(ShellCommand command)

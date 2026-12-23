@@ -33,5 +33,9 @@ sealed class Program
             .With(new CompositionOptions { UseRegionDirtyRectClipping = false })
             // The macOS application menu gets localized Hide, Show All and Quit items from MacMenuBuilder instead
             .With(new MacOSPlatformOptions { DisableDefaultApplicationMenuItems = true })
+            // Without this, GNOME adds its own title bar above the one the app draws
+#pragma warning disable AVALONIA_X11_CSD // Avalonia marks the option as experimental
+            .With(new X11PlatformOptions { EnableDrawnDecorations = true })
+#pragma warning restore AVALONIA_X11_CSD
             .LogToTrace();
 }
