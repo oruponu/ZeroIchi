@@ -1,7 +1,9 @@
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ZeroIchi.ViewModels;
 using ZeroIchi.Views;
 using static ZeroIchi.Tests.ViewModelTestFactory;
@@ -151,6 +153,54 @@ public sealed class MainWindowOverlayTests : IDisposable
             Assert.False(vm.IsSearchVisible);
             Assert.True(vm.IsGoToOffsetVisible);
             Assert.Same(window.GoToOffsetTextBox, FocusedElement(window));
+        }
+        finally
+        {
+            await CloseAsync(vm, window);
+        }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task NarrowWindow_KeepsTheButtonsOnTheBar(bool goToOffset) => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, window) = await ShowAsync();
+        try
+        {
+            window.Width = 600;
+            (goToOffset ? vm.OpenGoToOffsetCommand : vm.OpenSearchCommand).Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            var bar = goToOffset ? window.GoToOffsetBar : window.SearchBar;
+            var closeButton = bar.GetLogicalDescendants().OfType<Button>().Last();
+            var right = closeButton.TranslatePoint(new Point(closeButton.Bounds.Width, 0), bar)!.Value.X;
+            Assert.InRange(right, 0, bar.Bounds.Width);
+        }
+        finally
+        {
+            await CloseAsync(vm, window);
+        }
+    });
+
+    [Theory]
+    [InlineData(false, 1280)]
+    [InlineData(true, 1280)]
+    [InlineData(false, 600)]
+    [InlineData(true, 600)]
+    public Task Bars_StayAtTheTopRightOfTheEditor(bool goToOffset, double windowWidth) => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, window) = await ShowAsync();
+        try
+        {
+            window.Width = windowWidth;
+            (goToOffset ? vm.OpenGoToOffsetCommand : vm.OpenSearchCommand).Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            var bar = goToOffset ? window.GoToOffsetBar : window.SearchBar;
+            var editor = window.HexView.FindAncestorOfType<Panel>()!;
+            var topRight = bar.TranslatePoint(new Point(bar.Bounds.Width, 0), editor)!.Value;
+            Assert.Equal(new Point(editor.Bounds.Width - 20, 4), topRight);
         }
         finally
         {

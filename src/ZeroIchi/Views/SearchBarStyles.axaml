@@ -21,8 +21,7 @@
     <Style Selector="Border.search-bar">
         <Setter Property="Margin" Value="0,4,20,0"/>
         <Setter Property="Padding" Value="6"/>
-        <Setter Property="HorizontalAlignment" Value="Right"/>
-        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Canvas.Right" Value="0"/>
         <Setter Property="Background" Value="#2C2C2C"/>
         <Setter Property="BorderBrush" Value="#33000000"/>
         <Setter Property="BorderThickness" Value="1"/>
