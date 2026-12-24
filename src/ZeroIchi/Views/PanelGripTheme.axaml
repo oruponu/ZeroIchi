@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ControlTheme x:Key="PanelGripTheme" TargetType="GridSplitter">
+        <Setter Property="Width" Value="6"/>
+        <Setter Property="Cursor" Value="SizeWestEast"/>
+        <Setter Property="ResizeDirection" Value="Columns"/>
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="FocusAdorner" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel Background="Transparent">
+                    <Border Name="Line"
+                            Width="2"
+                            HorizontalAlignment="Center"
+                            Background="#30FFFFFF"
+                            CornerRadius="1"
+                            IsHitTestVisible="False"
+                            Opacity="0"/>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:pointerover /template/ Border#Line">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="^:pressed /template/ Border#Line">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="^:focus-visible /template/ Border#Line">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

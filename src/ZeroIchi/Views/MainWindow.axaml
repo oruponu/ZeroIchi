@@ -27,6 +27,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://ZeroIchi/Views/PanelGripTheme.axaml"/>
                 <ResourceInclude Source="avares://ZeroIchi/Views/StructureTreeTheme.axaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
@@ -292,9 +293,10 @@
                 </DockPanel>
             </Border>
 
-            <Grid Margin="6,2,6,6" ColumnDefinitions="Auto,*,Auto">
-                <Border Width="260"
-                        Margin="0,0,6,0"
+            <Grid x:Name="PanelGrid"
+                  Margin="6,2,6,6"
+                  ColumnDefinitions="260,Auto,*,Auto,240">
+                <Border x:Name="StructurePane"
                         Classes="pane"
                         IsVisible="{Binding IsStructureTreeVisible}">
                     <DockPanel>
@@ -354,7 +356,12 @@
                     </DockPanel>
                 </Border>
 
-                <Panel Grid.Column="1">
+                <GridSplitter x:Name="StructureGrip"
+                              Grid.Column="1"
+                              IsVisible="{Binding IsStructureTreeVisible}"
+                              Theme="{StaticResource PanelGripTheme}"/>
+
+                <Panel Grid.Column="2">
                     <Border Classes="pane">
                         <ScrollViewer Padding="8"
                                       AllowAutoHide="False"
@@ -485,9 +492,13 @@
                     </Canvas>
                 </Panel>
 
-                <Border Grid.Column="2"
-                        Width="220"
-                        Margin="6,0,0,0"
+                <GridSplitter x:Name="InspectorGrip"
+                              Grid.Column="3"
+                              IsVisible="{Binding IsInspectorVisible}"
+                              Theme="{StaticResource PanelGripTheme}"/>
+
+                <Border x:Name="InspectorPane"
+                        Grid.Column="4"
                         Classes="pane"
                         IsVisible="{Binding IsInspectorVisible}">
                     <DockPanel>

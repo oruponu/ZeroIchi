@@ -70,7 +70,7 @@ public sealed class MainWindowLinuxTests
     });
 
     [Fact]
-    public Task Linux_CutsOffContentThatIsWiderThanTheFrame() => RunWithThemeAsync(400, window =>
+    public Task Linux_CutsOffContentThatIsWiderThanTheFrame() => RunWithThemeAsync(500, window =>
     {
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
 

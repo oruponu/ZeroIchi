@@ -37,6 +37,8 @@ public sealed partial class MainWindow : Window, IShellWindow
 
     internal bool IsMacOS { get; }
 
+    internal SidePanels SidePanels { get; }
+
     public MainWindow() : this(OperatingSystem.IsMacOS(), OperatingSystem.IsLinux())
     {
     }
@@ -49,6 +51,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         _zoomCommand = new RelayCommand(ToggleMaximized);
         _editRouters = CreateEditRouters();
         InitializeComponent();
+        SidePanels = new SidePanels(PanelGrid, StructurePane, StructureGrip, InspectorPane, InspectorGrip, HexView);
         HexView.UsesMacKeys = isMacOS;
         HexView.AddHandler(HexViewControl.ByteModifiedEvent, OnByteModified);
         HexView.AddHandler(HexViewControl.BytesDeletedEvent, OnBytesDeleted);
