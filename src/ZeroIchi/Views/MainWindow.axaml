@@ -537,7 +537,8 @@
                                                        FontSize="11"
                                                        Foreground="#D4D4D4"
                                                        Text="{Binding Value}"
-                                                       TextAlignment="Right"/>
+                                                       TextAlignment="Right"
+                                                       TextTrimming="CharacterEllipsis"/>
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
