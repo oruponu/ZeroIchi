@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install the commands used by the file metadata tests
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y acl attr
+
+      - name: Build
+        run: dotnet build ZeroIchi.slnx
+
+      - name: Test
+        run: dotnet test ZeroIchi.slnx --no-build -- RunConfiguration.TreatNoTestsAsError=true
