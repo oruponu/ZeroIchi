@@ -1,14 +1,18 @@
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using ZeroIchi.Models;
 using ZeroIchi.Views;
+using static ZeroIchi.Tests.ViewModelTestFactory;
 
 namespace ZeroIchi.Tests.Views;
 
 [Collection(HeadlessTestApp.Collection)]
 public sealed class WindowPlacementTrackerTests
 {
+    static WindowPlacementTrackerTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
     private static Window CreateWindow() => new() { Width = 1280, Height = 720 };
 
     private static async Task<WindowPlacement?> ShowAndCloseAsync(Window window, InMemoryWindowPlacementStore store, Action whileShown)
@@ -255,6 +259,66 @@ public sealed class WindowPlacementTrackerTests
         });
 
         Assert.Equal(new WindowPlacement(200, 100, 1280, 720, IsMaximized: false), saved);
+    });
+
+    private static readonly WindowPlacement PlacementWithPanelWidths =
+        new(100, 50, 1280, 720, IsMaximized: false, StructureWidth: 360, InspectorWidth: 300);
+
+    [Fact]
+    public Task SavedPanelWidths_AreRestored() => HeadlessTestApp.RunAsync(() =>
+    {
+        var window = new MainWindow { DataContext = CreateViewModel() };
+        var store = new InMemoryWindowPlacementStore { Placement = PlacementWithPanelWidths };
+
+        WindowPlacementTracker.Attach(window, store, window.SidePanels);
+
+        Assert.Equal((360, 300), (window.SidePanels.StructureWidth, window.SidePanels.InspectorWidth));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task PlacementWithoutPanelWidths_KeepsTheDefaultPanelWidths() => HeadlessTestApp.RunAsync(() =>
+    {
+        var window = new MainWindow { DataContext = CreateViewModel() };
+        var store = new InMemoryWindowPlacementStore { Placement = new WindowPlacement(100, 50, 800, 600, IsMaximized: false) };
+
+        WindowPlacementTracker.Attach(window, store, window.SidePanels);
+
+        Assert.Equal((260, 240), (window.SidePanels.StructureWidth, window.SidePanels.InspectorWidth));
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.MaxValue)]
+    public Task HugeSavedPanelWidths_StillOpenTheWindow(double width) => HeadlessTestApp.RunAsync(async () =>
+    {
+        var window = new MainWindow { DataContext = CreateViewModel() };
+        var store = new InMemoryWindowPlacementStore
+        {
+            Placement = PlacementWithPanelWidths with { StructureWidth = width, InspectorWidth = width },
+        };
+        WindowPlacementTracker.Attach(window, store, window.SidePanels);
+
+        await ShowAndCloseAsync(window, store, () =>
+            Assert.InRange(window.HexView.Bounds.Width, 100, 1280));
+    });
+
+    [Fact]
+    public Task Closing_SavesTheRememberedPanelWidths() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var window = new MainWindow { DataContext = CreateViewModel() };
+        var store = new InMemoryWindowPlacementStore { Placement = PlacementWithPanelWidths };
+        WindowPlacementTracker.Attach(window, store, window.SidePanels);
+
+        var saved = await ShowAndCloseAsync(window, store, () =>
+        {
+            window.Width = 660;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((160, 276), (window.StructurePane.Bounds.Width, window.InspectorPane.Bounds.Width));
+        });
+
+        Assert.Equal(PlacementWithPanelWidths with { Width = 660 }, saved);
     });
 
     [Fact]

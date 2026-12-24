@@ -69,7 +69,8 @@ public sealed partial class App : Application
             if (OperatingSystem.IsMacOS())
                 MacMenuBuilder.AddAppMenuItems(NativeMenu.GetMenu(this)!, viewModel);
             window.StartupFilePath = GetStartupFilePath(desktop.Args);
-            WindowPlacementTracker.Attach(window, new JsonWindowPlacementStore(JsonWindowPlacementStore.DefaultPath));
+            WindowPlacementTracker.Attach(window, new JsonWindowPlacementStore(JsonWindowPlacementStore.DefaultPath),
+                window.SidePanels);
             desktop.MainWindow = window;
         }
 

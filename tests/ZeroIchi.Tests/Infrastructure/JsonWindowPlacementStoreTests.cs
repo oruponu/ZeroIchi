@@ -30,6 +30,24 @@ public sealed class JsonWindowPlacementStoreTests : IDisposable
     }
 
     [Fact]
+    public void Save_ThenLoad_RoundTripsThePanelWidths()
+    {
+        var placement = new WindowPlacement(10, 20, 800, 600, IsMaximized: false, StructureWidth: 360, InspectorWidth: 300);
+
+        new JsonWindowPlacementStore(StorePath).Save(placement);
+
+        Assert.Equal(placement, new JsonWindowPlacementStore(StorePath).Load());
+    }
+
+    [Fact]
+    public void Load_WithoutPanelWidths_KeepsTheRest()
+    {
+        var placement = LoadFrom("""{ "x": 10, "y": 20, "width": 800, "height": 600, "isMaximized": true }""");
+
+        Assert.Equal(new WindowPlacement(10, 20, 800, 600, IsMaximized: true), placement);
+    }
+
+    [Fact]
     public void Save_WritesCamelCaseJson()
     {
         new JsonWindowPlacementStore(StorePath).Save(new WindowPlacement(10, 20, 800, 600, IsMaximized: false));

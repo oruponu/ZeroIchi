@@ -13,16 +13,18 @@ public sealed class WindowPlacementTracker
 {
     private readonly Window _window;
     private readonly IWindowPlacementStore _store;
+    private readonly SidePanels? _sidePanels;
     private PixelPoint _position;
     private Size _size;
     private PixelPoint _previousPosition;
     private Size _previousSize;
     private bool _isMaximized;
 
-    private WindowPlacementTracker(Window window, IWindowPlacementStore store)
+    private WindowPlacementTracker(Window window, IWindowPlacementStore store, SidePanels? sidePanels)
     {
         _window = window;
         _store = store;
+        _sidePanels = sidePanels;
 
         if (store.Load() is { } saved)
             Restore(saved);
@@ -40,7 +42,8 @@ public sealed class WindowPlacementTracker
         window.Closed += (_, _) => Save();
     }
 
-    public static void Attach(Window window, IWindowPlacementStore store) => _ = new WindowPlacementTracker(window, store);
+    public static void Attach(Window window, IWindowPlacementStore store, SidePanels? sidePanels = null) =>
+        _ = new WindowPlacementTracker(window, store, sidePanels);
 
     private void Restore(WindowPlacement saved)
     {
@@ -58,6 +61,8 @@ public sealed class WindowPlacementTracker
 
         if (saved.IsMaximized)
             _window.WindowState = WindowState.Maximized;
+
+        _sidePanels?.Restore(saved.StructureWidth, saved.InspectorWidth);
     }
 
     // Win32 reports the new bounds before the window state changes when maximizing or restoring
@@ -106,7 +111,8 @@ public sealed class WindowPlacementTracker
     {
         try
         {
-            _store.Save(new WindowPlacement(_position.X, _position.Y, _size.Width, _size.Height, _isMaximized));
+            _store.Save(new WindowPlacement(_position.X, _position.Y, _size.Width, _size.Height, _isMaximized,
+                _sidePanels?.StructureWidth, _sidePanels?.InspectorWidth));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
