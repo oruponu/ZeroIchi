@@ -307,7 +307,7 @@ public sealed class WindowPlacementTrackerTests
     [Fact]
     public Task Closing_SavesTheRememberedPanelWidths() => HeadlessTestApp.RunAsync(async () =>
     {
-        var window = new MainWindow { DataContext = CreateViewModel() };
+        var window = new MainWindow(isMacOS: false) { DataContext = CreateViewModel() };
         var store = new InMemoryWindowPlacementStore { Placement = PlacementWithPanelWidths };
         WindowPlacementTracker.Attach(window, store, window.SidePanels);
 

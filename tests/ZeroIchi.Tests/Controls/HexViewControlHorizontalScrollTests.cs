@@ -72,7 +72,7 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
     [Fact]
     public Task Click_WhileScrolledHorizontally_HitsTheCellUnderThePointer() => HeadlessTestApp.RunAsync(async () =>
     {
-        var (vm, window) = await ShowAsync(800);
+        var (vm, window) = await ShowAsync(820);
         try
         {
             Click(window, 250);
@@ -93,7 +93,7 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
     [Fact]
     public Task Click_OnTheAddressColumnWhileScrolled_DoesNotSelectAHiddenCell() => HeadlessTestApp.RunAsync(async () =>
     {
-        var (vm, window) = await ShowAsync(800);
+        var (vm, window) = await ShowAsync(820);
         try
         {
             Click(window, 250);
@@ -113,7 +113,7 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
     [Fact]
     public Task KeyMove_ToAHiddenColumn_ScrollsItIntoView() => HeadlessTestApp.RunAsync(async () =>
     {
-        var (vm, window) = await ShowAsync(800);
+        var (vm, window) = await ShowAsync(820);
         try
         {
             Click(window, 150);
@@ -134,7 +134,7 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
     [Fact]
     public Task CursorMove_WhileItsAsciiCellIsVisible_DoesNotScroll() => HeadlessTestApp.RunAsync(async () =>
     {
-        var (vm, window) = await ShowAsync(800);
+        var (vm, window) = await ShowAsync(820);
         try
         {
             var scrollable = (IScrollable)window.HexView;
@@ -162,7 +162,7 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
     [Fact]
     public Task ClickInAsciiColumn_WhileScrolledHorizontally_TypesAscii() => HeadlessTestApp.RunAsync(async () =>
     {
-        var (vm, window) = await ShowAsync(800);
+        var (vm, window) = await ShowAsync(820);
         try
         {
             vm.CursorPosition = 5;
@@ -189,7 +189,7 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
     [Fact]
     public Task Tab_ScrollsAsciiCursorIntoView() => HeadlessTestApp.RunAsync(async () =>
     {
-        var (vm, window) = await ShowAsync(800);
+        var (vm, window) = await ShowAsync(820);
         try
         {
             Click(window, 120);
@@ -211,7 +211,7 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
     [Fact]
     public Task TypingInAsciiPane_KeepsAsciiCursorInView() => HeadlessTestApp.RunAsync(async () =>
     {
-        var (vm, window) = await ShowAsync(800);
+        var (vm, window) = await ShowAsync(820);
         try
         {
             Click(window, 120);
@@ -233,7 +233,7 @@ public sealed class HexViewControlHorizontalScrollTests : IDisposable
     [Fact]
     public Task Tab_BackToHex_ScrollsHexCursorIntoView() => HeadlessTestApp.RunAsync(async () =>
     {
-        var (vm, window) = await ShowAsync(800);
+        var (vm, window) = await ShowAsync(820);
         try
         {
             Click(window, 120);

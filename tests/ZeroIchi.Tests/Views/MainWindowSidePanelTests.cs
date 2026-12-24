@@ -19,7 +19,7 @@ public sealed class MainWindowSidePanelTests
     private static Task RunAsync(Action<MainWindowViewModel, MainWindow> test) => HeadlessTestApp.RunAsync(async () =>
     {
         var vm = CreateViewModel();
-        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 500 };
+        var window = new MainWindow(isMacOS: false) { DataContext = vm, Width = 1280, Height = 500 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         try
