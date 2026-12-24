@@ -170,6 +170,7 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
         }
         finally
         {
+            gate.Release.Set();
             await vm.DisposeDocumentAsync();
         }
     });
