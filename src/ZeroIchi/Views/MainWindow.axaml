@@ -564,7 +564,9 @@
                                         <Button Classes="inspector-row"
                                                 Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).CopyInspectorValueCommand}"
                                                 CommandParameter="{Binding Value}"
-                                                Theme="{StaticResource InspectorRowTheme}">
+                                                Theme="{StaticResource InspectorRowTheme}"
+                                                ToolTip.Tip="{Binding Value}"
+                                                ToolTip.ToolTipOpening="OnInspectorRowToolTipOpening">
                                             <Panel>
                                                 <TextBlock HorizontalAlignment="Left"
                                                            VerticalAlignment="Center"

@@ -271,6 +271,31 @@ public sealed class MainWindowInspectorTests : IDisposable
     }, isMacOS);
 
     [Fact]
+    public Task RowToolTip_WithACutValue_ShowsTheWholeValue() => RunAsync(window =>
+    {
+        window.SidePanels.Restore(null, 160);
+        Dispatcher.UIThread.RunJobs();
+        var row = RowOf(window, "Double");
+
+        ToolTip.SetIsOpen(row, true);
+
+        Assert.True(ToolTip.GetIsOpen(row));
+        Assert.Equal(LongestDouble, ToolTip.GetTip(row));
+        ToolTip.SetIsOpen(row, false);
+    });
+
+    [Fact]
+    public Task RowToolTip_WithoutACutValue_DoesNotOpen() => RunAsync(window =>
+    {
+        var row = RowOf(window, "Double");
+        Assert.NotNull(ToolTip.GetTip(row));
+
+        ToolTip.SetIsOpen(row, true);
+
+        Assert.False(ToolTip.GetIsOpen(row));
+    });
+
+    [Fact]
     public Task ClickingARow_WhileSaving_ShowsTheResultBesideTheProgress() => RunWhileSavingAsync((window, vm) =>
     {
         Click(window, RowOf(window, "UInt8"));

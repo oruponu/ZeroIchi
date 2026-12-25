@@ -319,6 +319,10 @@ public sealed partial class MainWindow : Window, IShellWindow
             e.TryCancel();
     }
 
+    private static void OnInspectorRowToolTipOpening(object? sender, CancelRoutedEventArgs e) =>
+        e.Cancel = !((Button)sender!).GetVisualDescendants().OfType<TextBlock>()
+            .Any(text => text.TextLayout.TextLines[0].HasCollapsed);
+
     private void OnInsertModeIndicatorTapped(object? sender, TappedEventArgs e)
         => (DataContext as MainWindowViewModel)?.ToggleInsertModeCommand.Execute(null);
 
