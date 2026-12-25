@@ -1,5 +1,4 @@
 using System.Text;
-using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -59,7 +58,7 @@ public sealed class HexViewControlCursorVisibilityTests : IDisposable
     });
 
     [Fact]
-    public Task SearchMatchAbove_IsNotHiddenUnderTheSearchBar() => HeadlessTestApp.RunAsync(async () =>
+    public Task SearchMatchAbove_IsBelowTheColumnHeader() => HeadlessTestApp.RunAsync(async () =>
     {
         const int length = 0x10000;
         const long match = 0x1000;
@@ -87,9 +86,8 @@ public sealed class HexViewControlCursorVisibilityTests : IDisposable
             var rowHeight = ((ILogicalScrollable)hexView).ScrollSize.Height;
             var dataTop = scrollable.Extent.Height - (length / 16 + 1) * rowHeight;
             var rowTop = dataTop + match / 16 * rowHeight - scrollable.Offset.Y;
-            var barBottom = window.SearchBar.TranslatePoint(new Point(0, window.SearchBar.Bounds.Height), hexView)!.Value.Y;
             Assert.Equal(match, vm.CursorPosition);
-            Assert.True(rowTop >= barBottom, $"row top {rowTop} is above the search bar bottom {barBottom}");
+            Assert.Equal(dataTop, rowTop, 3);
         }
         finally
         {

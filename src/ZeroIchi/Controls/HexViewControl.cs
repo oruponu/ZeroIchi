@@ -55,9 +55,6 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     public static readonly StyledProperty<TextColumnEncoding> TextEncodingProperty =
         AvaloniaProperty.Register<HexViewControl, TextColumnEncoding>(nameof(TextEncoding));
 
-    public static readonly StyledProperty<double> TopOverlayHeightProperty =
-        AvaloniaProperty.Register<HexViewControl, double>(nameof(TopOverlayHeight));
-
     public static readonly RoutedEvent<ByteModifiedEventArgs> ByteModifiedEvent =
         RoutedEvent.Register<HexViewControl, ByteModifiedEventArgs>(nameof(ByteModified), RoutingStrategies.Bubble);
 
@@ -216,12 +213,6 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     {
         get => GetValue(TextEncodingProperty);
         set => SetValue(TextEncodingProperty, value);
-    }
-
-    public double TopOverlayHeight
-    {
-        get => GetValue(TopOverlayHeightProperty);
-        set => SetValue(TopOverlayHeightProperty, value);
     }
 
     public event EventHandler<ByteModifiedEventArgs>? ByteModified
@@ -426,10 +417,9 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         var cursorLine = CursorPosition / BytesPerLine;
         var cursorY = cursorLine * _rowHeight;
         var viewHeight = _scrollViewport.Height - _dataTop;
-        var hiddenTop = Math.Max(0, TopOverlayHeight - _dataTop);
 
-        if (cursorY < y + hiddenTop)
-            y = cursorY - hiddenTop;
+        if (cursorY < y)
+            y = cursorY;
         else if (cursorY + _rowHeight > y + viewHeight)
             y = cursorY + _rowHeight - viewHeight;
 

@@ -60,8 +60,6 @@ public sealed partial class MainWindow : Window, IShellWindow
         AddHandler(DragDrop.DropEvent, OnDrop);
         SearchTextBox.KeyDown += OnSearchTextBoxKeyDown;
         GoToOffsetTextBox.KeyDown += OnGoToOffsetTextBoxKeyDown;
-        SearchBar.PropertyChanged += OnOverlayBarPropertyChanged;
-        GoToOffsetBar.PropertyChanged += OnOverlayBarPropertyChanged;
         StructureTreeList.Tapped += OnStructureTreeTapped;
         StructureTreeList.ContainerClearing += OnStructureTreeContainerClearing;
         InsertModeIndicator.Tapped += OnInsertModeIndicatorTapped;
@@ -285,19 +283,6 @@ public sealed partial class MainWindow : Window, IShellWindow
 
     private static string RecentFileHeader(int number, string path) =>
         $"{(number == 10 ? "1_0" : $"_{number}")} {PathAbbreviation.Shorten(path, RecentFileHeaderMaxPathLength).Replace("_", "__")}";
-
-    private void OnOverlayBarPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property != BoundsProperty && e.Property != IsVisibleProperty) return;
-
-        var bottom = 0.0;
-        foreach (var bar in (Control[])[SearchBar, GoToOffsetBar])
-        {
-            if (bar.IsVisible && bar.TranslatePoint(new Point(0, bar.Bounds.Height), HexView) is { } point)
-                bottom = Math.Max(bottom, point.Y);
-        }
-        HexView.TopOverlayHeight = bottom;
-    }
 
     private void OnStructureTreeTapped(object? sender, TappedEventArgs e)
     {
