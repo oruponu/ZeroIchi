@@ -1,6 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
+using ZeroIchi.Localization;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Commands;
 
@@ -9,6 +13,10 @@ namespace ZeroIchi.ViewModels;
 public partial class MainWindowViewModel
 {
     private IEditCommand? _pendingNibbleCommand;
+    private Task _lastInspectorCopy = Task.CompletedTask;
+    private CancellationTokenSource? _copyStatusCts;
+
+    internal TimeSpan CopyStatusDuration { get; set; } = TimeSpan.FromSeconds(2);
 
     [ObservableProperty]
     public partial bool CanUndo { get; set; }
@@ -18,6 +26,9 @@ public partial class MainWindowViewModel
 
     [ObservableProperty]
     public partial bool IsInsertMode { get; set; }
+
+    [ObservableProperty]
+    public partial string CopyStatusText { get; private set; } = "";
 
     public void OnByteModified(long index, byte value, long cursorPositionAfter,
         bool isInsert = false, ByteInputPart part = ByteInputPart.Whole)
@@ -137,6 +148,50 @@ public partial class MainWindowViewModel
     {
         if (ReadSelectedBytes() is { } bytes)
             await WriteClipboardAsync(bytes);
+    }
+
+    private static bool CanCopyInspectorValue(string? value) => value is not null;
+
+    // All rows share this command and would otherwise be disabled during a copy
+    [RelayCommand(CanExecute = nameof(CanCopyInspectorValue), AllowConcurrentExecutions = true)]
+    private Task CopyInspectorValueAsync(string? value) => value is null
+        ? Task.CompletedTask
+        : _lastInspectorCopy = CopyInspectorValueAfterAsync(_lastInspectorCopy, value);
+
+    private async Task CopyInspectorValueAfterAsync(Task previousCopy, string value)
+    {
+        // A write to a busy clipboard is retried and could otherwise finish after a later one
+        await previousCopy;
+
+        try
+        {
+            await _clipboard.SetTextAsync(value);
+        }
+        catch (Exception ex) when (ex is ExternalException or TimeoutException)
+        {
+            ShowCopyStatus(Strings.ClipboardCopyFailed);
+            return;
+        }
+
+        ShowCopyStatus(Strings.ClipboardCopied);
+    }
+
+    private async void ShowCopyStatus(string text)
+    {
+        _copyStatusCts?.Cancel();
+        var cts = _copyStatusCts = new CancellationTokenSource();
+        CopyStatusText = text;
+
+        try
+        {
+            await Task.Delay(CopyStatusDuration, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        CopyStatusText = "";
     }
 
     [RelayCommand(CanExecute = nameof(CanCut))]

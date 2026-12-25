@@ -256,6 +256,12 @@
   <data name="InspectorTitle" xml:space="preserve">
     <value>Inspector</value>
   </data>
+  <data name="ClipboardCopied" xml:space="preserve">
+    <value>Copied to the clipboard</value>
+  </data>
+  <data name="ClipboardCopyFailed" xml:space="preserve">
+    <value>Could not copy to the clipboard</value>
+  </data>
   <data name="GoToOffsetPlaceholder" xml:space="preserve">
     <value>Address</value>
   </data>

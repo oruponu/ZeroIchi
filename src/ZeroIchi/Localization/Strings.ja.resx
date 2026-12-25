@@ -256,6 +256,12 @@
   <data name="InspectorTitle" xml:space="preserve">
     <value>インスペクター</value>
   </data>
+  <data name="ClipboardCopied" xml:space="preserve">
+    <value>クリップボードにコピーしました</value>
+  </data>
+  <data name="ClipboardCopyFailed" xml:space="preserve">
+    <value>クリップボードにコピーできませんでした</value>
+  </data>
   <data name="GoToOffsetPlaceholder" xml:space="preserve">
     <value>アドレス</value>
   </data>
