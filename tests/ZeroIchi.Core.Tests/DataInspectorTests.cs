@@ -33,7 +33,7 @@ public sealed class DataInspectorTests
         Assert.Equal("42", entries.Single(e => e.Label == "UInt8").Value);
     }
 
-    private static string InspectUnder(string culture, byte[] bytes, string label)
+    private static string? InspectUnder(string culture, byte[] bytes, string label)
     {
         var previous = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
@@ -80,5 +80,28 @@ public sealed class DataInspectorTests
 
         Assert.Contains(entries, e => e.Label == "UInt16");
         Assert.DoesNotContain(entries, e => e.Label == "UInt32");
+    }
+
+    private static string? InspectCharacter(string label, byte[] bytes) =>
+        DataInspector.Inspect(new ArrayByteBuffer(bytes), 0, bigEndian: false).Single(e => e.Label == label).Value;
+
+    [Theory]
+    [InlineData("ASCII", new byte[] { 0x00 })]
+    [InlineData("UTF-8", new byte[] { 0x00 })]
+    [InlineData("UTF-8", new byte[] { 0xFF })]
+    [InlineData("UTF-8", new byte[] { 0xE2, 0x80 })]
+    [InlineData("UTF-16", new byte[] { 0x00, 0xDC })]
+    [InlineData("Shift-JIS", new byte[] { 0xFF })]
+    public void Inspect_UnreadableCharacter_HasNoValue(string label, byte[] bytes)
+    {
+        Assert.Null(InspectCharacter(label, bytes));
+    }
+
+    [Theory]
+    [InlineData("UTF-8", new byte[] { 0xE2, 0x80, 0x94 })]
+    [InlineData("UTF-16", new byte[] { 0x14, 0x20 })]
+    public void Inspect_EmDash_IsAValue(string label, byte[] bytes)
+    {
+        Assert.Equal("—", InspectCharacter(label, bytes));
     }
 }

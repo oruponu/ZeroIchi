@@ -7,7 +7,7 @@ using ZeroIchi.Models.Buffers;
 
 namespace ZeroIchi.Models;
 
-public readonly record struct DataInspectorEntry(string Label, string Value);
+public readonly record struct DataInspectorEntry(string Label, string? Value);
 
 public static class DataInspector
 {
@@ -89,7 +89,7 @@ public static class DataInspector
         return entries;
     }
 
-    private static string DecodeAscii(byte b) => b is >= 0x20 and <= 0x7E ? ((char)b).ToString() : "—";
+    private static string? DecodeAscii(byte b) => b is >= 0x20 and <= 0x7E ? ((char)b).ToString() : null;
 
     private static int GetUtf8CharLength(byte lead) => lead switch
     {
@@ -108,25 +108,25 @@ public static class DataInspector
         _ => -1,
     };
 
-    private static string DecodeFixed(Encoding encoding, ReadOnlySpan<byte> data, int byteLen)
+    private static string? DecodeFixed(Encoding encoding, ReadOnlySpan<byte> data, int byteLen)
     {
         if (byteLen < 0 || byteLen > data.Length)
-            return "—";
+            return null;
         try
         {
             Span<char> chars = stackalloc char[2];
             var charCount = encoding.GetChars(data[..byteLen], chars);
-            if (charCount == 0) return "—";
+            if (charCount == 0) return null;
             var ch = chars[0];
             if (char.IsControl(ch))
-                return "—";
+                return null;
             return char.IsHighSurrogate(ch) && charCount >= 2
                 ? new string(chars[..2])
                 : ch.ToString();
         }
         catch
         {
-            return "—";
+            return null;
         }
     }
 }

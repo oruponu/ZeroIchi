@@ -560,7 +560,7 @@
                                                        FontFamily="fonts:App#Roboto Mono"
                                                        FontSize="11"
                                                        Foreground="#D4D4D4"
-                                                       Text="{Binding Value}"
+                                                       Text="{Binding Value, TargetNullValue=—}"
                                                        TextAlignment="Right"
                                                        TextTrimming="CharacterEllipsis"/>
                                         </DockPanel>

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ZeroIchi.ViewModels;
 using ZeroIchi.Views;
 using static ZeroIchi.Tests.ViewModelTestFactory;
 
@@ -61,5 +62,15 @@ public sealed class MainWindowInspectorTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         Assert.True(IsLongestDoubleCut(window));
+    });
+
+    [Fact]
+    public Task UnreadableCharacter_IsShownAsADash() => RunAsync(window =>
+    {
+        var texts = window.InspectorPane.GetVisualDescendants().OfType<TextBlock>()
+            .Where(text => text.DataContext is InspectorRow { Label: "UTF-8" })
+            .Select(text => text.Text);
+
+        Assert.Equal(["UTF-8", "—"], texts);
     });
 }
