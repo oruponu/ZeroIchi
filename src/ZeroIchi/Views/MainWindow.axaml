@@ -288,6 +288,14 @@
                                Foreground="#A0A0A0"
                                IsVisible="{Binding SaveProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                Text="{Binding SaveProgressText}"/>
+                    <TextBlock Margin="0,0,16,0"
+                               AutomationProperties.LiveSetting="Polite"
+                               DockPanel.Dock="Right"
+                               FontSize="11"
+                               Foreground="#A0A0A0"
+                               IsVisible="{Binding CopyStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Text="{Binding CopyStatusText}"
+                               TextTrimming="CharacterEllipsis"/>
                     <TextBlock FontSize="11"
                                Foreground="#A0A0A0"
                                Text="{Binding StatusBarPositionText}"/>

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,6 +11,8 @@ using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ZeroIchi.Localization;
+using ZeroIchi.Models.Buffers;
 using ZeroIchi.ViewModels;
 using ZeroIchi.Views;
 using static ZeroIchi.Tests.ViewModelTestFactory;
@@ -61,6 +65,26 @@ public sealed class MainWindowInspectorTests : IDisposable
         }
     });
 
+    private Task RunWhileSavingAsync(Action<MainWindow, MainWindowViewModel> test) => RunAsync(async (window, vm) =>
+    {
+        GatedByteBuffer? gate = null;
+        vm.SaveBusyDelay = TimeSpan.Zero;
+        vm.OnBytesDeleted(0, 1, cursorPositionAfter: 0);
+        vm.Document!.SaveSourceWrapper = source => gate = new GatedByteBuffer(source);
+        var save = vm.SaveFileCommand.ExecuteAsync(null);
+        try
+        {
+            await HeadlessTestApp.WaitUntilAsync(() => gate is not null && vm.SaveProgressText.Length > 0);
+            test(window, vm);
+        }
+        finally
+        {
+            gate?.OpenAll();
+            await save;
+            await vm.SaveCompletion;
+        }
+    });
+
     private static bool IsLongestDoubleCut(MainWindow window) =>
         window.InspectorPane.GetVisualDescendants().OfType<TextBlock>()
             .Single(text => text.Text == LongestDouble)
@@ -91,6 +115,15 @@ public sealed class MainWindowInspectorTests : IDisposable
         row.GetVisualDescendants().OfType<PathIcon>().Single().Opacity;
 
     private static object? FocusedElement(MainWindow window) => window.FocusManager?.GetFocusedElement();
+
+    private static List<Control> StatusBarItems(MainWindow window) =>
+        [.. Assert.IsType<DockPanel>(window.InsertModeIndicator.Parent).Children
+            .Where(item => item.IsVisible)
+            .OrderBy(item => item.Bounds.Left)];
+
+    private static void AssertNoOverlap(List<Control> items) =>
+        Assert.All(items.Zip(items.Skip(1)), pair => Assert.True(pair.First.Bounds.Right <= pair.Second.Bounds.Left,
+            $"{pair.First.Bounds} overlaps {pair.Second.Bounds}."));
 
     [Fact]
     public Task LongestDouble_AtTheDefaultWidth_IsNotCut() => RunAsync(window =>
@@ -236,4 +269,49 @@ public sealed class MainWindowInspectorTests : IDisposable
         var background = row.GetVisualDescendants().OfType<ContentPresenter>().First().Background;
         Assert.Equal(Color.Parse(expected), Assert.IsAssignableFrom<ISolidColorBrush>(background).Color);
     }, isMacOS);
+
+    [Fact]
+    public Task ClickingARow_WhileSaving_ShowsTheResultBesideTheProgress() => RunWhileSavingAsync((window, vm) =>
+    {
+        Click(window, RowOf(window, "UInt8"));
+
+        var items = StatusBarItems(window);
+        AssertNoOverlap(items);
+        var texts = items.OfType<TextBlock>().ToList();
+        Assert.Equal([vm.StatusBarPositionText, "クリップボードにコピーしました", vm.SaveProgressText],
+            texts.Take(3).Select(text => text.Text));
+        Assert.All(texts, text =>
+        {
+            Assert.False(text.TextLayout.TextLines[0].HasCollapsed);
+            Assert.True(text.TextLayout.WidthIncludingTrailingWhitespace <= text.Bounds.Width, $"{text.Text} is cut.");
+        });
+    });
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en-US")]
+    public Task FailedCopy_InANarrowWindow_LeavesTheItemsOnTheRightInPlace(string culture) => RunWhileSavingAsync((window, vm) =>
+    {
+        Localizer.Instance.SetCulture(CultureInfo.GetCultureInfo(culture));
+        try
+        {
+            window.Width = 544;
+            Dispatcher.UIThread.RunJobs();
+            var itemsOnTheRight = StatusBarItems(window)[1..];
+            var bounds = itemsOnTheRight.Select(item => item.Bounds).ToList();
+            _clipboard.SetTextResults.Enqueue(Task.FromException(new COMException("OpenClipboard failed.")));
+
+            Click(window, RowOf(window, "UInt8"));
+
+            Assert.Equal(Strings.ClipboardCopyFailed, vm.CopyStatusText);
+            var items = StatusBarItems(window);
+            Assert.Contains(items, item => item is TextBlock { Text: var text } && text == vm.CopyStatusText);
+            Assert.Equal(bounds, itemsOnTheRight.Select(item => item.Bounds));
+            AssertNoOverlap(items);
+        }
+        finally
+        {
+            Localizer.Instance.SetCulture(CultureInfo.GetCultureInfo("ja"));
+        }
+    });
 }
