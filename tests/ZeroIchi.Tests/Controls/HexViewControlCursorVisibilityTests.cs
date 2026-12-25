@@ -24,6 +24,7 @@ public sealed class HexViewControlCursorVisibilityTests : IDisposable
     private sealed class FixedClipboardService(byte[] bytes) : IClipboardService
     {
         public Task SetBytesAsync(byte[] value, string? text) => Task.CompletedTask;
+        public Task SetTextAsync(string text) => Task.CompletedTask;
         public Task<byte[]?> TryGetBytesAsync() => Task.FromResult<byte[]?>(bytes);
         public Task<string?> GetTextAsync() => Task.FromResult<string?>(null);
     }

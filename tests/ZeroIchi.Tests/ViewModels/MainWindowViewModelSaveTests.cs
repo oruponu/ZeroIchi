@@ -62,6 +62,7 @@ public sealed class MainWindowViewModelSaveTests : IDisposable
         public TaskCompletionSource Write { get; } = new();
 
         public Task SetBytesAsync(byte[] bytes, string? text) => Write.Task;
+        public Task SetTextAsync(string text) => Task.CompletedTask;
         public Task<byte[]?> TryGetBytesAsync() => Bytes.Task;
         public Task<string?> GetTextAsync() => Task.FromResult<string?>(null);
     }

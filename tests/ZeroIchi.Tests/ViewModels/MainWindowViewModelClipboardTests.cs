@@ -55,6 +55,8 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
             Text = text;
         }
 
+        public Task SetTextAsync(string text) => Task.CompletedTask;
+
         public TaskCompletionSource? PendingRead { get; set; }
         public TaskCompletionSource? PendingTextRead { get; set; }
         public int TextReadCount { get; private set; }

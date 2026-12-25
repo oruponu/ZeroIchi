@@ -34,6 +34,7 @@ public sealed class MainWindowViewModelUndoTests : IDisposable
             return Task.CompletedTask;
         }
 
+        public Task SetTextAsync(string text) => Task.CompletedTask;
         public Task<byte[]?> TryGetBytesAsync() => Task.FromResult(_bytes);
         public Task<string?> GetTextAsync() => Task.FromResult<string?>(null);
     }

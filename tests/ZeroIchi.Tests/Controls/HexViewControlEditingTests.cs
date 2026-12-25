@@ -64,6 +64,7 @@ public sealed class HexViewControlEditingTests : IDisposable
             return Task.CompletedTask;
         }
 
+        public Task SetTextAsync(string text) => Task.CompletedTask;
         public Task<byte[]?> TryGetBytesAsync() => Task.FromResult(Bytes);
         public Task<string?> GetTextAsync() => Task.FromResult<string?>(null);
     }

@@ -26,6 +26,14 @@ public sealed class AvaloniaClipboardService(Window window) : IClipboardService
         await cb.FlushAsync();
     }
 
+    public async Task SetTextAsync(string text)
+    {
+        if (window.Clipboard is not { } cb) return;
+
+        await cb.SetTextAsync(text);
+        await cb.FlushAsync();
+    }
+
     public async Task<byte[]?> TryGetBytesAsync() =>
         window.Clipboard is { } cb ? await cb.TryGetValueAsync(BytesFormat) : null;
 

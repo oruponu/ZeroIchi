@@ -51,7 +51,17 @@ internal sealed class StubDialogService : IDialogService
 
 internal sealed class StubClipboardService : IClipboardService
 {
+    public string? Text { get; private set; }
+    public Queue<Task> SetTextResults { get; } = new();
+
     public Task SetBytesAsync(byte[] bytes, string? text) => Task.CompletedTask;
+
+    public async Task SetTextAsync(string text)
+    {
+        if (SetTextResults.TryDequeue(out var result)) await result;
+        Text = text;
+    }
+
     public Task<byte[]?> TryGetBytesAsync() => Task.FromResult<byte[]?>(null);
     public Task<string?> GetTextAsync() => Task.FromResult<string?>(null);
 }
