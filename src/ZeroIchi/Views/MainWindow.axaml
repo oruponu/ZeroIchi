@@ -34,6 +34,7 @@
     </Window.Resources>
 
     <Window.Styles>
+        <StyleInclude Source="avares://ZeroIchi/Views/InspectorStyles.axaml"/>
         <StyleInclude Source="avares://ZeroIchi/Views/MenuStyles.axaml"/>
         <StyleInclude Source="avares://ZeroIchi/Views/SearchBarStyles.axaml"/>
         <StyleInclude Source="avares://ZeroIchi/Views/ToolTipStyles.axaml"/>
@@ -547,23 +548,36 @@
                         <Border Classes="pane-divider" DockPanel.Dock="Top"/>
 
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl Margin="0,4" ItemsSource="{Binding InspectorRows}">
+                            <ItemsControl x:Name="InspectorList"
+                                          Margin="0,4"
+                                          ItemsSource="{Binding InspectorRows}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:InspectorRow">
-                                        <DockPanel Height="20" Margin="8,0">
-                                            <TextBlock Width="62"
-                                                       VerticalAlignment="Center"
-                                                       FontSize="11"
-                                                       Foreground="#808080"
-                                                       Text="{Binding Label}"/>
-                                            <TextBlock VerticalAlignment="Center"
-                                                       FontFamily="fonts:App#Roboto Mono"
-                                                       FontSize="11"
-                                                       Foreground="#D4D4D4"
-                                                       Text="{Binding Value, TargetNullValue=—}"
-                                                       TextAlignment="Right"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </DockPanel>
+                                        <Button Classes="inspector-row"
+                                                Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).CopyInspectorValueCommand}"
+                                                CommandParameter="{Binding Value}"
+                                                Theme="{StaticResource InspectorRowTheme}">
+                                            <Panel>
+                                                <TextBlock HorizontalAlignment="Left"
+                                                           VerticalAlignment="Center"
+                                                           FontSize="11"
+                                                           Foreground="#808080"
+                                                           Text="{Binding Label}"/>
+                                                <DockPanel Margin="46,0,0,0" HorizontalAlignment="Right">
+                                                    <PathIcon Width="10"
+                                                              Height="10"
+                                                              Margin="0,0,6,0"
+                                                              Data="{StaticResource IconCopy}"
+                                                              DockPanel.Dock="Left"/>
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               Classes="value"
+                                                               FontFamily="fonts:App#Roboto Mono"
+                                                               FontSize="11"
+                                                               Text="{Binding Value, TargetNullValue=—}"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
+                                            </Panel>
+                                        </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

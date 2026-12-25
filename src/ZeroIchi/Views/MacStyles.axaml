@@ -227,6 +227,13 @@
         <Setter Property="Background" Value="#1FFFFFFF"/>
     </Style>
 
+    <Style Selector="Button.inspector-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.inspector-row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#1FFFFFFF"/>
+    </Style>
+
     <Style Selector="Border.dialog">
         <Setter Property="Background" Value="#FF2B2B2B"/>
         <Setter Property="BorderBrush" Value="#26FFFFFF"/>

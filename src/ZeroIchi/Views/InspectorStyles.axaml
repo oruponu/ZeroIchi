@@ -1,0 +1,47 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="InspectorRowTheme" TargetType="Button">
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Padding="{TemplateBinding Padding}"
+                                      Background="{TemplateBinding Background}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      CornerRadius="{TemplateBinding CornerRadius}"/>
+                </ControlTemplate>
+            </Setter>
+
+            <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Background" Value="#0FFFFFFF"/>
+            </Style>
+            <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Background" Value="#0AFFFFFF"/>
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <Style Selector="Button.inspector-row TextBlock.value">
+        <Setter Property="Foreground" Value="#D4D4D4"/>
+    </Style>
+    <Style Selector="Button.inspector-row:disabled TextBlock.value">
+        <Setter Property="Foreground" Value="#808080"/>
+    </Style>
+
+    <Style Selector="Button.inspector-row PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource SystemAccentColorLight2}"/>
+        <Setter Property="Opacity" Value="0"/>
+    </Style>
+    <Style Selector="Button.inspector-row:pointerover PathIcon">
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Button.inspector-row:focus-visible PathIcon">
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+</Styles>

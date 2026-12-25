@@ -11,7 +11,7 @@ public sealed class IconResourceTests
     private static readonly string[] IconKeys =
     [
         "IconChromeMinimize", "IconChromeMaximize", "IconChromeRestore", "IconClose", "IconChevronUp",
-        "IconChevronDown", "IconGo", "IconCaretUp", "IconCaretDown", "IconCaretLeft", "IconCaretRight",
+        "IconChevronDown", "IconCopy", "IconGo", "IconCaretUp", "IconCaretDown", "IconCaretLeft", "IconCaretRight",
     ];
 
     [Fact]

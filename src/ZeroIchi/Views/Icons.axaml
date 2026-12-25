@@ -5,6 +5,7 @@
     <StreamGeometry x:Key="IconClose">M0.7,0 L5,4.3 L9.3,0 L10,0.7 L5.7,5 L10,9.3 L9.3,10 L5,5.7 L0.7,10 L0,9.3 L4.3,5 L0,0.7 Z</StreamGeometry>
     <StreamGeometry x:Key="IconChevronUp">M0.35,7.4 L5,2.8 L9.65,7.4 L9.65,8.8 L5,4.2 L0.35,8.8 Z</StreamGeometry>
     <StreamGeometry x:Key="IconChevronDown">M0.35,1.2 L5,5.8 L9.65,1.2 L9.65,2.6 L5,7.2 L0.35,2.6 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconCopy">M3,3 L10,3 L10,10 L3,10 Z M4,4 L4,9 L9,9 L9,4 Z M0,0 L7,0 L7,2 L6,2 L6,1 L1,1 L1,6 L2,6 L2,7 L0,7 Z</StreamGeometry>
     <StreamGeometry x:Key="IconGo">M2,0.35 L6.6,5 L2,9.65 L3.4,9.65 L8,5 L3.4,0.35 Z</StreamGeometry>
     <StreamGeometry x:Key="IconCaretUp">M5,2 L10,8 L0,8 Z</StreamGeometry>
     <StreamGeometry x:Key="IconCaretDown">M0,2 L10,2 L5,8 Z</StreamGeometry>

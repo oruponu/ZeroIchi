@@ -64,6 +64,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         GoToOffsetBar.PropertyChanged += OnBarPropertyChanged;
         StructureTreeList.Tapped += OnStructureTreeTapped;
         StructureTreeList.ContainerClearing += OnStructureTreeContainerClearing;
+        InspectorList.GettingFocus += OnInspectorListGettingFocus;
         InsertModeIndicator.Tapped += OnInsertModeIndicatorTapped;
         FileMenu.SubmenuOpened += OnFileMenuOpened;
         Opened += (_, _) => HexView.Focus();
@@ -311,6 +312,12 @@ public sealed partial class MainWindow : Window, IShellWindow
     // Recycled containers keep the DataContext, which would keep the old tree alive
     private static void OnStructureTreeContainerClearing(object? sender, ContainerClearingEventArgs e)
         => e.Container.ClearValue(DataContextProperty);
+
+    private static void OnInspectorListGettingFocus(object? sender, FocusChangingEventArgs e)
+    {
+        if (e.NavigationMethod == NavigationMethod.Pointer)
+            e.TryCancel();
+    }
 
     private void OnInsertModeIndicatorTapped(object? sender, TappedEventArgs e)
         => (DataContext as MainWindowViewModel)?.ToggleInsertModeCommand.Execute(null);

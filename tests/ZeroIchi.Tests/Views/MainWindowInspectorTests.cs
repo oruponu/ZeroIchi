@@ -1,6 +1,11 @@
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -18,25 +23,35 @@ public sealed class MainWindowInspectorTests : IDisposable
     static MainWindowInspectorTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
+    private readonly StubClipboardService _clipboard = new();
 
     public MainWindowInspectorTests() => Directory.CreateDirectory(_tempDir);
 
     public void Dispose() => Directory.Delete(_tempDir, recursive: true);
 
-    private Task RunAsync(Action<MainWindow> test) => HeadlessTestApp.RunAsync(async () =>
+    private Task RunAsync(Action<MainWindow> test, bool? isMacOS = null) => RunAsync((window, _) =>
+    {
+        test(window);
+        return Task.CompletedTask;
+    }, isMacOS);
+
+    private Task RunAsync(Func<MainWindow, MainWindowViewModel, Task> test, bool? isMacOS = null) => HeadlessTestApp.RunAsync(async () =>
     {
         var path = Path.Combine(_tempDir, "a.bin");
         File.WriteAllBytes(path, [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xEF, 0xFF]);
-        var vm = CreateViewModel();
+        var vm = CreateViewModel(clipboard: _clipboard);
         await vm.OpenFileAsync(path);
         var theme = new FluentTheme();
         Application.Current!.Styles.Add(theme);
-        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 720 };
+        var window = isMacOS is { } mac ? new MainWindow(mac) : new MainWindow();
+        window.DataContext = vm;
+        window.Width = 1280;
+        window.Height = 720;
         try
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            test(window);
+            await test(window, vm);
         }
         finally
         {
@@ -50,6 +65,32 @@ public sealed class MainWindowInspectorTests : IDisposable
         window.InspectorPane.GetVisualDescendants().OfType<TextBlock>()
             .Single(text => text.Text == LongestDouble)
             .TextLayout.TextLines[0].HasCollapsed;
+
+    private static Button RowOf(MainWindow window, string label) =>
+        window.InspectorPane.GetVisualDescendants().OfType<Button>()
+            .Single(button => button.DataContext is InspectorRow row && row.Label == label);
+
+    private static Point CenterOf(MainWindow window, Visual target) =>
+        target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
+
+    private static void Click(MainWindow window, Visual target)
+    {
+        window.MouseDown(CenterOf(window, target), MouseButton.Left);
+        window.MouseUp(CenterOf(window, target), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void Press(MainWindow window, Key key, PhysicalKey physicalKey)
+    {
+        window.KeyPress(key, RawInputModifiers.None, physicalKey, null);
+        window.KeyRelease(key, RawInputModifiers.None, physicalKey, null);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static double CopyIconOpacity(Button row) =>
+        row.GetVisualDescendants().OfType<PathIcon>().Single().Opacity;
+
+    private static object? FocusedElement(MainWindow window) => window.FocusManager?.GetFocusedElement();
 
     [Fact]
     public Task LongestDouble_AtTheDefaultWidth_IsNotCut() => RunAsync(window =>
@@ -73,4 +114,126 @@ public sealed class MainWindowInspectorTests : IDisposable
 
         Assert.Equal(["UTF-8", "—"], texts);
     });
+
+    [Fact]
+    public Task ClickingARow_WithACutValue_CopiesTheWholeValue() => RunAsync(window =>
+    {
+        window.SidePanels.Restore(null, 160);
+        Dispatcher.UIThread.RunJobs();
+
+        Click(window, RowOf(window, "Double"));
+
+        Assert.Equal(LongestDouble, _clipboard.Text);
+    });
+
+    [Fact]
+    public Task ClickingARow_WithoutAValue_CopiesNothing() => RunAsync(window =>
+    {
+        var row = RowOf(window, "UTF-8");
+
+        Click(window, row);
+
+        Assert.Null(_clipboard.Text);
+        Assert.False(row.IsEffectivelyEnabled);
+    });
+
+    [Fact]
+    public Task ClickingARow_KeepsFocusInTheEditor() => RunAsync(window =>
+    {
+        window.HexView.Focus();
+        var lostFocus = false;
+        window.HexView.LostFocus += (_, _) => lostFocus = true;
+
+        Click(window, RowOf(window, "UInt8"));
+
+        Assert.Equal("255", _clipboard.Text);
+        Assert.Same(window.HexView, FocusedElement(window));
+        Assert.False(lostFocus);
+    });
+
+    [Fact]
+    public Task ClickingARow_AfterTheFirstDigit_LetsTheNextDigitCompleteTheByte() => RunAsync((window, vm) =>
+    {
+        window.HexView.Focus();
+        window.KeyTextInput("A");
+
+        Click(window, RowOf(window, "UInt8"));
+        window.KeyTextInput("B");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("175", _clipboard.Text);
+        Assert.Equal(0xAB, vm.Document!.Buffer.ReadByte(0));
+        Assert.Equal(0xFF, vm.Document.Buffer.ReadByte(1));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Tab_FromTheByteOrder_VisitsOnlyTheReadableRows() => RunAsync((window, vm) =>
+    {
+        var readable = vm.InspectorRows.Where(row => row.Value is not null).Select(row => row.Label).ToList();
+        Assert.Equal(["Double", "UTF-16"], readable[^2..]);
+        var bigEndian = window.InspectorPane.GetVisualDescendants().OfType<ToggleButton>()
+            .Single(button => button.Content is "BE");
+        Assert.True(bigEndian.Focus(NavigationMethod.Tab));
+
+        var visited = new List<string?>();
+        for (var i = 0; i <= readable.Count; i++)
+        {
+            Press(window, Key.Tab, PhysicalKey.Tab);
+            visited.Add(((FocusedElement(window) as Button)?.DataContext as InspectorRow)?.Label);
+        }
+
+        Assert.Equal([.. readable, null], visited);
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(Key.Enter, PhysicalKey.Enter)]
+    [InlineData(Key.Space, PhysicalKey.Space)]
+    public Task Key_OnAFocusedRow_CopiesTheValue(Key key, PhysicalKey physicalKey) => RunAsync(window =>
+    {
+        Assert.True(RowOf(window, "Int8").Focus(NavigationMethod.Tab));
+
+        Press(window, key, physicalKey);
+
+        Assert.Equal("-1", _clipboard.Text);
+    });
+
+    [Fact]
+    public Task PointingAtARow_ShowsOnlyItsCopyIcon() => RunAsync(window =>
+    {
+        window.MouseMove(CenterOf(window, RowOf(window, "UInt8")));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(1, CopyIconOpacity(RowOf(window, "UInt8")));
+        Assert.Equal(0, CopyIconOpacity(RowOf(window, "Int8")));
+    });
+
+    [Fact]
+    public Task FocusingARow_WithTheKeyboard_ShowsItsCopyIcon() => RunAsync(window =>
+    {
+        var row = RowOf(window, "Int8");
+        Assert.Equal(0, CopyIconOpacity(row));
+
+        Assert.True(row.Focus(NavigationMethod.Tab));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(1, CopyIconOpacity(row));
+    });
+
+    [Theory]
+    [InlineData(false, ":pointerover", "#0FFFFFFF")]
+    [InlineData(false, ":pressed", "#0AFFFFFF")]
+    [InlineData(true, ":pointerover", "#00FFFFFF")]
+    [InlineData(true, ":pressed", "#1FFFFFFF")]
+    public Task Rows_FollowTheHoverColorsOfThePlatform(bool isMacOS, string state, string expected) => RunAsync(window =>
+    {
+        var row = RowOf(window, "UInt8");
+
+        ((IPseudoClasses)row.Classes).Set(state, true);
+        Dispatcher.UIThread.RunJobs();
+
+        var background = row.GetVisualDescendants().OfType<ContentPresenter>().First().Background;
+        Assert.Equal(Color.Parse(expected), Assert.IsAssignableFrom<ISolidColorBrush>(background).Color);
+    }, isMacOS);
 }
