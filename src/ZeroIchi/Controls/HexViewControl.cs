@@ -407,21 +407,42 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         }
     }
 
+    internal bool IsCursorRowVisible
+    {
+        get
+        {
+            EnsureMetrics();
+            var top = CursorPosition / BytesPerLine * _rowHeight - _scrollOffset.Y;
+            return top >= 0 && top < _scrollViewport.Height - _dataTop;
+        }
+    }
+
+    internal void ScrollToCursorRow()
+    {
+        EnsureMetrics();
+
+        var y = GetCursorRowScrollY();
+        if (y != _scrollOffset.Y)
+            ((IScrollable)this).Offset = _scrollOffset.WithY(y);
+    }
+
+    private double GetCursorRowScrollY()
+    {
+        var y = _scrollOffset.Y;
+        var cursorY = CursorPosition / BytesPerLine * _rowHeight;
+        var viewHeight = _scrollViewport.Height - _dataTop;
+
+        if (cursorY < y)
+            return cursorY;
+        return cursorY + _rowHeight > y + viewHeight ? cursorY + _rowHeight - viewHeight : y;
+    }
+
     private void EnsureCursorVisible()
     {
         EnsureMetrics();
 
         var x = _scrollOffset.X;
-        var y = _scrollOffset.Y;
-
-        var cursorLine = CursorPosition / BytesPerLine;
-        var cursorY = cursorLine * _rowHeight;
-        var viewHeight = _scrollViewport.Height - _dataTop;
-
-        if (cursorY < y)
-            y = cursorY;
-        else if (cursorY + _rowHeight > y + viewHeight)
-            y = cursorY + _rowHeight - viewHeight;
+        var y = GetCursorRowScrollY();
 
         var column = (int)(CursorPosition % BytesPerLine);
         var (cellLeft, cellRight) = _activePane == HexViewPane.Ascii

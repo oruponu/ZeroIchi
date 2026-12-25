@@ -101,6 +101,14 @@ public sealed class MainWindowBarLayoutTests : IDisposable
     private static Rect BoundsIn(Border bar, Control part) =>
         new(part.TranslatePoint(default, bar)!.Value, part.Bounds.Size);
 
+    private static double RowBottom(MainWindow window)
+    {
+        var scrollable = (ILogicalScrollable)window.HexView;
+        var rowHeight = scrollable.ScrollSize.Height;
+        var dataTop = scrollable.Extent.Height - (FileLength / 16 + 1) * rowHeight;
+        return dataTop + (window.HexView.CursorPosition / 16 + 1) * rowHeight - scrollable.Offset.Y;
+    }
+
     [Theory]
     [InlineData(false, 1280, false, false, 756, 41)]
     [InlineData(true, 1280, false, false, 756, 41)]
@@ -225,6 +233,80 @@ public sealed class MainWindowBarLayoutTests : IDisposable
 
         Assert.Equal(top, EditorTop(window));
         Assert.Equal(offset, scrollable.Offset.Y);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task OpeningABar_KeepsTheCursorRowVisible(bool goToOffset) => RunAsync(1280, (vm, window) =>
+    {
+        var scrollable = (IScrollable)window.HexView;
+        vm.CursorPosition = 0x5000;
+        RunLayout();
+        Assert.Equal(scrollable.Viewport.Height, RowBottom(window));
+
+        OpenBar(vm, window, goToOffset);
+
+        Assert.Equal(scrollable.Viewport.Height, RowBottom(window));
+    });
+
+    [Fact]
+    public Task CursorMovedWhileTheBarOpens_IsVisible() => RunAsync(1280, (vm, window) =>
+    {
+        vm.IsSearchVisible = true;
+        vm.CursorPosition = 0x5000;
+        RunLayout();
+
+        Assert.Equal(((IScrollable)window.HexView).Viewport.Height, RowBottom(window));
+    });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100000)]
+    public Task OpeningABar_WhileTheCursorIsOutOfView_KeepsTheOffset(double offset) => RunAsync(1280, (vm, window) =>
+    {
+        var scrollable = (IScrollable)window.HexView;
+        vm.CursorPosition = 0x5000;
+        RunLayout();
+        scrollable.Offset = new Vector(0, offset);
+        RunLayout();
+        var before = scrollable.Offset.Y;
+
+        OpenBar(vm, window, goToOffset: false);
+
+        Assert.Equal(before, scrollable.Offset.Y);
+    });
+
+    [Fact]
+    public Task SwitchingBars_WhileTheCursorRowIsCutOff_KeepsTheOffset() => RunAsync(1280, (vm, window) =>
+    {
+        var scrollable = (IScrollable)window.HexView;
+        OpenBar(vm, window, goToOffset: false);
+        vm.CursorPosition = 0x5000;
+        RunLayout();
+        scrollable.Offset = scrollable.Offset.WithY(scrollable.Offset.Y - 10);
+        RunLayout();
+        var before = scrollable.Offset.Y;
+        Assert.Equal(scrollable.Viewport.Height + 10, RowBottom(window));
+
+        OpenBar(vm, window, goToOffset: true);
+
+        Assert.Equal(before, scrollable.Offset.Y);
+    });
+
+    [Fact]
+    public Task OpeningABar_KeepsTheHorizontalOffset() => RunAsync(700, (vm, window) =>
+    {
+        var scrollable = (IScrollable)window.HexView;
+        vm.CursorPosition = 0x5000;
+        RunLayout();
+        scrollable.Offset = scrollable.Offset.WithX(200);
+        RunLayout();
+
+        OpenBar(vm, window, goToOffset: false);
+
+        Assert.Equal(200, scrollable.Offset.X);
+        Assert.Equal(scrollable.Viewport.Height, RowBottom(window));
     });
 
     [Fact]

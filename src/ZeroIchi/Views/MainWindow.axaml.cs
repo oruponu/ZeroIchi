@@ -60,6 +60,8 @@ public sealed partial class MainWindow : Window, IShellWindow
         AddHandler(DragDrop.DropEvent, OnDrop);
         SearchTextBox.KeyDown += OnSearchTextBoxKeyDown;
         GoToOffsetTextBox.KeyDown += OnGoToOffsetTextBoxKeyDown;
+        SearchBar.PropertyChanged += OnBarPropertyChanged;
+        GoToOffsetBar.PropertyChanged += OnBarPropertyChanged;
         StructureTreeList.Tapped += OnStructureTreeTapped;
         StructureTreeList.ContainerClearing += OnStructureTreeContainerClearing;
         InsertModeIndicator.Tapped += OnInsertModeIndicatorTapped;
@@ -283,6 +285,17 @@ public sealed partial class MainWindow : Window, IShellWindow
 
     private static string RecentFileHeader(int number, string path) =>
         $"{(number == 10 ? "1_0" : $"_{number}")} {PathAbbreviation.Shorten(path, RecentFileHeaderMaxPathLength).Replace("_", "__")}";
+
+    private void OnBarPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != IsVisibleProperty || !e.GetNewValue<bool>()) return;
+
+        var isCursorRowVisible = HexView.IsCursorRowVisible;
+        var height = HexView.Bounds.Height;
+        UpdateLayout();
+        if (isCursorRowVisible && HexView.Bounds.Height < height)
+            HexView.ScrollToCursorRow();
+    }
 
     private void OnStructureTreeTapped(object? sender, TappedEventArgs e)
     {
