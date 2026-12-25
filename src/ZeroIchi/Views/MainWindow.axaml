@@ -361,8 +361,139 @@
                               IsVisible="{Binding IsStructureTreeVisible}"
                               Theme="{StaticResource PanelGripTheme}"/>
 
-                <Panel Grid.Column="2">
-                    <Border Classes="pane">
+                <Border x:Name="EditorPane"
+                        Grid.Column="2"
+                        Classes="pane"
+                        Container.Name="editor"
+                        Container.Sizing="Width">
+                    <DockPanel>
+                        <Border x:Name="GoToOffsetBar"
+                                Classes="search-bar"
+                                DockPanel.Dock="Top"
+                                IsVisible="{Binding IsGoToOffsetVisible}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                    <TextBox x:Name="GoToOffsetTextBox"
+                                             PlaceholderText="{l:Localize GoToOffsetPlaceholder}"
+                                             Text="{Binding GoToOffsetText, Mode=TwoWay}"/>
+                                    <Border Grid.Column="1" Classes="search-mode-group">
+                                        <StackPanel Orientation="Horizontal" Spacing="1">
+                                            <controls:ModeToggleButton Classes="search-mode"
+                                                                       Content="Hex"
+                                                                       FontSize="11"
+                                                                       IsChecked="{Binding IsHexGoToOffset}"/>
+                                            <controls:ModeToggleButton Classes="search-mode"
+                                                                       Content="Dec"
+                                                                       FontSize="11"
+                                                                       IsChecked="{Binding !IsHexGoToOffset}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <Grid Classes="search-side"
+                                      ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="4">
+                                    <TextBlock MinWidth="36"
+                                               Margin="4,0"
+                                               VerticalAlignment="Center"
+                                               Classes="search-status"
+                                               FontSize="11"
+                                               Foreground="#E05050"
+                                               Text="{Binding GoToOffsetError}"/>
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                Spacing="4">
+                                        <Button Classes="search-button"
+                                                Command="{Binding GoToOffsetCommand}"
+                                                ToolTip.Tip="{l:Localize GoToOffsetGo}">
+                                            <PathIcon Width="10"
+                                                      Height="10"
+                                                      Classes="icon"
+                                                      Data="{StaticResource IconGo}"/>
+                                        </Button>
+                                        <Button Classes="search-button"
+                                                Command="{Binding CloseGoToOffsetCommand}"
+                                                ToolTip.Tip="{l:Localize CloseEsc}">
+                                            <PathIcon Width="10"
+                                                      Height="10"
+                                                      Classes="icon"
+                                                      Data="{StaticResource IconClose}"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="SearchBar"
+                                Classes="search-bar"
+                                DockPanel.Dock="Top"
+                                IsVisible="{Binding IsSearchVisible}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                    <TextBox x:Name="SearchTextBox"
+                                             PlaceholderText="{l:Localize SearchPlaceholder}"
+                                             Text="{Binding SearchText, Mode=TwoWay}"/>
+                                    <Border Grid.Column="1" Classes="search-mode-group">
+                                        <StackPanel Orientation="Horizontal" Spacing="1">
+                                            <controls:ModeToggleButton Classes="search-mode"
+                                                                       Content="Hex"
+                                                                       FontSize="11"
+                                                                       IsChecked="{Binding IsHexSearch}"/>
+                                            <controls:ModeToggleButton Classes="search-mode"
+                                                                       Content="UTF-8"
+                                                                       FontSize="11"
+                                                                       IsChecked="{Binding !IsHexSearch}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <Grid Classes="search-side"
+                                      ColumnDefinitions="*,Auto,Auto"
+                                      ColumnSpacing="4">
+                                    <TextBlock MinWidth="36"
+                                               Margin="4,0"
+                                               VerticalAlignment="Center"
+                                               Classes="search-status"
+                                               FontSize="11"
+                                               Foreground="#A0A0A0"
+                                               Text="{Binding SearchStatusText}"/>
+                                    <TextBlock Grid.Column="1"
+                                               VerticalAlignment="Center"
+                                               Classes="search-busy"
+                                               Classes.searching="{Binding IsSearching}"
+                                               FontSize="11"
+                                               Foreground="#A0A0A0"
+                                               Text="{l:Localize SearchSearching}"/>
+                                    <StackPanel Grid.Column="2"
+                                                Orientation="Horizontal"
+                                                Spacing="4">
+                                        <Button Classes="search-button"
+                                                Command="{Binding FindPreviousCommand}"
+                                                ToolTip.Tip="{l:Localize SearchPrevious}">
+                                            <PathIcon Width="10"
+                                                      Height="10"
+                                                      Classes="icon"
+                                                      Data="{StaticResource IconChevronUp}"/>
+                                        </Button>
+                                        <Button Classes="search-button"
+                                                Command="{Binding FindNextCommand}"
+                                                ToolTip.Tip="{l:Localize SearchNext}">
+                                            <PathIcon Width="10"
+                                                      Height="10"
+                                                      Classes="icon"
+                                                      Data="{StaticResource IconChevronDown}"/>
+                                        </Button>
+                                        <Button Classes="search-button"
+                                                Command="{Binding CloseSearchCommand}"
+                                                ToolTip.Tip="{l:Localize CloseEsc}">
+                                            <PathIcon Width="10"
+                                                      Height="10"
+                                                      Classes="icon"
+                                                      Data="{StaticResource IconClose}"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
                         <ScrollViewer Padding="8"
                                       AllowAutoHide="False"
                                       HorizontalScrollBarVisibility="Auto"
@@ -382,115 +513,8 @@
                                                      StructureColors="{Binding StructureColors}"
                                                      TextEncoding="{Binding TextEncoding}"/>
                         </ScrollViewer>
-                    </Border>
-
-                    <!--  Gives the bars their full width even where the editor is narrower  -->
-                    <Canvas>
-                        <Border x:Name="GoToOffsetBar"
-                                Classes="search-bar"
-                                IsVisible="{Binding IsGoToOffsetVisible}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBox x:Name="GoToOffsetTextBox"
-                                         PlaceholderText="{l:Localize GoToOffsetPlaceholder}"
-                                         Text="{Binding GoToOffsetText, Mode=TwoWay}"/>
-                                <Border Classes="search-mode-group">
-                                    <StackPanel Orientation="Horizontal" Spacing="1">
-                                        <controls:ModeToggleButton Classes="search-mode"
-                                                                   Content="Hex"
-                                                                   FontSize="11"
-                                                                   IsChecked="{Binding IsHexGoToOffset}"/>
-                                        <controls:ModeToggleButton Classes="search-mode"
-                                                                   Content="Dec"
-                                                                   FontSize="11"
-                                                                   IsChecked="{Binding !IsHexGoToOffset}"/>
-                                    </StackPanel>
-                                </Border>
-                                <TextBlock MinWidth="36"
-                                           Margin="4,0"
-                                           VerticalAlignment="Center"
-                                           FontSize="11"
-                                           Foreground="#E05050"
-                                           Text="{Binding GoToOffsetError}"
-                                           TextAlignment="Center"/>
-                                <Button Classes="search-button"
-                                        Command="{Binding GoToOffsetCommand}"
-                                        ToolTip.Tip="{l:Localize GoToOffsetGo}">
-                                    <PathIcon Width="10"
-                                              Height="10"
-                                              Classes="icon"
-                                              Data="{StaticResource IconGo}"/>
-                                </Button>
-                                <Button Classes="search-button"
-                                        Command="{Binding CloseGoToOffsetCommand}"
-                                        ToolTip.Tip="{l:Localize CloseEsc}">
-                                    <PathIcon Width="10"
-                                              Height="10"
-                                              Classes="icon"
-                                              Data="{StaticResource IconClose}"/>
-                                </Button>
-                            </StackPanel>
-                        </Border>
-
-                        <Border x:Name="SearchBar"
-                                Classes="search-bar"
-                                IsVisible="{Binding IsSearchVisible}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBox x:Name="SearchTextBox"
-                                         PlaceholderText="{l:Localize SearchPlaceholder}"
-                                         Text="{Binding SearchText, Mode=TwoWay}"/>
-                                <Border Classes="search-mode-group">
-                                    <StackPanel Orientation="Horizontal" Spacing="1">
-                                        <controls:ModeToggleButton Classes="search-mode"
-                                                                   Content="Hex"
-                                                                   FontSize="11"
-                                                                   IsChecked="{Binding IsHexSearch}"/>
-                                        <controls:ModeToggleButton Classes="search-mode"
-                                                                   Content="UTF-8"
-                                                                   FontSize="11"
-                                                                   IsChecked="{Binding !IsHexSearch}"/>
-                                    </StackPanel>
-                                </Border>
-                                <TextBlock MinWidth="36"
-                                           Margin="4,0"
-                                           VerticalAlignment="Center"
-                                           FontSize="11"
-                                           Foreground="#A0A0A0"
-                                           Text="{Binding SearchStatusText}"
-                                           TextAlignment="Center"/>
-                                <TextBlock VerticalAlignment="Center"
-                                           Classes="search-busy"
-                                           Classes.searching="{Binding IsSearching}"
-                                           FontSize="11"
-                                           Foreground="#A0A0A0"
-                                           Text="{l:Localize SearchSearching}"/>
-                                <Button Classes="search-button"
-                                        Command="{Binding FindPreviousCommand}"
-                                        ToolTip.Tip="{l:Localize SearchPrevious}">
-                                    <PathIcon Width="10"
-                                              Height="10"
-                                              Classes="icon"
-                                              Data="{StaticResource IconChevronUp}"/>
-                                </Button>
-                                <Button Classes="search-button"
-                                        Command="{Binding FindNextCommand}"
-                                        ToolTip.Tip="{l:Localize SearchNext}">
-                                    <PathIcon Width="10"
-                                              Height="10"
-                                              Classes="icon"
-                                              Data="{StaticResource IconChevronDown}"/>
-                                </Button>
-                                <Button Classes="search-button"
-                                        Command="{Binding CloseSearchCommand}"
-                                        ToolTip.Tip="{l:Localize CloseEsc}">
-                                    <PathIcon Width="10"
-                                              Height="10"
-                                              Classes="icon"
-                                              Data="{StaticResource IconClose}"/>
-                                </Button>
-                            </StackPanel>
-                        </Border>
-                    </Canvas>
-                </Panel>
+                    </DockPanel>
+                </Border>
 
                 <GridSplitter x:Name="InspectorGrip"
                               Grid.Column="3"

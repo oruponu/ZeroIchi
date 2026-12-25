@@ -362,7 +362,7 @@ public sealed class MainWindowSidePanelTests
     });
 
     [Fact]
-    public Task SearchBar_CoversTheStructureGrip() => RunAsync((vm, window) =>
+    public Task SearchBar_DoesNotCoverTheStructureGrip() => RunAsync((vm, window) =>
     {
         Resize(window, 600);
         vm.OpenSearchCommand.Execute(null);
@@ -372,6 +372,6 @@ public sealed class MainWindowSidePanelTests
         var point = new Point(CenterOf(window, window.StructureGrip).X, CenterOf(window, window.SearchBar).Y);
         var hit = window.InputHitTest(point) as Visual;
 
-        Assert.Contains(window.SearchBar, hit!.GetSelfAndVisualAncestors());
+        Assert.Contains(window.StructureGrip, hit!.GetSelfAndVisualAncestors());
     });
 }

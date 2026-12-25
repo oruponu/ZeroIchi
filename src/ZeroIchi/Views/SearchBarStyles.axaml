@@ -19,17 +19,11 @@
     </Styles.Resources>
 
     <Style Selector="Border.search-bar">
-        <Setter Property="Margin" Value="0,4,20,0"/>
-        <Setter Property="Padding" Value="6"/>
-        <Setter Property="Canvas.Right" Value="0"/>
-        <Setter Property="Background" Value="#2C2C2C"/>
-        <Setter Property="BorderBrush" Value="#33000000"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BoxShadow" Value="0 4 12 0 #50000000"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="BorderBrush" Value="#15FFFFFF"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
     </Style>
     <Style Selector="Border.search-bar TextBox">
-        <Setter Property="Width" Value="200"/>
         <Setter Property="Height" Value="28"/>
         <Setter Property="Padding" Value="6,4"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -38,6 +32,28 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Foreground" Value="#D4D4D4"/>
     </Style>
+    <Style Selector="Grid.search-side">
+        <Setter Property="Grid.Column" Value="1"/>
+        <Setter Property="Margin" Value="4,0,0,0"/>
+    </Style>
+    <Style Selector="TextBlock.search-status">
+        <Setter Property="MaxWidth" Value="170"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <ContainerQuery Name="editor" Query="max-width:480">
+        <Style Selector="Grid.search-side">
+            <Setter Property="Grid.Row" Value="1"/>
+            <Setter Property="Grid.Column" Value="0"/>
+            <Setter Property="Grid.ColumnSpan" Value="2"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+        <Style Selector="TextBlock.search-status">
+            <Setter Property="MaxWidth" Value="Infinity"/>
+            <Setter Property="TextAlignment" Value="Left"/>
+        </Style>
+    </ContainerQuery>
 
     <Style Selector="TextBlock.search-busy">
         <Setter Property="Opacity" Value="0"/>

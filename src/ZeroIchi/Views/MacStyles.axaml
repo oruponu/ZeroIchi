@@ -192,12 +192,6 @@
         <Setter Property="IsVisible" Value="False"/>
     </Style>
 
-    <Style Selector="Border.search-bar">
-        <Setter Property="Background" Value="#FF323232"/>
-        <Setter Property="BorderBrush" Value="#26FFFFFF"/>
-        <Setter Property="BoxShadow" Value="0 6 20 0 #66000000"/>
-        <Setter Property="CornerRadius" Value="10"/>
-    </Style>
     <Style Selector="Border.search-bar TextBox">
         <Setter Property="CornerRadius" Value="6"/>
     </Style>
