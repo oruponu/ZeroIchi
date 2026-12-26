@@ -43,6 +43,10 @@ internal static class KsyDescriptions
         return bytes.Length > BytesLimit ? $"{text} ..." : text;
     }
 
+    public static bool IsPrintable(ReadOnlySpan<byte> bytes) => !bytes.ContainsAnyExceptInRange((byte)0x20, (byte)0x7E);
+
+    public static string Text(IKsBytes bytes) => Truncate(Encoding.ASCII.GetString(bytes.ToArray()));
+
     public static string Hex(ReadOnlySpan<byte> bytes)
     {
         var sb = new StringBuilder(bytes.Length * 3);

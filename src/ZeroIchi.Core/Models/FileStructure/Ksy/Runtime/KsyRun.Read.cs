@@ -465,6 +465,7 @@ internal sealed partial class KsyRun
                 [KsyDescriptions.Hex(expected), KsyDescriptions.Hex(actual)],
                 $"Contents mismatch: expected {KsyDescriptions.Hex(expected)}, got {KsyDescriptions.Hex(actual)}");
         }
+        Nodes.Row(node).IsText = KsyDescriptions.IsPrintable(expected) && KsyDescriptions.IsPrintable(actual);
         return KsValue.FromBytes(actual);
     }
 }

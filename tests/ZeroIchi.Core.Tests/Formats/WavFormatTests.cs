@@ -40,6 +40,15 @@ public sealed class WavFormatTests
     }
 
     [Fact]
+    public void Parse_ShowsTheIdentifiersAsText()
+    {
+        var root = Parse("media/wav", Wav(Chunk("fmt ", Fmt)));
+
+        Assert.Equal(("RIFF", "WAVE", "fmt "),
+            (Node(root, "magic").Description, Node(root, "form_type").Description, Node(root, "chunks/chunks[0]/id").Description));
+    }
+
+    [Fact]
     public void Parse_SkipsThePaddingAfterAnOddSizedChunk()
     {
         var root = Parse("media/wav", Wav(Chunk("fmt ", Fmt), Chunk("data", [1, 2, 3]), Chunk("junk", [9, 9])));

@@ -1,3 +1,4 @@
+using System.Text;
 using ZeroIchi.Models.FileStructure;
 using ZeroIchi.Models.FileStructure.Ksy.Runtime;
 using static ZeroIchi.Tests.Ksy.Runtime.KsyTestRunner;
@@ -169,6 +170,42 @@ public sealed class KsyInterpreterTests
         Assert.Equal("Contents mismatch: expected 46 46, got 46 47", Node(root, "bad").Error?.Message);
         Assert.Equal("ContentsMismatch(46 46, 46 47)", Summary(Node(root, "bad").Error));
         Assert.Equal("9", Node(root, "after").Description);
+    }
+
+    [Theory]
+    [InlineData("contents: RIFF", "RIFF", "RIFF")]
+    [InlineData("contents: 'AVI '", "AVI ", "AVI ")]
+    [InlineData("contents: [0x7E, 0x31]", "~1", "~1")]
+    [InlineData("contents: RIFF", "RIFX", "RIFX")]
+    public void Parse_PrintableContentsAreDescribedAsText(string attribute, string data, string description)
+    {
+        var root = Parse($"meta:\n  id: x\nseq:\n  - id: magic\n    {attribute}\n", Encoding.ASCII.GetBytes(data));
+
+        var magic = Node(root, "magic");
+        Assert.Equal((description, ValueKind.Ascii), (magic.Description, magic.ValueKind));
+    }
+
+    [Fact]
+    public void Parse_LongPrintableContentsAreTruncatedLikeStrings()
+    {
+        var text = new string('A', 65);
+        var root = Parse($"meta:\n  id: x\nseq:\n  - id: magic\n    contents: {text}\n", Encoding.ASCII.GetBytes(text));
+
+        Assert.Equal($"{text[..64]} ...", Node(root, "magic").Description);
+    }
+
+    [Theory]
+    [InlineData("contents: [0x7F, ELF]", "\u007FELF", "7F 45 4C 46")]
+    [InlineData("contents: [PE, 0, 0]", "PE\0\0", "50 45 00 00")]
+    [InlineData("contents: AB", "A\0", "41 00")]
+    [InlineData("contents: [1, 2]", "AB", "41 42")]
+    [InlineData("size: 2", "AB", "41 42")]
+    public void Parse_OtherBytesAreDescribedInHex(string attribute, string data, string description)
+    {
+        var root = Parse($"meta:\n  id: x\nseq:\n  - id: magic\n    {attribute}\n", Encoding.ASCII.GetBytes(data));
+
+        var magic = Node(root, "magic");
+        Assert.Equal((description, ValueKind.Bytes), (magic.Description, magic.ValueKind));
     }
 
     [Fact]

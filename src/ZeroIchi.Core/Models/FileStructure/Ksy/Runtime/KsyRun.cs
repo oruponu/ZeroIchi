@@ -280,7 +280,9 @@ internal sealed partial class KsyRun(
                 output.EnumName = value.EnumType.GetName(value.EnumValue);
                 break;
             default:
-                var (text, kind) = KsyDescriptions.Describe(value);
+                var (text, kind) = row.IsText
+                    ? (KsyDescriptions.Text(value.AsBytes), ValueKind.Ascii)
+                    : KsyDescriptions.Describe(value);
                 (output.TextStart, output.TextLength) = builder.AddText(text);
                 output.ValueKind = kind;
                 return;
