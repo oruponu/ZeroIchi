@@ -8,6 +8,7 @@ namespace ZeroIchi.Tests.Controls;
 public sealed class HexViewControlSearchMatchDrawingTests : HexViewDrawingTest
 {
     private static readonly Color LineColor = Color.Parse("#FFDC58");
+    private static readonly Color MatchColor = Color.Parse("#685221");
 
     private static Rect Above(Rect first, Rect last) =>
         new(first.X + 2, first.Y + 1, last.Right - first.X - 4, 2);
@@ -69,5 +70,71 @@ public sealed class HexViewControlSearchMatchDrawingTests : HexViewDrawingTest
                 Above(cells[0x20].Text, cells[0x2F].Text),
             ],
             editor.RectsOf(LineColor));
+    });
+
+    [Fact]
+    public Task OverlappingMatches_AreFilledOnce() => RunAsync(editor =>
+    {
+        var first = editor.CellAt(0x12);
+        var last = editor.CellAt(0x15);
+
+        editor.SetMatches(2, 0x12, 0x12, 0x13, 0x14);
+
+        AssertRects([first.Hex.Union(last.Hex), first.Text.Union(last.Text)], editor.RectsOf(MatchColor));
+    });
+
+    [Fact]
+    public Task MatchAroundTheMiddleOfTheRow_IsSplitOnlyInTheHexColumn() => RunAsync(editor =>
+    {
+        var cells = Enumerable.Range(0x16, 4).Select(i => editor.CellAt(i)).ToArray();
+
+        editor.SetMatches(4, 0x16, 0x16);
+
+        AssertRects(
+            [
+                cells[0].Hex.Union(cells[1].Hex), cells[2].Hex.Union(cells[3].Hex),
+                cells[0].Text.Union(cells[3].Text),
+            ],
+            editor.RectsOf(MatchColor));
+    });
+
+    [Fact]
+    public Task MatchAcrossRows_FillsEachRow() => RunAsync(editor =>
+    {
+        var cells = Enumerable.Range(0, 0x30).Select(i => editor.CellAt(i)).ToArray();
+
+        editor.SetMatches(0x22, 0x0E, 0x0E);
+
+        AssertRects(
+            [
+                cells[0x0E].Hex.Union(cells[0x0F].Hex), cells[0x0E].Text.Union(cells[0x0F].Text),
+                cells[0x10].Hex.Union(cells[0x17].Hex), cells[0x18].Hex.Union(cells[0x1F].Hex),
+                cells[0x10].Text.Union(cells[0x1F].Text),
+                cells[0x20].Hex.Union(cells[0x27].Hex), cells[0x28].Hex.Union(cells[0x2F].Hex),
+                cells[0x20].Text.Union(cells[0x2F].Text),
+            ],
+            editor.RectsOf(MatchColor));
+    });
+
+    [Fact]
+    public Task SelectedBytes_HaveNoMatchBackground() => RunAsync(editor =>
+    {
+        var rest = editor.CellAt(0x14);
+
+        editor.SetMatches(2, 0x12, 0x12, 0x13);
+        editor.Select(0x12, 0x12, 2);
+
+        AssertRects([rest.Hex, rest.Text], editor.RectsOf(MatchColor));
+    });
+
+    [Fact]
+    public Task CursorOnAMatch_ReplacesTheBackground() => RunAsync(editor =>
+    {
+        var rest = editor.CellAt(0x16);
+
+        editor.SetMatches(2, 0x12, 0x15);
+        editor.Select(0x15);
+
+        AssertRects([rest.Hex, rest.Text], editor.RectsOf(MatchColor));
     });
 }

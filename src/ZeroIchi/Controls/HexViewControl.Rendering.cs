@@ -102,35 +102,14 @@ public partial class HexViewControl
         var cursor = CursorPosition;
         var dataLength = Buffer?.Length ?? 0;
 
-        var matchOffsets = SearchMatchOffsets;
-        var matchLength = SearchMatchLength;
-        var currentMatchOffset = CurrentSearchMatchOffset;
-        if (matchOffsets.Length > 0 && matchLength > 0)
-        {
-            var lineEnd = byteOffset + bytesInLine;
-            var firstMatch = FindFirstMatchInRange(matchOffsets, byteOffset - matchLength + 1);
-            for (var m = firstMatch; m < matchOffsets.Length; m++)
-            {
-                var matchStart = matchOffsets[m];
-                if (matchStart >= lineEnd) break;
-                var matchEnd = matchStart + matchLength;
-                var drawStart = Math.Max(matchStart, byteOffset);
-                var drawEnd = Math.Min(matchEnd, lineEnd);
-                var brush = matchStart == currentMatchOffset ? CurrentSearchMatchBrush : SearchMatchBrush;
-
-                for (var byteIdx = drawStart; byteIdx < drawEnd; byteIdx++)
-                {
-                    var i = (int)(byteIdx - byteOffset);
-                    var hexRect = HexCellRect(i, y);
-                    var asciiRect = new Rect(AsciiCellX(i), y, _asciiCellWidth, _rowHeight);
-                    context.DrawRectangle(brush, null, new RoundedRect(hexRect, HighlightCornerRadius));
-                    context.DrawRectangle(brush, null, new RoundedRect(asciiRect, HighlightCornerRadius));
-                }
-            }
-        }
-
         var matched = SearchMatchMask(byteOffset, dataLength);
         var highlighted = HighlightMask(byteOffset, cursor, selStart, selEnd, dataLength);
+
+        if (matched != 0)
+        {
+            FillCellRuns(context, SearchMatchBrush, SearchMatchBrush, y, matched & ~highlighted, matched,
+                SearchMatchMask(byteOffset - BytesPerLine, dataLength), SearchMatchMask(byteOffset + BytesPerLine, dataLength));
+        }
 
         var hovered = HoveredByteIndex - byteOffset;
         if (hovered >= 0 && hovered < bytesInLine && !IsSet(highlighted, (int)hovered))
@@ -154,9 +133,8 @@ public partial class HexViewControl
 
         if (matched == 0) return;
 
-        var current = currentMatchOffset >= 0
-            ? RangeMask(byteOffset, currentMatchOffset, currentMatchOffset + matchLength)
-            : 0;
+        var currentMatch = CurrentSearchMatchOffset;
+        var current = currentMatch >= 0 ? RangeMask(byteOffset, currentMatch, currentMatch + SearchMatchLength) : 0;
         DrawCellLines(context, SearchMatchLineBrush, matched & (highlighted | current), y + 1);
     }
 
