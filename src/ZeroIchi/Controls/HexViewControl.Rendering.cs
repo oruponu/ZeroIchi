@@ -316,8 +316,13 @@ public partial class HexViewControl
     private void FillRowBrushes(byte[] data, int bufferOffset, long fileOffset, int bytesInLine)
     {
         var map = StructureColors;
+        var matched = SearchMatchMask(fileOffset, fileOffset + bytesInLine);
         for (var i = 0; i < bytesInLine; i++)
-            _rowBrushes[i] = GetStructureBrush(map, fileOffset + i, data[bufferOffset + i]);
+        {
+            _rowBrushes[i] = IsSet(matched, i)
+                ? SearchMatchTextBrush
+                : GetStructureBrush(map, fileOffset + i, data[bufferOffset + i]);
+        }
     }
 
     private bool IsFirstOfBrush(int column)

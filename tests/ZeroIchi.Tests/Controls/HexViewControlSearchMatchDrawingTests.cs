@@ -137,4 +137,23 @@ public sealed class HexViewControlSearchMatchDrawingTests : HexViewDrawingTest
 
         AssertRects([rest.Hex, rest.Text], editor.RectsOf(MatchColor));
     });
+
+    [Theory]
+    [InlineData(TextColumnEncoding.Ascii, 0)]
+    [InlineData(TextColumnEncoding.Ascii, 2)]
+    [InlineData(TextColumnEncoding.Utf8, 0)]
+    [InlineData(TextColumnEncoding.Utf8, 2)]
+    public Task MatchedText_IsGoldInBothColumns(TextColumnEncoding encoding, long selectionLength) => RunAsync(encoding, editor =>
+    {
+        editor.SetMatches(2, 0x12, 0x12, 0x13);
+        if (selectionLength > 0) editor.Select(0x12, 0x12, selectionLength);
+
+        var runs = Groups(editor.Draw()).SelectMany(g => g.Children).OfType<GlyphRunDrawing>().ToArray();
+
+        Assert.Equal(["424344", "BCD"], TextOf(runs, Color.Parse("#FFE090")));
+        Assert.Contains("@AEFGHIJKLMNO", TextOf(runs, Color.Parse("#D4D4D4")));
+    }, [.. Enumerable.Range(0x30, 0x40).Select(b => (byte)b)]);
+
+    private static string[] TextOf(GlyphRunDrawing[] runs, Color color) =>
+        [.. runs.Where(r => ((ISolidColorBrush)r.Foreground!).Color == color).Select(r => r.GlyphRun!.Characters.ToString())];
 }
