@@ -100,8 +100,6 @@ public partial class HexViewControl
         double y, long selStart, long selEnd)
     {
         var cursor = CursorPosition;
-        var doc = Document;
-        var hovered = HoveredByteIndex;
         var dataLength = Buffer?.Length ?? 0;
 
         var matchOffsets = SearchMatchOffsets;
@@ -133,35 +131,13 @@ public partial class HexViewControl
 
         var highlighted = HighlightMask(byteOffset, cursor, selStart, selEnd, dataLength);
 
-        for (var i = 0; i < bytesInLine; i++)
+        var hovered = HoveredByteIndex - byteOffset;
+        if (hovered >= 0 && hovered < bytesInLine && !IsSet(highlighted, (int)hovered))
         {
-            var byteIndex = byteOffset + i;
-            var isModified = doc?.IsByteModified(byteIndex) == true;
-            var isHovered = byteIndex == hovered;
-            var isHighlighted = IsSet(highlighted, i);
-
-            if (!isHighlighted && !isModified && !isHovered) continue;
-
-            var hexRect = HexCellRect(i, y);
-            var asciiRect = new Rect(AsciiCellX(i), y, _asciiCellWidth, _rowHeight);
-
-            if (isHovered && !isHighlighted)
-            {
-                context.DrawRectangle(HoverBgBrush, null, new RoundedRect(hexRect, HighlightCornerRadius));
-                context.DrawRectangle(HoverBgBrush, null, new RoundedRect(asciiRect, HighlightCornerRadius));
-            }
-
-            if (isModified)
-            {
-                bool IsModifiedNeighbor(long index) =>
-                    index >= 0 && index < dataLength && doc!.IsByteModified(index);
-
-                DrawMergedCells(context, ModifiedBgBrush, hexRect, asciiRect, i,
-                    byteIndex >= BytesPerLine && IsModifiedNeighbor(byteIndex - BytesPerLine),
-                    byteIndex + BytesPerLine < dataLength && IsModifiedNeighbor(byteIndex + BytesPerLine),
-                    i > 0 && IsModifiedNeighbor(byteIndex - 1),
-                    i < BytesPerLine - 1 && IsModifiedNeighbor(byteIndex + 1));
-            }
+            var hexRect = HexCellRect((int)hovered, y);
+            var asciiRect = new Rect(AsciiCellX((int)hovered), y, _asciiCellWidth, _rowHeight);
+            context.DrawRectangle(HoverBgBrush, null, new RoundedRect(hexRect, HighlightCornerRadius));
+            context.DrawRectangle(HoverBgBrush, null, new RoundedRect(asciiRect, HighlightCornerRadius));
         }
 
         if (highlighted == 0) return;
@@ -237,21 +213,38 @@ public partial class HexViewControl
         }
     }
 
-    // Cells are not merged across the boundary between bytes 7 and 8
-    private static void DrawMergedCells(DrawingContext context, IBrush brush,
-        Rect hexRect, Rect asciiRect, int col,
-        bool above, bool below, bool left, bool right)
+    private void DrawModifiedUnderlines(DrawingContext context, long byteOffset, int bytesInLine, double y)
     {
-        var r = HighlightCornerRadius;
-        var hexLeft = left && col != 8;
-        var hexRight = right && col != 7;
+        var doc = Document;
+        if (doc is null) return;
 
-        FillRoundedRect(context, brush, hexRect,
-            above || hexLeft ? 0 : r, above || hexRight ? 0 : r,
-            below || hexRight ? 0 : r, below || hexLeft ? 0 : r);
-        FillRoundedRect(context, brush, asciiRect,
-            above || left ? 0 : r, above || right ? 0 : r,
-            below || right ? 0 : r, below || left ? 0 : r);
+        for (var first = 0; first < bytesInLine; first++)
+        {
+            if (!doc.IsByteModified(byteOffset + first)) continue;
+
+            var end = first + 1;
+            while (end < bytesInLine && doc.IsByteModified(byteOffset + end)) end++;
+
+            if (first < 8 && end > 8)
+            {
+                DrawHexUnderline(first, 7);
+                DrawHexUnderline(8, end - 1);
+            }
+            else
+            {
+                DrawHexUnderline(first, end - 1);
+            }
+            DrawUnderline(AsciiCellX(first), AsciiCellX(end));
+
+            first = end;
+        }
+
+        return;
+
+        void DrawHexUnderline(int from, int to) => DrawUnderline(HexCellRect(from, y).Left, HexCellRect(to, y).Right);
+
+        void DrawUnderline(double left, double right) =>
+            context.FillRectangle(ModifiedUnderlineBrush, new Rect(left + 2, y + _rowHeight - 3, right - left - 4, 2));
     }
 
     private static void FillRoundedRect(DrawingContext context, IBrush brush, Rect rect,

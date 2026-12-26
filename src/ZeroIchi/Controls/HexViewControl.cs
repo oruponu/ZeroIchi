@@ -76,7 +76,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     private static readonly IBrush TextBrush = new SolidColorBrush(Color.FromRgb(0xD4, 0xD4, 0xD4)).ToImmutable();
     private static readonly IBrush CursorBgBrush = new SolidColorBrush(Color.FromRgb(0x26, 0x4F, 0x78)).ToImmutable();
     private static readonly IBrush SelectionBgBrush = new SolidColorBrush(Color.FromArgb(0x66, 0x26, 0x4F, 0x78)).ToImmutable();
-    private static readonly IBrush ModifiedBgBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xE0, 0x8C, 0x00)).ToImmutable();
+    private static readonly IBrush ModifiedUnderlineBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x99, 0x4F)).ToImmutable();
     private static readonly IBrush HoverBgBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)).ToImmutable();
     private static readonly IBrush SearchMatchBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xE8, 0xA8, 0x00)).ToImmutable();
     private static readonly IBrush CurrentSearchMatchBrush = new SolidColorBrush(Color.FromArgb(0x99, 0xE8, 0xA8, 0x00)).ToImmutable();
@@ -381,6 +381,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
                                     DrawUtf8Text(context, textCells.AsSpan(bufferOffset, bytesInLine), textY);
                                 else
                                     DrawAscii(context, rentedBuffer, bufferOffset, bytesInLine, textY);
+                                DrawModifiedUnderlines(context, byteOffset, bytesInLine, y);
                             }
                         }
                     }
