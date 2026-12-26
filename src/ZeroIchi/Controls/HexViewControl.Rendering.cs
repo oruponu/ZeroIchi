@@ -129,6 +129,7 @@ public partial class HexViewControl
             }
         }
 
+        var matched = SearchMatchMask(byteOffset, dataLength);
         var highlighted = HighlightMask(byteOffset, cursor, selStart, selEnd, dataLength);
 
         var hovered = HoveredByteIndex - byteOffset;
@@ -140,15 +141,48 @@ public partial class HexViewControl
             context.DrawRectangle(HoverBgBrush, null, new RoundedRect(asciiRect, HighlightCornerRadius));
         }
 
-        if (highlighted == 0) return;
+        if (highlighted != 0)
+        {
+            var above = HighlightMask(byteOffset - BytesPerLine, cursor, selStart, selEnd, dataLength);
+            var below = HighlightMask(byteOffset + BytesPerLine, cursor, selStart, selEnd, dataLength);
+            var cursorMask = cursor - byteOffset is >= 0 and < BytesPerLine ? 1 << (int)(cursor - byteOffset) : 0;
+            FillCellRuns(context, SelectionBgBrush, SelectionBgBrush, y, highlighted & ~cursorMask, highlighted, above, below);
+            var asciiActive = _activePane == HexViewPane.Ascii;
+            FillCellRuns(context, asciiActive ? SelectionBgBrush : CursorBgBrush, asciiActive ? CursorBgBrush : SelectionBgBrush,
+                y, highlighted & cursorMask, highlighted, above, below);
+        }
 
-        var above = HighlightMask(byteOffset - BytesPerLine, cursor, selStart, selEnd, dataLength);
-        var below = HighlightMask(byteOffset + BytesPerLine, cursor, selStart, selEnd, dataLength);
-        var cursorMask = cursor - byteOffset is >= 0 and < BytesPerLine ? 1 << (int)(cursor - byteOffset) : 0;
-        FillCellRuns(context, SelectionBgBrush, SelectionBgBrush, y, highlighted & ~cursorMask, highlighted, above, below);
-        var asciiActive = _activePane == HexViewPane.Ascii;
-        FillCellRuns(context, asciiActive ? SelectionBgBrush : CursorBgBrush, asciiActive ? CursorBgBrush : SelectionBgBrush,
-            y, highlighted & cursorMask, highlighted, above, below);
+        if (matched == 0) return;
+
+        var current = currentMatchOffset >= 0
+            ? RangeMask(byteOffset, currentMatchOffset, currentMatchOffset + matchLength)
+            : 0;
+        DrawCellLines(context, SearchMatchLineBrush, matched & (highlighted | current), y + 1);
+    }
+
+    private int SearchMatchMask(long rowOffset, long dataLength)
+    {
+        var offsets = SearchMatchOffsets;
+        var length = SearchMatchLength;
+        if (rowOffset < 0 || offsets.Length == 0 || length <= 0) return 0;
+
+        var next = FindFirstMatchInRange(offsets, rowOffset);
+        var coveredTo = next > 0 ? offsets[next - 1] + length : 0;
+        var mask = 0;
+        for (var i = 0; i < BytesPerLine && rowOffset + i < dataLength; i++)
+        {
+            if (next < offsets.Length && offsets[next] == rowOffset + i)
+                coveredTo = offsets[next++] + length;
+            if (rowOffset + i < coveredTo) mask |= 1 << i;
+        }
+        return mask;
+    }
+
+    private static int RangeMask(long rowOffset, long start, long end)
+    {
+        var from = Math.Max(start, rowOffset);
+        var to = Math.Min(end, rowOffset + BytesPerLine);
+        return from < to ? ((1 << (int)(to - from)) - 1) << (int)(from - rowOffset) : 0;
     }
 
     // Bit i is set when byte i of the row is the cursor (including the cell past the end) or selected
@@ -156,12 +190,7 @@ public partial class HexViewControl
     {
         if (rowOffset < 0 || rowOffset > dataLength) return 0;
 
-        var mask = 0;
-        var from = Math.Max(selStart, rowOffset);
-        var to = Math.Min(selEnd, Math.Min(rowOffset + BytesPerLine, dataLength));
-        if (from < to)
-            mask = ((1 << (int)(to - from)) - 1) << (int)(from - rowOffset);
-
+        var mask = RangeMask(rowOffset, selStart, Math.Min(selEnd, dataLength));
         if (cursor <= dataLength && cursor - rowOffset is >= 0 and < BytesPerLine)
             mask |= 1 << (int)(cursor - rowOffset);
         return mask;
@@ -218,33 +247,43 @@ public partial class HexViewControl
         var doc = Document;
         if (doc is null) return;
 
-        for (var first = 0; first < bytesInLine; first++)
+        var modified = 0;
+        for (var i = 0; i < bytesInLine; i++)
         {
-            if (!doc.IsByteModified(byteOffset + first)) continue;
+            if (doc.IsByteModified(byteOffset + i)) modified |= 1 << i;
+        }
+        DrawCellLines(context, ModifiedUnderlineBrush, modified, y + _rowHeight - 3);
+    }
 
-            var end = first + 1;
-            while (end < bytesInLine && doc.IsByteModified(byteOffset + end)) end++;
+    private void DrawCellLines(DrawingContext context, IBrush brush, int cells, double lineY)
+    {
+        for (var first = 0; first < BytesPerLine; first++)
+        {
+            if (!IsSet(cells, first)) continue;
 
-            if (first < 8 && end > 8)
+            var last = first;
+            while (last < BytesPerLine - 1 && IsSet(cells, last + 1)) last++;
+
+            if (first < 8 && last >= 8)
             {
-                DrawHexUnderline(first, 7);
-                DrawHexUnderline(8, end - 1);
+                DrawHexLine(first, 7);
+                DrawHexLine(8, last);
             }
             else
             {
-                DrawHexUnderline(first, end - 1);
+                DrawHexLine(first, last);
             }
-            DrawUnderline(AsciiCellX(first), AsciiCellX(end));
+            DrawLine(AsciiCellX(first), AsciiCellX(last + 1));
 
-            first = end;
+            first = last;
         }
 
         return;
 
-        void DrawHexUnderline(int from, int to) => DrawUnderline(HexCellRect(from, y).Left, HexCellRect(to, y).Right);
+        void DrawHexLine(int from, int to) => DrawLine(HexCellRect(from, 0).Left, HexCellRect(to, 0).Right);
 
-        void DrawUnderline(double left, double right) =>
-            context.FillRectangle(ModifiedUnderlineBrush, new Rect(left + 2, y + _rowHeight - 3, right - left - 4, 2));
+        void DrawLine(double left, double right) =>
+            context.FillRectangle(brush, new Rect(left + 2, lineY, right - left - 4, 2));
     }
 
     private static void FillRoundedRect(DrawingContext context, IBrush brush, Rect rect,
