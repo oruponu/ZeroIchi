@@ -8,11 +8,11 @@ using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ZeroIchi.Localization;
 using ZeroIchi.ViewModels;
 using ZeroIchi.Views;
+using static ZeroIchi.Tests.HeadlessTestApp;
 using static ZeroIchi.Tests.ViewModelTestFactory;
 
 namespace ZeroIchi.Tests.Views;
@@ -61,15 +61,6 @@ public sealed class MainWindowBarLayoutTests : IDisposable
             test(vm, window);
             return Task.CompletedTask;
         }, isMacOS: isMacOS);
-
-    private static void RunLayout()
-    {
-        for (var i = 0; i < 2; i++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        }
-    }
 
     private static Border OpenBar(MainWindowViewModel vm, MainWindow window, bool goToOffset)
     {

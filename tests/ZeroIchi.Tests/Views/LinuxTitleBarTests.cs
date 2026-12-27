@@ -151,8 +151,7 @@ public sealed class LinuxTitleBarTests
     {
         var moves = CountMoves(window);
         window.FileMenu.Open();
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        HeadlessTestApp.RunLayout();
         var separator = window.FileMenu.Items.OfType<Separator>().First();
         var point = Center(separator, window);
         Assert.NotEmpty(((Visual)window.InputHitTest(point)!).GetVisualAncestors().OfType<OverlayPopupHost>());

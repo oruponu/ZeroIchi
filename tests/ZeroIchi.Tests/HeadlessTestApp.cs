@@ -39,6 +39,16 @@ public sealed class HeadlessTestApp : Application
         await WaitUntilAsync(() => closed);
     }
 
+    // Avalonia holds back a frame until the previous one is rendered, so one round can miss the latest changes
+    public static void RunLayout()
+    {
+        for (var i = 0; i < 2; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
     public static async Task WaitUntilAsync(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow.AddSeconds(2);
