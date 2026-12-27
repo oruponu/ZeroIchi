@@ -46,6 +46,43 @@ public sealed class KsySummaryTests
     }
 
     [Fact]
+    public void Parse_RepresentationShowsFourCcEnumsAsText()
+    {
+        var root = Parse("""
+            meta:
+              id: x
+              endian: le
+            seq:
+              - id: chunk
+                type: chunk
+            types:
+              chunk:
+                -webide-representation: "{a}|{b}|{c}|{d}"
+                seq:
+                  - id: a
+                    type: u4
+                    enum: e
+                  - id: b
+                    type: u4
+                    enum: e
+                  - id: c
+                    type: u4
+                    enum: e
+                  - id: d
+                    type: u4
+                    enum: e
+            -zeroichi-fourcc-enums: [e]
+            enums:
+              e:
+                0x4C385056: vp8l
+                0x55: mp3
+            """, [.. "VP8L"u8, .. "ABCD"u8, 0x55, 0, 0, 0, 1, 0, 0, 0]);
+
+        var chunk = Node(root, "chunk");
+        Assert.Equal(("VP8L|ABCD|mp3|0x1", ValueKind.None), (chunk.Description, chunk.ValueKind));
+    }
+
+    [Fact]
     public void Parse_RepresentationRecursesIntoObjectsAndArrays()
     {
         var root = Parse("""

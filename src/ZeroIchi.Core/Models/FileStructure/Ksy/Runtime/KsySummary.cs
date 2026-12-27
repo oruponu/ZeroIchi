@@ -92,7 +92,9 @@ internal sealed class KsySummary
             case KsValueKind.Int:
                 return format.Dec ? value.AsInt.ToString(CultureInfo.InvariantCulture) : Hex(value.AsInt);
             case KsValueKind.Enum:
-                return value.EnumType.GetName(value.EnumValue) ?? Hex(value.EnumValue);
+                return value.EnumType.TryGetFourCc(value.EnumValue, out var code, out var name)
+                    ? NumberText.FourCc(code, name)
+                    : value.EnumType.GetName(value.EnumValue) ?? Hex(value.EnumValue);
             case KsValueKind.Bytes:
                 return format.Str ? Ascii(value.AsBytes) : KsyDescriptions.Bytes(value.AsBytes);
             case KsValueKind.Struct:

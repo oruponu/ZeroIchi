@@ -29,6 +29,7 @@ public readonly struct FileStructureNode : IEquatable<FileStructureNode>
         DescriptionKind.Float => NumberText.Float(BitConverter.Int64BitsToDouble(Row.Number)),
         DescriptionKind.Boolean => NumberText.Boolean(Row.Number != 0),
         DescriptionKind.Enum => NumberText.Enum(Row.Number, Row.EnumName),
+        DescriptionKind.FourCc => NumberText.FourCc((uint)Row.Number, Row.EnumName),
         _ => Tree.Text(Row),
     };
     public ValueKind ValueKind => Row.ValueKind;

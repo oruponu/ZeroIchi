@@ -247,6 +247,74 @@ public sealed class KsyInterpreterTests
         Assert.Equal("7", Node(root, "unknown").Description);
     }
 
+    private static string FourCcEnum(string endian, string entries, string marks = "-zeroichi-fourcc-enums: [e]\n") =>
+        $"meta:\n  id: x\n  endian: {endian}\n{marks}enums:\n  e:\n{entries}";
+
+    private const string FourCcField = "seq:\n  - id: a\n    type: u4\n    enum: e\n";
+
+    [Theory]
+    [InlineData("be", "ftyp", "ftyp")]
+    [InlineData("be", "uuid", "uuid")]
+    [InlineData("be", "scnr", "scnr (input_device_profile)")]
+    [InlineData("le", "VP8L", "VP8L")]
+    [InlineData("le", "VP8 ", "VP8 ")]
+    public void Parse_FourCcEnumsAreDescribedAsText(string endian, string data, string description)
+    {
+        var root = Parse(FourCcEnum(endian, "    0x66747970: ftyp\n    0x73636E72: input_device_profile\n") + FourCcField,
+            Encoding.ASCII.GetBytes(data));
+
+        Assert.Equal((description, ValueKind.Ascii), (Node(root, "a").Description, Node(root, "a").ValueKind));
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0x55, 0, 0, 0 }, "85 (mp3)")]
+    [InlineData(new byte[] { 0x20, 0x20, 0x20, 0x20 }, "538976288")]
+    [InlineData(new byte[] { 0x58, 0x4D, 0x50, 0 }, "5262680 (xmp_var)")]
+    public void Parse_FourCcEnumValuesThatAreNotTextKeepTheNumber(byte[] data, string description)
+    {
+        var root = Parse(FourCcEnum("le", "    0x55: mp3\n    0x504D58: xmp_var\n") + FourCcField, data);
+
+        Assert.Equal((description, ValueKind.Numeric), (Node(root, "a").Description, Node(root, "a").ValueKind));
+    }
+
+    [Fact]
+    public void Parse_UnmarkedEnumsKeepTheNumber()
+    {
+        var root = Parse(FourCcEnum("be", "    0x66747970: ftyp\n", marks: "") + FourCcField, "ftyp"u8.ToArray());
+
+        Assert.Equal(("1718909296 (ftyp)", ValueKind.Numeric), (Node(root, "a").Description, Node(root, "a").ValueKind));
+    }
+
+    [Fact]
+    public void Parse_FourCcInConvertedDataHasNoValueKind()
+    {
+        var root = Parse(FourCcEnum("be", "    0x73636E72: input_device_profile\n") + """
+            seq:
+              - id: body
+                size: 4
+                process: xor(0)
+                type: inner
+            types:
+              inner:
+                seq:
+                  - id: a
+                    type: u4
+                    enum: e
+            """, "scnr"u8.ToArray());
+
+        var a = Node(root, "body/a");
+        Assert.Equal(("scnr (input_device_profile)", ValueKind.None, false), (a.Description, a.ValueKind, a.HasRange));
+    }
+
+    [Fact]
+    public void Parse_FourCcValuesAppearAsTextInValidationErrors()
+    {
+        var root = Parse(FourCcEnum("be", "    0x66747970: ftyp\n") + FourCcField + "    valid:\n      in-enum: true\n",
+            "uuid"u8.ToArray());
+
+        Assert.Equal("ValidInEnum(e, uuid)", Summary(Node(root, "a").Error));
+    }
+
     [Fact]
     public void Parse_FalseConditionSkipsTheFieldWithoutANode()
     {

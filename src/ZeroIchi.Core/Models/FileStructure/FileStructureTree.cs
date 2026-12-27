@@ -73,7 +73,7 @@ internal struct FileStructureRow
     public int TextLength;
     public string? EnumName;
     public DescriptionKind DescriptionKind;
-    // The integer, enum or boolean value, or the bits of the float
+    // The integer, enum or boolean value, the FourCC in file order, or the bits of the float
     public long Number;
     public ValueKind ValueKind;
     public bool HasRange;
@@ -91,6 +91,7 @@ internal enum DescriptionKind : byte
     Float,
     Boolean,
     Enum,
+    FourCc,
 }
 
 internal static class NumberText
@@ -102,6 +103,9 @@ internal static class NumberText
     public static string Boolean(bool value) => value ? "true" : "false";
 
     public static string Enum(Int128 value, string? name) => name is null ? Integer(value) : $"{Integer(value)} ({name})";
+
+    public static string FourCc(uint code, string? name) =>
+        name is null ? FileStructure.FourCc.Text(code) : $"{FileStructure.FourCc.Text(code)} ({name})";
 }
 
 internal sealed class FileStructureTreeBuilder

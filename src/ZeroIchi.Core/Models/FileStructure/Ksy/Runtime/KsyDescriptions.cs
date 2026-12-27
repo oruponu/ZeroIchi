@@ -15,6 +15,8 @@ internal static class KsyDescriptions
         KsValueKind.Int => (NumberText.Integer(value.AsInt), ValueKind.Numeric),
         KsValueKind.Float => (NumberText.Float(value.AsFloat), ValueKind.Numeric),
         KsValueKind.Bool => (NumberText.Boolean(value.AsBool), ValueKind.Numeric),
+        KsValueKind.Enum when value.EnumType.TryGetFourCc(value.EnumValue, out var code, out var name) =>
+            (NumberText.FourCc(code, name), ValueKind.Ascii),
         KsValueKind.Enum => (NumberText.Enum(value.EnumValue, value.EnumType.GetName(value.EnumValue)), ValueKind.Numeric),
         KsValueKind.String => (Truncate(value.AsString), ValueKind.Ascii),
         KsValueKind.Bytes => (Bytes(value.AsBytes), ValueKind.Bytes),

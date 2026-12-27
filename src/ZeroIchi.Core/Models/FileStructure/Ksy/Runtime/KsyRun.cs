@@ -275,6 +275,11 @@ internal sealed partial class KsyRun(
             case KsValueKind.Bool:
                 (output.DescriptionKind, output.Number) = (DescriptionKind.Boolean, value.AsBool ? 1 : 0);
                 break;
+            case KsValueKind.Enum when value.EnumType.TryGetFourCc(value.EnumValue, out var code, out var name):
+                (output.DescriptionKind, output.Number) = (DescriptionKind.FourCc, code);
+                output.EnumName = name;
+                output.ValueKind = ValueKind.Ascii;
+                return;
             case KsValueKind.Enum when FitsInLong(value.EnumValue):
                 (output.DescriptionKind, output.Number) = (DescriptionKind.Enum, (long)value.EnumValue);
                 output.EnumName = value.EnumType.GetName(value.EnumValue);
