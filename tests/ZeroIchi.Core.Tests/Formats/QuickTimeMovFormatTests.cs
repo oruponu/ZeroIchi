@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using ZeroIchi.Models.FileStructure;
 using static ZeroIchi.Tests.Formats.BuiltinFormat;
 using static ZeroIchi.Tests.Ksy.Runtime.KsyTestRunner;
 
@@ -91,6 +92,26 @@ public sealed class QuickTimeMovFormatTests
         Assert.Equal(("4294967299", 8L), (Node(tkhd, "modification_time").Description, Node(tkhd, "modification_time").Length));
         Assert.Equal("1", Node(tkhd, "track_id").Description);
         Assert.Equal(("4294970296", 8L), (Node(tkhd, "duration").Description, Node(tkhd, "duration").Length));
+    }
+
+    [Fact]
+    public void Parse_ShowsTheIdentifiersAsText()
+    {
+        var root = Parse("media/quicktime_mov",
+        [
+            .. Atom("ftyp", [.. "isom"u8, 0, 0, 2, 0, .. "3gp4"u8]),
+            .. Atom("moov", Atom("free", [1])),
+            .. Atom("uuid", [1, 2]),
+        ]);
+
+        Assert.Equal("", Errors(root));
+        AssertValues(Node(root, "atoms/items"),
+            ("items[0]/atom_type", "ftyp", ValueKind.Ascii),
+            ("items[0]/body/major_brand", "isom", ValueKind.Ascii),
+            ("items[0]/body/compatible_brands/compatible_brands[0]", "3gp4", ValueKind.Ascii),
+            ("items[1]/body/items/items[0]/atom_type", "free", ValueKind.Ascii),
+            ("items[2]/atom_type", "uuid", ValueKind.Ascii),
+            ("items[2]/body", "01 02", ValueKind.Bytes));
     }
 
     [Fact]

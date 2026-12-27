@@ -127,6 +127,7 @@ types:
         type: s2
       - id: bottom
         type: s2
+-zeroichi-fourcc-enums: [chunk_type, stream_type, handler_type]
 enums:
   chunk_type:
     0x31786469: idx1

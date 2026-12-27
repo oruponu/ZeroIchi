@@ -81,6 +81,7 @@ types:
             type: b1
           - id: other_flags
             type: b30
+    -zeroichi-fourcc-enums: [cmm_signatures, profile_classes, data_colour_spaces, primary_platforms]
     enums:
       cmm_signatures:
         0x41444245: adobe_cmm #ADBE
@@ -160,6 +161,7 @@ types:
       - id: device_manufacturer
         type: u4
         enum: device_manufacturers
+    -zeroichi-fourcc-enums: [device_manufacturers]
     enums:
       device_manufacturers:
         0x34643270: erdt_systems_gmbh_and_co_kg #4d2p
@@ -1607,6 +1609,7 @@ types:
               - id: values
                 type: xyz_number
                 repeat: eos
+        -zeroichi-fourcc-enums: [tag_signatures, tag_type_signatures]
         enums:
           tag_signatures:
             0x41324230: a_to_b_0 #A2B0

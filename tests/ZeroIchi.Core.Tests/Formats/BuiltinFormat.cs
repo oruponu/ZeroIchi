@@ -27,6 +27,13 @@ internal static class BuiltinFormat
         return string.Join("; ", errors);
     }
 
+    public static void AssertValues(FileStructureNode root, params (string Path, string Description, ValueKind Kind)[] expected) =>
+        Assert.Equal(expected, expected.Select(e =>
+        {
+            var node = Node(root, e.Path);
+            return (e.Path, node.Description, node.ValueKind);
+        }));
+
     private static void Collect(FileStructureNode node, string path, List<string> errors)
     {
         foreach (var child in node.Children)

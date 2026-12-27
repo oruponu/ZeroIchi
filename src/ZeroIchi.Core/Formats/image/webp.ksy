@@ -226,6 +226,7 @@ types:
         size-eos: true
         type: str
         encoding: UTF-8
+-zeroichi-fourcc-enums: [chunk_names]
 enums:
   chunk_names:
     0x48504c41: alph # 'ALPH'

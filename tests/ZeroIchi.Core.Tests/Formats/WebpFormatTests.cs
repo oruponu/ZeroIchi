@@ -1,4 +1,5 @@
 using System.Text;
+using ZeroIchi.Models.FileStructure;
 using static ZeroIchi.Tests.Formats.BuiltinFormat;
 using static ZeroIchi.Tests.Ksy.Runtime.KsyTestRunner;
 
@@ -44,6 +45,11 @@ public sealed class WebpFormatTests
         Assert.Equal("", Errors(root));
         Assert.Equal("chunks[0],chunks[1]", Names(Node(root, "payload/chunks")));
         Assert.Equal((12L, 12L), (Node(root, "payload/chunks/chunks[0]").Offset, Node(root, "payload/chunks/chunks[0]").Length));
-        Assert.Equal("1278758998 (vp8l)", Node(root, "payload/chunks/chunks[1]/name").Description);
+        AssertValues(Node(root, "payload/chunks"),
+            ("chunks[0]", "ABCD", ValueKind.None),
+            ("chunks[0]/name", "ABCD", ValueKind.Ascii),
+            ("chunks[0]/data", "78 79 7A", ValueKind.Bytes),
+            ("chunks[1]", "VP8L", ValueKind.None),
+            ("chunks[1]/name", "VP8L", ValueKind.Ascii));
     }
 }

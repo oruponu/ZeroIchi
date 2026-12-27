@@ -198,6 +198,7 @@ types:
         type: s1
       - id: frac_part
         type: u1
+-zeroichi-fourcc-enums: [atom_type, brand]
 enums:
   atom_type:
     0x58747261: xtra
