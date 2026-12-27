@@ -9,6 +9,8 @@ namespace ZeroIchi.Models.FileStructure.Ksy.Model;
 
 public static partial class KsyModelBuilder
 {
+    private const string FourCcEnumsKey = "-zeroichi-fourcc-enums";
+
     private static readonly HashSet<string> TypeKeys =
         ["meta", "doc", "doc-ref", "to-string", "params", "seq", "types", "instances", "enums"];
 
@@ -67,6 +69,8 @@ public static partial class KsyModelBuilder
                     type.AddEnum(parsed);
                 }
             }
+
+            if (map.Get(FourCcEnumsKey) is { } marks) MarkFourCcEnums(type, marks, Child(path, FourCcEnumsKey));
 
             if (AsMapping(map.Get("types"), Child(path, "types")) is { } types)
             {
@@ -186,6 +190,24 @@ public static partial class KsyModelBuilder
             }
         }
 
+        private void MarkFourCcEnums(KsyType type, YamlNode node, string path)
+        {
+            var names = ReadStringList(node, path);
+            if (IsInChain(type, _invalidEndian)) return;
+
+            if (type.EffectiveEndian is not KsyFixedEndian { Order: var order })
+            {
+                Error(node, path, $"{FourCcEnumsKey} needs a fixed endianness");
+                return;
+            }
+
+            foreach (var name in names)
+            {
+                if (type.Enums.TryGetValue(name, out var found)) found.MarkAsFourCc(order);
+                else Error(node, path, $"Enum '{name}' is not defined in this type");
+            }
+        }
+
         private void ReadEnumValues(KsyEnum target, YamlNode node, string path)
         {
             if (AsMapping(node, path) is not { } map) return;
@@ -262,14 +284,7 @@ public static partial class KsyModelBuilder
                         Error(item.Get("type")!, Child(itemPath, "type"), $"Type '{typeName}' not found");
                 }
 
-                KsyEnum? enumType = null;
-                if (GetString(item, "enum", itemPath) is { } enumName)
-                {
-                    enumType = type.FindEnum(enumName.Split("::"));
-                    if (enumType is null)
-                        Error(item.Get("enum")!, Child(itemPath, "enum"), $"Enum '{enumName}' not found");
-                }
-
+                var enumType = ReadEnumReference(item, itemPath, type, null);
                 result.Add(new KsyParam(id, typeName, isArray, userType, enumType));
             }
             type.Params = result;

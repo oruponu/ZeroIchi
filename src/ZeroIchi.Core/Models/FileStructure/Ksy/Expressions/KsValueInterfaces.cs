@@ -43,6 +43,13 @@ public interface IKsEnumType
     string Name { get; }
     string? GetName(Int128 value);
     bool TryGetValue(string name, out Int128 value);
+
+    bool TryGetFourCc(Int128 value, out uint code, out string? name)
+    {
+        code = 0;
+        name = null;
+        return false;
+    }
 }
 
 public interface IKsTypeInfo

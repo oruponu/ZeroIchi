@@ -105,7 +105,7 @@ public static partial class KsyModelBuilder
                     Path = path,
                     Value = GetExpression(map, "value", path, owner),
                     If = GetExpression(map, "if", path, owner),
-                    Enum = ReadEnumReference(map, path, owner),
+                    Enum = ReadEnumReference(map, path, owner, null),
                     Doc = GetString(map, "doc", path),
                 };
             }
@@ -158,7 +158,7 @@ public static partial class KsyModelBuilder
             if (process is not null && !hasSize && map.Get("contents") is null)
                 Error(map, path, "process requires size, size-eos or terminator");
 
-            var enumType = legal.Contains("enum") ? ReadEnumReference(map, path, owner) : null;
+            var enumType = legal.Contains("enum") ? ReadEnumReference(map, path, owner, dataType) : null;
             var valid = map.Get("valid") is { } validNode ? ReadValidation(validNode, Child(path, "valid"), owner) : null;
             if (valid is not null && contents is not null)
                 Error(map, path, "contents and valid cannot be used together");
@@ -390,14 +390,22 @@ public static partial class KsyModelBuilder
             return GetExpression(map, key, path, owner);
         }
 
-        private KsyEnum? ReadEnumReference(YamlMapping map, string path, KsyType owner)
+        private KsyEnum? ReadEnumReference(YamlMapping map, string path, KsyType owner, KsyDataType? dataType)
         {
             if (GetString(map, "enum", path) is not { } name) return null;
 
             var found = owner.FindEnum(name.Split("::"));
-            if (found is null) Error(map.Get("enum")!, Child(path, "enum"), $"Enum '{name}' not found");
+            if (found is null)
+                Error(map.Get("enum")!, Child(path, "enum"), $"Enum '{name}' not found");
+            else if (found.FourCcOrder is { } order && !IsInChain(owner, _invalidEndian) && !IsReadAsFourCc(dataType, owner, order))
+                Error(map.Get("enum")!, Child(path, "enum"),
+                    $"FourCC enum '{name}' needs a 4-byte integer type read as {(order == KsyByteOrder.Le ? "le" : "be")}");
             return found;
         }
+
+        private static bool IsReadAsFourCc(KsyDataType? dataType, KsyType owner, KsyByteOrder order) =>
+            dataType is KsyIntType { Size: 4 } type
+            && (type.Order ?? (owner.EffectiveEndian as KsyFixedEndian)?.Order) == order;
 
         private byte[]? ReadContents(YamlNode node, string path)
         {

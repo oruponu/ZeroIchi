@@ -108,6 +108,7 @@ public sealed class KsyEnum : IKsEnumType
 {
     private readonly Dictionary<Int128, string> _names = [];
     private readonly Dictionary<string, Int128> _values = new(StringComparer.Ordinal);
+    private readonly Dictionary<uint, string> _fourCcNames = [];
 
     internal KsyEnum(string name, KsyType owner)
     {
@@ -118,6 +119,7 @@ public sealed class KsyEnum : IKsEnumType
     public string Name { get; }
     public KsyType Owner { get; }
     public IReadOnlyDictionary<Int128, string> Names => _names;
+    public KsyByteOrder? FourCcOrder { get; private set; }
 
     internal bool TryAdd(Int128 value, string name)
     {
@@ -126,9 +128,29 @@ public sealed class KsyEnum : IKsEnumType
         return true;
     }
 
+    internal void MarkAsFourCc(KsyByteOrder order)
+    {
+        FourCcOrder = order;
+        foreach (var (value, name) in _names)
+        {
+            if (FourCc.TryRead(value, order == KsyByteOrder.Le, out var code) && !FourCc.Matches(code, name))
+                _fourCcNames[code] = name;
+        }
+    }
+
     public string? GetName(Int128 value) => _names.GetValueOrDefault(value);
 
     public bool TryGetValue(string name, out Int128 value) => _values.TryGetValue(name, out value);
+
+    public bool TryGetFourCc(Int128 value, out uint code, out string? name)
+    {
+        code = 0;
+        name = null;
+        if (FourCcOrder is not { } order || !FourCc.TryRead(value, order == KsyByteOrder.Le, out code)) return false;
+
+        name = _fourCcNames.GetValueOrDefault(code);
+        return true;
+    }
 }
 
 public interface IKsyObject : IKsStruct

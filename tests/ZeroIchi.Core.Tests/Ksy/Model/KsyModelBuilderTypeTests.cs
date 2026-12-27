@@ -1,4 +1,5 @@
 using System.Text;
+using ZeroIchi.Models.FileStructure;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
 using static ZeroIchi.Tests.Ksy.Model.KsyTestLoader;
@@ -346,5 +347,151 @@ public sealed class KsyModelBuilderTypeTests
         var error = SingleError("meta:\n  id: x\n  encoding: klingon\nseq:\n  - id: a\n    type: strz\ntypes:\n  t:\n    seq:\n      - id: b\n        type: str\n        size: 2\n");
 
         Assert.Contains("Unknown encoding", error.Message);
+    }
+
+    private static KsyEnum FourCcEnum(string endian, string entry) =>
+        Load($"meta:\n  id: x\n  endian: {endian}\n-zeroichi-fourcc-enums: [e]\nenums:\n  e:\n    {entry}\n").Root.Enums["e"];
+
+    [Theory]
+    [InlineData("be", 0x66747970, "ftyp", "ftyp", null)]
+    [InlineData("be", 0x33677034, "x_3gp4", "3gp4", null)]
+    [InlineData("be", 0x52474220, "rgb", "RGB ", null)]
+    [InlineData("be", 0x73636E72, "input_device_profile", "scnr", "input_device_profile")]
+    [InlineData("le", 0x4C385056, "vp8l", "VP8L", null)]
+    [InlineData("le", 0x20385056, "vp8", "VP8 ", null)]
+    [InlineData("le", 0x6C727473, "stream_list", "strl", "stream_list")]
+    public void TryGetFourCc_ReadsTheFileOrderAndOmitsRedundantNames(
+        string endian, long value, string name, string text, string? shownName)
+    {
+        var e = FourCcEnum(endian, $"{value}: {name}");
+
+        Assert.True(e.TryGetFourCc(value, out var code, out var shown));
+        Assert.Equal((text, shownName), (FourCc.Text(code), shown));
+    }
+
+    [Theory]
+    [InlineData(0x75756964, "uuid")]
+    [InlineData(0x2020207E, "   ~")]
+    public void TryGetFourCc_AcceptsUndefinedValues(long value, string text)
+    {
+        Assert.True(FourCcEnum("be", "1: one").TryGetFourCc(value, out var code, out var name));
+        Assert.Equal((text, null), (FourCc.Text(code), name));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0x55)]
+    [InlineData(0x584D5000)]
+    [InlineData(0x20202020)]
+    [InlineData(0x4142431F)]
+    [InlineData(0x4142437F)]
+    [InlineData(0x1_6674_7970)]
+    [InlineData(-1)]
+    public void TryGetFourCc_RejectsValuesThatAreNotText(long value)
+    {
+        Assert.False(FourCcEnum("be", "1: one").TryGetFourCc(value, out _, out _));
+    }
+
+    [Fact]
+    public void TryGetFourCc_IsFalseForUnmarkedEnums()
+    {
+        var e = Load("meta:\n  id: x\n  endian: be\nenums:\n  e:\n    0x66747970: ftyp\n").Root.Enums["e"];
+
+        Assert.Null(e.FourCcOrder);
+        Assert.False(e.TryGetFourCc(0x66747970, out _, out _));
+    }
+
+    [Theory]
+    [InlineData("  endian: be\n-zeroichi-fourcc-enums: [nope]\n", "/-zeroichi-fourcc-enums",
+        "Enum 'nope' is not defined in this type")]
+    [InlineData("  endian: be\ntypes:\n  t:\n    -zeroichi-fourcc-enums: [e]\n", "/types/t/-zeroichi-fourcc-enums",
+        "Enum 'e' is not defined in this type")]
+    [InlineData("-zeroichi-fourcc-enums: [e]\n", "/-zeroichi-fourcc-enums",
+        "-zeroichi-fourcc-enums needs a fixed endianness")]
+    [InlineData("  endian:\n    switch-on: 1\n    cases:\n      1: le\n      2: be\n-zeroichi-fourcc-enums: [e]\n",
+        "/-zeroichi-fourcc-enums", "-zeroichi-fourcc-enums needs a fixed endianness")]
+    public void Parse_InvalidFourCcMarks_AreErrors(string lines, string path, string message)
+    {
+        var error = SingleError($"meta:\n  id: x\n{lines}enums:\n  e:\n    1: one\n");
+
+        Assert.Equal((path, message), (error.Path, error.Message));
+    }
+
+    private const string FourCcRoot =
+        "meta:\n  id: x\n  endian: le\n-zeroichi-fourcc-enums: [e]\nenums:\n  e:\n    1: one\n";
+
+    [Theory]
+    [InlineData("seq:\n  - id: a\n    type: u4be\n    enum: e\n", "/seq/0/enum")]
+    [InlineData("seq:\n  - id: a\n    type: b32\n    enum: e\n", "/seq/0/enum")]
+    [InlineData("seq:\n  - id: a\n    type: u8\n    enum: e\n", "/seq/0/enum")]
+    [InlineData("seq:\n  - id: a\n    type: u2\n    enum: e\n", "/seq/0/enum")]
+    [InlineData("instances:\n  a:\n    value: 1\n    enum: e\n", "/instances/a/enum")]
+    [InlineData("types:\n  t:\n    params:\n      - id: p\n        type: u4\n        enum: e\n", "/types/t/params/0/enum")]
+    [InlineData("types:\n  t:\n    meta:\n      endian: be\n    seq:\n      - id: a\n        type: u4\n        enum: e\n",
+        "/types/t/seq/0/enum")]
+    [InlineData("types:\n  t:\n    meta:\n      endian:\n        switch-on: 1\n        cases:\n          1: le\n          2: be\n"
+        + "    seq:\n      - id: a\n        type: u4\n        enum: e\n", "/types/t/seq/0/enum")]
+    public void Parse_FourCcEnumOnAnUnsuitableField_IsError(string members, string path)
+    {
+        var error = SingleError(FourCcRoot + members);
+
+        Assert.Equal((path, "FourCC enum 'e' needs a 4-byte integer type read as le"), (error.Path, error.Message));
+    }
+
+    [Fact]
+    public void Parse_FourCcEnumReadInTheSameOrder_IsAccepted()
+    {
+        var format = Load(FourCcRoot + """
+            seq:
+              - id: a
+                type: u4
+                enum: e
+            types:
+              t:
+                meta:
+                  endian: be
+                seq:
+                  - id: b
+                    type: u4le
+                    enum: e
+            """);
+
+        Assert.Equal(KsyByteOrder.Le, format.Root.Seq[0].Enum?.FourCcOrder);
+        Assert.Same(format.Root.Enums["e"], format.Root.Types["t"].Seq[0].Enum);
+    }
+
+    [Fact]
+    public void Parse_UnmarkedEnums_AreNotCheckedAsFourCc()
+    {
+        var format = Load("""
+            meta:
+              id: x
+              endian: le
+            seq:
+              - id: a
+                type: u2be
+                enum: e
+              - id: b
+                type: b4
+                enum: e
+            instances:
+              c:
+                value: 1
+                enum: e
+            enums:
+              e:
+                1: one
+            """);
+
+        Assert.Equal(3, format.Root.Seq.Concat(format.Root.Instances).Count(a => a.Enum is { FourCcOrder: null }));
+    }
+
+    [Fact]
+    public void Parse_FourCcMarkWithInvalidEndian_DoesNotCascade()
+    {
+        var error = SingleError(FourCcRoot.Replace("endian: le", "endian: lee")
+            + "seq:\n  - id: a\n    type: u4\n    enum: e\n");
+
+        Assert.Contains("endian must be", error.Message);
     }
 }
