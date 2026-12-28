@@ -46,6 +46,9 @@ types:
             'chunk_type::list': list_body
             'chunk_type::avih': avih_body
             'chunk_type::strh': strh_body
+      - id: padding
+        size: 1
+        if: block_size % 2 != 0 and not _io.eof
   list_body:
     seq:
       - id: list_type
