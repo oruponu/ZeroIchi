@@ -75,4 +75,19 @@ public sealed class ZipFormatTests
         Assert.Equal("", Errors(root));
         Assert.Equal(24, Node(root, "sections/sections[0]/body/body_with_descriptor/data_descriptor").Length);
     }
+
+    [Fact]
+    public void Parse_SplitZipStartsWithAMarkerWithoutABody()
+    {
+        var root = Parse("archive/zip", SplitZip());
+
+        Assert.Equal("", Errors(root));
+        Assert.Equal("sections[0],sections[1]", Names(Node(root, "sections")));
+        Assert.Equal("magic,section_type", Names(Node(root, "sections/sections[0]")));
+        Assert.Equal((39L, 3L), (Node(root, "sections/sections[1]/body/body").Offset,
+            Node(root, "sections/sections[1]/body/body").Length));
+    }
+
+    private static byte[] SplitZip() =>
+        [.. "PK\x07\x08"u8, .. new ZipBuilder().Add("a.txt", [1, 2, 3]).Build(centralDirectory: false)];
 }

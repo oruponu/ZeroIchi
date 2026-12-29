@@ -56,6 +56,8 @@ types:
             0x0606: zip64_end_of_central_dir
             0x0706: zip64_end_of_central_dir_locator
             0x0807: data_descriptor
+        # A split archive starts with this signature alone (APPNOTE.TXT - 8.5.3)
+        if: section_type != 0x0807 or _io.pos != 4
   data_descriptor:
     seq:
       - id: crc32
