@@ -22,6 +22,26 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
             value: len * 2
         """;
 
+    private const string NestedYaml = """
+        meta:
+          id: zi
+        seq:
+          - id: magic
+            contents: ZI
+          - id: hdr
+            type: hdr
+        instances:
+          doubled:
+            value: hdr.a * 2
+        types:
+          hdr:
+            seq:
+              - id: a
+                type: u1
+              - id: b
+                type: u1
+        """;
+
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 
     public MainWindowViewModelStructureTreeTests() => Directory.CreateDirectory(_tempDir);
@@ -134,6 +154,52 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
             vm.SelectedStructureItem = vm.StructureTreeItems.Single(i => i.Name == "doubled");
 
             Assert.Equal((2L, 2L, 1L), (vm.CursorPosition, vm.SelectionStart, vm.SelectionLength));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    private static StructureTreeItem Item(MainWindowViewModel vm, string name) =>
+        vm.StructureTreeItems.Single(i => i.Name == name);
+
+    [Fact]
+    public async Task CollapsingAndExpandingANode_SelectsTheVisibleNodeAtTheCursor()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
+        try
+        {
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            vm.CursorPosition = 3;
+            Assert.Same(Item(vm, "b"), vm.SelectedStructureItem);
+
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            Assert.Same(Item(vm, "hdr"), vm.SelectedStructureItem);
+
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            Assert.Same(Item(vm, "b"), vm.SelectedStructureItem);
+            Assert.Equal(3, vm.CursorPosition);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData("hdr")]
+    [InlineData("doubled")]
+    public async Task ExpandingANode_KeepsTheNodeSelectedByTheUser(string selected)
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
+        try
+        {
+            vm.SelectedStructureItem = Item(vm, selected);
+
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+
+            Assert.Same(Item(vm, selected), vm.SelectedStructureItem);
         }
         finally
         {

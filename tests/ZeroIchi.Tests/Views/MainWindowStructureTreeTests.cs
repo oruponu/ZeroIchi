@@ -85,6 +85,9 @@ public sealed class MainWindowStructureTreeTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
+    private static void ClickExpandButton(MainWindow window, string name) =>
+        Click(window, Row(window, name).GetVisualDescendants().OfType<Button>().Single());
+
     private static void SelectInsideMagic(MainWindowViewModel vm)
     {
         vm.CursorPosition = 1;
@@ -108,10 +111,37 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     {
         SelectInsideMagic(vm);
 
-        Click(window, Row(window, "hdr").GetVisualDescendants().OfType<Button>().Single());
+        ClickExpandButton(window, "hdr");
 
         Assert.Contains(vm.StructureTreeItems, i => i.Name == "len");
         Assert.Equal((1L, 1L, 1L), (vm.CursorPosition, vm.SelectionStart, vm.SelectionLength));
+    }));
+
+    [Fact]
+    public Task CollapsingAndExpandingANode_RestoresTheSelectedChild() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
+    {
+        ClickExpandButton(window, "hdr");
+        Click(window, Row(window, "len"));
+
+        ClickExpandButton(window, "hdr");
+        Assert.True(Row(window, "hdr").IsSelected);
+
+        ClickExpandButton(window, "hdr");
+        Assert.True(Row(window, "len").IsSelected);
+        Assert.False(Row(window, "hdr").IsSelected);
+        Assert.Equal((2L, 2L, 1L), (vm.CursorPosition, vm.SelectionStart, vm.SelectionLength));
+    }));
+
+    [Fact]
+    public Task ExpandingANode_AfterClickingItWhileSelected_KeepsItSelected() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
+    {
+        vm.CursorPosition = 2;
+        Assert.True(Row(window, "hdr").IsSelected);
+
+        Click(window, Row(window, "hdr"));
+        ClickExpandButton(window, "hdr");
+
+        Assert.True(Row(window, "hdr").IsSelected);
     }));
 
     [Fact]

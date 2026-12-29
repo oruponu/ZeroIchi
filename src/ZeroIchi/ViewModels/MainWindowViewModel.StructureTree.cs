@@ -21,6 +21,7 @@ public partial class MainWindowViewModel
     private int _busySequence;
     private int _busyOwner;
     private bool _isSyncingSelection;
+    private bool _isStructureItemPicked;
 
     internal KsyFormatRegistry KsyFormats { get; set; } = KsyFormatRegistry.Default;
 
@@ -54,6 +55,7 @@ public partial class MainWindowViewModel
 
     public void SelectStructureItemRange(StructureTreeItem item)
     {
+        _isStructureItemPicked = true;
         if (Document?.Buffer is not { } buffer || !item.Node.HasRange) return;
         var length = buffer.Length;
         var offset = Math.Min(item.Node.Offset, length);
@@ -72,6 +74,7 @@ public partial class MainWindowViewModel
 
     private void SyncStructureTreeSelection(long cursorPosition)
     {
+        _isStructureItemPicked = false;
         StructureTreeItem? best = null;
         foreach (var item in StructureTreeItems)
         {
@@ -284,6 +287,10 @@ public partial class MainWindowViewModel
                 StructureTreeItems.Insert(insertIndex++, new StructureTreeItem(child, item.Depth + 1) { Key = ChildKey(item.Key, child), ToggleExpandCommand = ToggleExpandCommand });
             }
         }
+
+        // A picked node keeps the selection, which would otherwise move to a child at the same offset
+        if (!_isStructureItemPicked || SelectedStructureItem is not { } selected || !StructureTreeItems.Contains(selected))
+            SyncStructureTreeSelection(CursorPosition);
     }
 
     // Rows are updated in place because replacing them makes the view rebuild and re-measure every row on each cursor move
