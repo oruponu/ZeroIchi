@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -76,6 +77,22 @@ public sealed class MainWindowModeToggleTests
             Click(window, other);
 
             Assert.NotEqual(before, ReadMode(vm, group));
+            return Task.CompletedTask;
+        }));
+
+    [Fact]
+    public Task SwitchingTheSearchMode_ConvertsTheTypedText() => HeadlessTestApp.RunAsync(() =>
+        RunAsync("search", (_, window) =>
+        {
+            var input = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "SearchTextBox");
+            Assert.True(input.IsFocused);
+            window.KeyTextInput("WAVE");
+
+            Click(window, "UTF-8");
+            Assert.Equal("WAVE", input.Text);
+
+            Click(window, "Hex");
+            Assert.Equal("57 41 56 45", input.Text);
             return Task.CompletedTask;
         }));
 }

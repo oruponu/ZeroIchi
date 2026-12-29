@@ -26,6 +26,8 @@ public partial class MainWindowViewModel
     private (SearchDirection Direction, long From)? _pendingSearchMove;
     private int _searchPauseCount;
     private SearchDirection? _pausedSearchDirection;
+    private string? _searchTextBeforeModeSwitch;
+    private bool _isConvertingSearchText;
     private Func<string>? _searchStatusFormat;
     private Func<string>? _goToOffsetErrorFormat;
 
@@ -175,8 +177,31 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private void FindPrevious() => NavigateSearch(SearchDirection.Backward);
 
-    partial void OnSearchTextChanged(string value) => StartSearch(SearchDirection.Forward);
-    partial void OnIsHexSearchChanged(bool value) => StartSearch(SearchDirection.Forward);
+    partial void OnSearchTextChanged(string value)
+    {
+        if (_isConvertingSearchText) return;
+
+        _searchTextBeforeModeSwitch = null;
+        StartSearch(SearchDirection.Forward);
+    }
+
+    partial void OnIsHexSearchChanged(bool value)
+    {
+        var text = SearchText;
+        _isConvertingSearchText = true;
+        SearchText = ConvertSearchText(text, value);
+        _isConvertingSearchText = false;
+        _searchTextBeforeModeSwitch = text;
+        StartSearch(SearchDirection.Forward);
+    }
+
+    private string ConvertSearchText(string text, bool toHex)
+    {
+        if (_searchTextBeforeModeSwitch is { } original && (!toHex || HexText.Parse(original) is { Length: > 0 }))
+            return original;
+
+        return toHex ? SearchTextConverter.ToHex(text) : SearchTextConverter.ToUtf8(text);
+    }
 
     private void NavigateSearch(SearchDirection direction)
     {

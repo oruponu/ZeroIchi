@@ -689,6 +689,80 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
         finally { await CleanUpAsync(vm); }
     });
 
+    [Theory]
+    [InlineData(false, "WAVE", "57 41 56 45")]
+    [InlineData(true, "57 41 56 45", "WAVE")]
+    public Task SwitchingTheMode_ConvertsTheTextAndFindsTheSameBytes(bool isHex, string text, string converted) =>
+        HeadlessTestApp.RunAsync(async () =>
+        {
+            var vm = CreateGated();
+            await vm.OpenFileAsync(WriteFile((10, "WAVE"u8.ToArray()), (300, "WAVE"u8.ToArray())));
+            try
+            {
+                vm.IsHexSearch = isHex;
+                vm.SearchText = text;
+                _gates[0].OpenAll();
+                await vm.SearchUpdate;
+                Assert.Equal([10L, 300L], vm.SearchMatchOffsets);
+
+                vm.IsHexSearch = !isHex;
+
+                Assert.Equal(converted, vm.SearchText);
+                Assert.Equal(2, _gates.Count);
+                _gates[1].OpenAll();
+                await vm.SearchUpdate;
+                Assert.Equal([10L, 300L], vm.SearchMatchOffsets);
+                Assert.Equal("1/2", vm.SearchStatusText);
+            }
+            finally { await CleanUpAsync(vm); }
+        });
+
+    [Theory]
+    [InlineData(true, "2026", "2026")]
+    [InlineData(true, "57415645", "57415645")]
+    [InlineData(true, "57 41 56 45", "WAVE")]
+    [InlineData(false, "A", "41")]
+    public void SwitchingTheModeTwice_RestoresTheText(bool isHex, string text, string switched)
+    {
+        var vm = CreateFast();
+        vm.IsHexSearch = isHex;
+        vm.SearchText = text;
+
+        vm.IsHexSearch = !isHex;
+        Assert.Equal(switched, vm.SearchText);
+
+        vm.IsHexSearch = isHex;
+        Assert.Equal(text, vm.SearchText);
+    }
+
+    [Fact]
+    public void SwitchingTheModeTwice_ConvertsTextThatWasInvalidHex()
+    {
+        var vm = CreateFast();
+        vm.SearchText = "WAVE";
+
+        vm.IsHexSearch = false;
+        Assert.Equal("WAVE", vm.SearchText);
+
+        vm.IsHexSearch = true;
+        Assert.Equal("57 41 56 45", vm.SearchText);
+    }
+
+    [Fact]
+    public void EditingAfterSwitchingTheMode_ForgetsTheOriginalText()
+    {
+        var vm = CreateFast();
+        vm.IsHexSearch = false;
+        vm.SearchText = "A";
+        vm.IsHexSearch = true;
+        vm.SearchText = "42";
+        vm.SearchText = "41";
+
+        vm.IsHexSearch = false;
+
+        Assert.Equal("41", vm.SearchText);
+    }
+
     private sealed class FailingByteBuffer(long length) : ByteBuffer
     {
         public override long Length => length;

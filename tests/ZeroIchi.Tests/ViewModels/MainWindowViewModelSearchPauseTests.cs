@@ -131,6 +131,30 @@ public sealed class MainWindowViewModelSearchPauseTests : IDisposable
     });
 
     [Fact]
+    public Task SwitchingTheModeDuringTheSaveWait_SearchesForTheConvertedText() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, _) = await OpenSearchingAsync();
+        try
+        {
+            var save = vm.SaveFileCommand.ExecuteAsync(null);
+            vm.SearchText = "41 42";
+            vm.IsHexSearch = false;
+            Assert.Equal("AB", vm.SearchText);
+            Assert.Single(_gates);
+
+            _gates[0].OpenAll();
+            await save;
+            Assert.Equal(2, _gates.Count);
+
+            _gates[1].OpenAll();
+            await vm.SearchUpdate;
+
+            Assert.Equal([500L], vm.SearchMatchOffsets);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
     public Task ClosingTheSearchDuringTheSaveWait_DoesNotSearchAfterTheSave() => HeadlessTestApp.RunAsync(async () =>
     {
         var (vm, _) = await OpenSearchingAsync();
