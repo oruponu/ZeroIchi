@@ -10,13 +10,15 @@ public partial class HexViewControl
 {
     private int HitTestColumn(double x)
     {
-        if (x >= _asciiStartX && x < AsciiCellX(BytesPerLine))
-            return Math.Clamp((int)((x - _asciiStartX) / _asciiCellWidth), 0, BytesPerLine - 1);
+        if (x >= _asciiStartX && x < AsciiCellX(_bytesPerLine))
+            return Math.Clamp((int)((x - _asciiStartX) / _asciiCellWidth), 0, _bytesPerLine - 1);
 
         if (x >= _hexStartX && x < _hexEndX)
         {
             var relChar = (x - _hexStartX) / _charWidth;
-            return Math.Clamp((int)((relChar - (relChar >= 24 ? 1 : 0)) / 3), 0, BytesPerLine - 1);
+            var group = (int)(relChar / HexCharsPerGroup);
+            var byteInGroup = Math.Min(BytesPerGroup - 1, (int)((relChar - group * HexCharsPerGroup) / 3));
+            return Math.Clamp(group * BytesPerGroup + byteInGroup, 0, _bytesPerLine - 1);
         }
 
         return -1;
@@ -38,7 +40,7 @@ public partial class HexViewControl
         var byteInLine = HitTestColumn(ToContentX(point.X));
         if (byteInLine < 0) return -1;
 
-        return Math.Min(line * BytesPerLine + byteInLine, buffer.Length);
+        return Math.Min(line * _bytesPerLine + byteInLine, buffer.Length);
     }
 
     private long HitTestByteDrag(Point point)
@@ -54,9 +56,9 @@ public partial class HexViewControl
         var x = ToContentX(point.X);
         var byteInLine = HitTestColumn(x);
         if (byteInLine < 0)
-            byteInLine = x < _hexStartX ? 0 : BytesPerLine - 1;
+            byteInLine = x < _hexStartX ? 0 : _bytesPerLine - 1;
 
-        return Math.Min(line * BytesPerLine + byteInLine, buffer.Length);
+        return Math.Min(line * _bytesPerLine + byteInLine, buffer.Length);
     }
 
     private void StartAutoScroll()
@@ -226,7 +228,7 @@ public partial class HexViewControl
         var maxIndex = dataLength;
         var newPos = CursorPosition;
         var visibleLines = (int)((Bounds.Height - _dataTop) / _rowHeight);
-        var lineStart = newPos - newPos % BytesPerLine;
+        var lineStart = newPos - newPos % _bytesPerLine;
 
         switch (e.Key)
         {
@@ -234,7 +236,7 @@ public partial class HexViewControl
                 newPos = lineStart;
                 break;
             case Key.Right when UsesMacKeys && ctrl:
-                newPos = Math.Min(maxIndex, lineStart + BytesPerLine - 1);
+                newPos = Math.Min(maxIndex, lineStart + _bytesPerLine - 1);
                 break;
             case Key.Up when UsesMacKeys && ctrl:
                 newPos = 0;
@@ -249,22 +251,22 @@ public partial class HexViewControl
                 newPos = Math.Min(maxIndex, newPos + 1);
                 break;
             case Key.Up:
-                newPos = Math.Max(0, newPos - BytesPerLine);
+                newPos = Math.Max(0, newPos - _bytesPerLine);
                 break;
             case Key.Down:
-                newPos = Math.Min(maxIndex, newPos + BytesPerLine);
+                newPos = Math.Min(maxIndex, newPos + _bytesPerLine);
                 break;
             case Key.Home:
-                newPos = ctrl ? 0 : newPos - newPos % BytesPerLine;
+                newPos = ctrl ? 0 : newPos - newPos % _bytesPerLine;
                 break;
             case Key.End:
-                newPos = ctrl ? maxIndex : Math.Min(maxIndex, newPos - newPos % BytesPerLine + BytesPerLine - 1);
+                newPos = ctrl ? maxIndex : Math.Min(maxIndex, newPos - newPos % _bytesPerLine + _bytesPerLine - 1);
                 break;
             case Key.PageUp:
-                newPos = Math.Max(0, newPos - visibleLines * BytesPerLine);
+                newPos = Math.Max(0, newPos - visibleLines * _bytesPerLine);
                 break;
             case Key.PageDown:
-                newPos = Math.Min(maxIndex, newPos + visibleLines * BytesPerLine);
+                newPos = Math.Min(maxIndex, newPos + visibleLines * _bytesPerLine);
                 break;
             case Key.Tab:
                 SetActivePane(_activePane == HexViewPane.Hex ? HexViewPane.Ascii : HexViewPane.Hex);

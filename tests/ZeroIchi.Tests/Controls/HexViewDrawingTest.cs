@@ -1,5 +1,8 @@
 using System.Text;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using ZeroIchi.Controls;
@@ -18,6 +21,7 @@ public abstract class HexViewDrawingTest : IDisposable
 
     protected static readonly Color CursorColor = Color.Parse("#264F78");
     protected static readonly Color SelectionColor = Color.Parse("#66264F78");
+    protected static readonly Color MatchColor = Color.Parse("#685221");
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 
@@ -33,8 +37,12 @@ public abstract class HexViewDrawingTest : IDisposable
 
     protected readonly record struct Cell(Rect Hex, Rect Text);
 
-    protected sealed class Editor(MainWindowViewModel vm, HexViewControl view)
+    protected sealed class Editor(MainWindowViewModel vm, MainWindow window)
     {
+        private readonly HexViewControl _view = window.HexView;
+
+        public long Cursor => vm.CursorPosition;
+
         public void Edit(long offset) => vm.OnByteModified(offset, (byte)'b', OtherRow);
 
         public void Select(long cursor, long start = 0, long length = 0)
@@ -42,6 +50,21 @@ public abstract class HexViewDrawingTest : IDisposable
             vm.CursorPosition = cursor;
             vm.SelectionStart = start;
             vm.SelectionLength = length;
+        }
+
+        public void Click(Point point)
+        {
+            var position = _view.TranslatePoint(point, window)!.Value;
+            window.MouseDown(position, MouseButton.Left);
+            window.MouseUp(position, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        public void Press(Key key)
+        {
+            _view.Focus();
+            window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
+            Dispatcher.UIThread.RunJobs();
         }
 
         public void SetMatches(int length, long current, params long[] offsets)
@@ -55,7 +78,7 @@ public abstract class HexViewDrawingTest : IDisposable
         {
             var drawing = new DrawingGroup();
             using (var context = drawing.Open())
-                view.Render(context);
+                _view.Render(context);
             return drawing;
         }
 
@@ -78,7 +101,8 @@ public abstract class HexViewDrawingTest : IDisposable
         }
     }
 
-    protected Task RunAsync(TextColumnEncoding encoding, Action<Editor> test, byte[]? content = null) =>
+    protected Task RunAsync(TextColumnEncoding encoding, Action<Editor> test, byte[]? content = null,
+        int bytesPerLine = 16, double width = 1000) =>
         HeadlessTestApp.RunAsync(async () =>
         {
             var path = Path.Combine(_tempDir, Guid.NewGuid().ToString("N") + ".bin");
@@ -86,12 +110,13 @@ public abstract class HexViewDrawingTest : IDisposable
             var vm = CreateViewModel();
             await vm.OpenFileAsync(path);
             await vm.SetTextEncodingCommand.ExecuteAsync(encoding);
-            var window = new MainWindow { DataContext = vm, Width = 1000, Height = 600 };
+            var window = new MainWindow { DataContext = vm, Width = width, Height = 600 };
             window.Show();
+            window.HexView.BytesPerLine = bytesPerLine;
             Dispatcher.UIThread.RunJobs();
             try
             {
-                var editor = new Editor(vm, window.HexView);
+                var editor = new Editor(vm, window);
                 editor.Select(OtherRow);
                 test(editor);
             }
@@ -106,6 +131,9 @@ public abstract class HexViewDrawingTest : IDisposable
 
     protected static IEnumerable<DrawingGroup> Groups(DrawingGroup group) =>
         group.Children.OfType<DrawingGroup>().SelectMany(Groups).Prepend(group);
+
+    protected static string[] TextOf(GlyphRunDrawing[] runs, Color color) =>
+        [.. runs.Where(r => ((ISolidColorBrush)r.Foreground!).Color == color).Select(r => r.GlyphRun!.Characters.ToString())];
 
     protected static void AssertRects(Rect[] expected, Rect[] actual)
     {

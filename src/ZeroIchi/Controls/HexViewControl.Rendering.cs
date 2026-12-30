@@ -22,7 +22,7 @@ public partial class HexViewControl
     {
         if (Buffer is not null)
         {
-            var cursorCol = (int)(CursorPosition % BytesPerLine);
+            var cursorCol = (int)(CursorPosition % _bytesPerLine);
             var hasSelection = SelectionLength > 0;
             var selFirstCol = 0;
             var selLastCol = 0;
@@ -31,9 +31,9 @@ public partial class HexViewControl
             if (hasSelection)
             {
                 var selEnd = SelectionStart + SelectionLength - 1;
-                selFirstCol = (int)(SelectionStart % BytesPerLine);
-                selLastCol = (int)(selEnd % BytesPerLine);
-                selLineSpan = selEnd / BytesPerLine - SelectionStart / BytesPerLine;
+                selFirstCol = (int)(SelectionStart % _bytesPerLine);
+                selLastCol = (int)(selEnd % _bytesPerLine);
+                selLineSpan = selEnd / _bytesPerLine - SelectionStart / _bytesPerLine;
             }
 
             bool IsHeaderHighlighted(int col) =>
@@ -41,12 +41,12 @@ public partial class HexViewControl
                     || (selLineSpan == 0 ? col >= selFirstCol && col <= selLastCol
                                          : col >= selFirstCol || col <= selLastCol)));
 
-            for (var i = 0; i < BytesPerLine; i++)
+            for (var i = 0; i < _bytesPerLine; i++)
             {
                 if (!IsHeaderHighlighted(i)) continue;
 
-                var hasLeft = i > 0 && i != 8 && IsHeaderHighlighted(i - 1);
-                var hasRight = i < BytesPerLine - 1 && i != 7 && IsHeaderHighlighted(i + 1);
+                var hasLeft = i % BytesPerGroup != 0 && IsHeaderHighlighted(i - 1);
+                var hasRight = i < _bytesPerLine - 1 && i != LastInGroup(i) && IsHeaderHighlighted(i + 1);
                 var r = HighlightCornerRadius;
 
                 FillRoundedRect(context, i == cursorCol ? CursorBgBrush : SelectionBgBrush, HexCellRect(i, 0),
@@ -54,9 +54,9 @@ public partial class HexViewControl
             }
         }
 
-        Span<char> chars = stackalloc char[BytesPerLine * 2];
-        Span<double> xs = stackalloc double[BytesPerLine * 2];
-        for (var i = 0; i < BytesPerLine; i++)
+        Span<char> chars = stackalloc char[_bytesPerLine * 2];
+        Span<double> xs = stackalloc double[_bytesPerLine * 2];
+        for (var i = 0; i < _bytesPerLine; i++)
         {
             var x = _hexStartX + HexCharIndex(i) * _charWidth;
             chars[2 * i] = ToHexChar(i >> 4);
@@ -72,14 +72,14 @@ public partial class HexViewControl
     {
         var cursor = CursorPosition;
         var hasSelection = SelectionLength > 0;
-        var bytesInLine = Math.Max(0, Math.Min(BytesPerLine, dataLength - byteOffset));
-        var cursorOnLine = cursor / BytesPerLine == byteOffset / BytesPerLine;
+        var bytesInLine = Math.Max(0, Math.Min(_bytesPerLine, dataLength - byteOffset));
+        var cursorOnLine = cursor / _bytesPerLine == byteOffset / _bytesPerLine;
         var selectionOnLine = hasSelection && selStart < byteOffset + bytesInLine && selEnd > byteOffset;
 
         if (!cursorOnLine && !selectionOnLine) return;
 
-        var addrAbove = IsAddrRowHighlighted(byteOffset - BytesPerLine);
-        var addrBelow = IsAddrRowHighlighted(byteOffset + BytesPerLine);
+        var addrAbove = IsAddrRowHighlighted(byteOffset - _bytesPerLine);
+        var addrBelow = IsAddrRowHighlighted(byteOffset + _bytesPerLine);
         var r = HighlightCornerRadius;
 
         var offsetRect = new Rect(0, y, _offsetChars * _charWidth + 2 * CellPaddingX, _rowHeight);
@@ -90,8 +90,8 @@ public partial class HexViewControl
         bool IsAddrRowHighlighted(long rowOffset)
         {
             if (rowOffset < 0 || rowOffset > dataLength) return false;
-            if (cursor / BytesPerLine == rowOffset / BytesPerLine) return true;
-            var rowEnd = Math.Min(rowOffset + BytesPerLine, dataLength);
+            if (cursor / _bytesPerLine == rowOffset / _bytesPerLine) return true;
+            var rowEnd = Math.Min(rowOffset + _bytesPerLine, dataLength);
             return hasSelection && selStart < rowEnd && selEnd > rowOffset;
         }
     }
@@ -108,7 +108,7 @@ public partial class HexViewControl
         if (matched != 0)
         {
             FillCellRuns(context, SearchMatchBrush, SearchMatchBrush, y, matched & ~highlighted, matched,
-                SearchMatchMask(byteOffset - BytesPerLine, dataLength), SearchMatchMask(byteOffset + BytesPerLine, dataLength));
+                SearchMatchMask(byteOffset - _bytesPerLine, dataLength), SearchMatchMask(byteOffset + _bytesPerLine, dataLength));
         }
 
         var hovered = HoveredByteIndex - byteOffset;
@@ -122,9 +122,9 @@ public partial class HexViewControl
 
         if (highlighted != 0)
         {
-            var above = HighlightMask(byteOffset - BytesPerLine, cursor, selStart, selEnd, dataLength);
-            var below = HighlightMask(byteOffset + BytesPerLine, cursor, selStart, selEnd, dataLength);
-            var cursorMask = cursor - byteOffset is >= 0 and < BytesPerLine ? 1 << (int)(cursor - byteOffset) : 0;
+            var above = HighlightMask(byteOffset - _bytesPerLine, cursor, selStart, selEnd, dataLength);
+            var below = HighlightMask(byteOffset + _bytesPerLine, cursor, selStart, selEnd, dataLength);
+            var cursorMask = RangeMask(byteOffset, cursor, cursor + 1);
             FillCellRuns(context, SelectionBgBrush, SelectionBgBrush, y, highlighted & ~cursorMask, highlighted, above, below);
             var asciiActive = _activePane == HexViewPane.Ascii;
             FillCellRuns(context, asciiActive ? SelectionBgBrush : CursorBgBrush, asciiActive ? CursorBgBrush : SelectionBgBrush,
@@ -138,7 +138,7 @@ public partial class HexViewControl
         DrawCellLines(context, SearchMatchLineBrush, matched & (highlighted | current), y + 1);
     }
 
-    private int SearchMatchMask(long rowOffset, long dataLength)
+    private ulong SearchMatchMask(long rowOffset, long dataLength)
     {
         var offsets = SearchMatchOffsets;
         var length = SearchMatchLength;
@@ -146,58 +146,55 @@ public partial class HexViewControl
 
         var next = FindFirstMatchInRange(offsets, rowOffset);
         var coveredTo = next > 0 ? offsets[next - 1] + length : 0;
-        var mask = 0;
-        for (var i = 0; i < BytesPerLine && rowOffset + i < dataLength; i++)
+        var mask = 0UL;
+        for (var i = 0; i < _bytesPerLine && rowOffset + i < dataLength; i++)
         {
             if (next < offsets.Length && offsets[next] == rowOffset + i)
                 coveredTo = offsets[next++] + length;
-            if (rowOffset + i < coveredTo) mask |= 1 << i;
+            if (rowOffset + i < coveredTo) mask |= 1UL << i;
         }
         return mask;
     }
 
-    private static int RangeMask(long rowOffset, long start, long end)
+    private ulong RangeMask(long rowOffset, long start, long end)
     {
         var from = Math.Max(start, rowOffset);
-        var to = Math.Min(end, rowOffset + BytesPerLine);
-        return from < to ? ((1 << (int)(to - from)) - 1) << (int)(from - rowOffset) : 0;
+        var to = Math.Min(end, rowOffset + _bytesPerLine);
+        return from < to ? ulong.MaxValue >> (int)(64 - (to - from)) << (int)(from - rowOffset) : 0;
     }
 
     // Bit i is set when byte i of the row is the cursor (including the cell past the end) or selected
-    private static int HighlightMask(long rowOffset, long cursor, long selStart, long selEnd, long dataLength)
+    private ulong HighlightMask(long rowOffset, long cursor, long selStart, long selEnd, long dataLength)
     {
         if (rowOffset < 0 || rowOffset > dataLength) return 0;
 
         var mask = RangeMask(rowOffset, selStart, Math.Min(selEnd, dataLength));
-        if (cursor <= dataLength && cursor - rowOffset is >= 0 and < BytesPerLine)
-            mask |= 1 << (int)(cursor - rowOffset);
+        if (cursor <= dataLength)
+            mask |= RangeMask(rowOffset, cursor, cursor + 1);
         return mask;
     }
 
-    private static bool IsSet(int mask, int column) => (mask & (1 << column)) != 0;
+    private static bool IsSet(ulong mask, int column) => (mask & (1UL << column)) != 0;
 
-    // Hex cells are not joined across the boundary between bytes 7 and 8
+    private static int LastInGroup(int column) => column - column % BytesPerGroup + BytesPerGroup - 1;
+
     private void FillCellRuns(DrawingContext context, IBrush hexBrush, IBrush asciiBrush, double y,
-        int cells, int joined, int above, int below)
+        ulong cells, ulong joined, ulong above, ulong below)
     {
-        for (var first = 0; first < BytesPerLine; first++)
+        for (var first = 0; first < _bytesPerLine; first++)
         {
             if (!IsSet(cells, first)) continue;
 
             var last = first;
-            while (last < BytesPerLine - 1 && IsSet(cells, last + 1)) last++;
+            while (last < _bytesPerLine - 1 && IsSet(cells, last + 1)) last++;
 
             var left = first > 0 && IsSet(joined, first - 1);
-            var right = last < BytesPerLine - 1 && IsSet(joined, last + 1);
+            var right = last < _bytesPerLine - 1 && IsSet(joined, last + 1);
 
-            if (first < 8 && last >= 8)
+            for (var from = first; from <= last; from = LastInGroup(from) + 1)
             {
-                FillHexRun(first, 7, left, false);
-                FillHexRun(8, last, false, right);
-            }
-            else
-            {
-                FillHexRun(first, last, left && first != 8, right && last != 7);
+                var to = Math.Min(last, LastInGroup(from));
+                FillHexRun(from, to, left && from % BytesPerGroup != 0, right && to != LastInGroup(to));
             }
 
             FillRun(asciiBrush, new Rect(AsciiCellX(first), y, (last - first + 1) * _asciiCellWidth, _rowHeight),
@@ -225,32 +222,25 @@ public partial class HexViewControl
         var doc = Document;
         if (doc is null) return;
 
-        var modified = 0;
+        var modified = 0UL;
         for (var i = 0; i < bytesInLine; i++)
         {
-            if (doc.IsByteModified(byteOffset + i)) modified |= 1 << i;
+            if (doc.IsByteModified(byteOffset + i)) modified |= 1UL << i;
         }
         DrawCellLines(context, ModifiedUnderlineBrush, modified, y + _rowHeight - 3);
     }
 
-    private void DrawCellLines(DrawingContext context, IBrush brush, int cells, double lineY)
+    private void DrawCellLines(DrawingContext context, IBrush brush, ulong cells, double lineY)
     {
-        for (var first = 0; first < BytesPerLine; first++)
+        for (var first = 0; first < _bytesPerLine; first++)
         {
             if (!IsSet(cells, first)) continue;
 
             var last = first;
-            while (last < BytesPerLine - 1 && IsSet(cells, last + 1)) last++;
+            while (last < _bytesPerLine - 1 && IsSet(cells, last + 1)) last++;
 
-            if (first < 8 && last >= 8)
-            {
-                DrawHexLine(first, 7);
-                DrawHexLine(8, last);
-            }
-            else
-            {
-                DrawHexLine(first, last);
-            }
+            for (var from = first; from <= last; from = LastInGroup(from) + 1)
+                DrawHexLine(from, Math.Min(last, LastInGroup(from)));
             DrawLine(AsciiCellX(first), AsciiCellX(last + 1));
 
             first = last;
@@ -336,8 +326,8 @@ public partial class HexViewControl
 
     private void DrawHexBytes(DrawingContext context, byte[] data, int bufferOffset, int bytesInLine, double y)
     {
-        Span<char> chars = stackalloc char[BytesPerLine * 2];
-        Span<double> xs = stackalloc double[BytesPerLine * 2];
+        Span<char> chars = stackalloc char[_bytesPerLine * 2];
+        Span<double> xs = stackalloc double[_bytesPerLine * 2];
         for (var first = 0; first < bytesInLine; first++)
         {
             if (!IsFirstOfBrush(first)) continue;
@@ -359,8 +349,8 @@ public partial class HexViewControl
 
     private void DrawAscii(DrawingContext context, byte[] data, int bufferOffset, int bytesInLine, double y)
     {
-        Span<char> chars = stackalloc char[BytesPerLine];
-        Span<double> xs = stackalloc double[BytesPerLine];
+        Span<char> chars = stackalloc char[_bytesPerLine];
+        Span<double> xs = stackalloc double[_bytesPerLine];
         for (var first = 0; first < bytesInLine; first++)
         {
             if (!IsFirstOfBrush(first)) continue;
@@ -425,7 +415,7 @@ public partial class HexViewControl
 
     private void DrawUtf8Text(DrawingContext context, ReadOnlySpan<TextCell> row, double y)
     {
-        Span<TextColumnItem> items = stackalloc TextColumnItem[BytesPerLine * 2];
+        Span<TextColumnItem> items = stackalloc TextColumnItem[_bytesPerLine * 2];
         items = items[..TextColumnLayout.Layout(row, CanDrawTextColumnCodePoint, items)];
 
         var glyphs = _rowTextGlyphs;

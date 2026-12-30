@@ -55,20 +55,26 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     public static readonly StyledProperty<TextColumnEncoding> TextEncodingProperty =
         AvaloniaProperty.Register<HexViewControl, TextColumnEncoding>(nameof(TextEncoding));
 
+    public static readonly StyledProperty<int> BytesPerLineProperty =
+        AvaloniaProperty.Register<HexViewControl, int>(nameof(BytesPerLine), defaultValue: DefaultBytesPerLine,
+            validate: value => value is >= 1 and <= MaxBytesPerLine);
+
     public static readonly RoutedEvent<ByteModifiedEventArgs> ByteModifiedEvent =
         RoutedEvent.Register<HexViewControl, ByteModifiedEventArgs>(nameof(ByteModified), RoutingStrategies.Bubble);
 
     public static readonly RoutedEvent<BytesDeletedEventArgs> BytesDeletedEvent =
         RoutedEvent.Register<HexViewControl, BytesDeletedEventArgs>(nameof(BytesDeleted), RoutingStrategies.Bubble);
 
-    private const int BytesPerLine = 16;
+    internal const int MaxBytesPerLine = 64;
+    private const int DefaultBytesPerLine = 16;
+    private const int BytesPerGroup = 8;
+    private const int HexCharsPerGroup = BytesPerGroup * 3 + 1;
     private const string MonoFontFamily = "fonts:App#Roboto Mono";
     private const double FontSize = 13;
     private const double CellPaddingX = 4;
     private const double CellPaddingY = 2;
     private const double HighlightCornerRadius = 4;
 
-    private const int HexChars = 49;
     private const double ColumnGap = 16;
 
     private static readonly Typeface MonospaceTypeface = new(MonoFontFamily);
@@ -91,10 +97,11 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         AffectsRender<HexViewControl>(DocumentProperty, DataVersionProperty, CursorPositionProperty,
             SelectionStartProperty, SelectionLengthProperty,
             SearchMatchOffsetsProperty, SearchMatchLengthProperty, CurrentSearchMatchOffsetProperty,
-            StructureColorsProperty, TextEncodingProperty);
-        AffectsMeasure<HexViewControl>(DocumentProperty, DataVersionProperty);
+            StructureColorsProperty, TextEncodingProperty, BytesPerLineProperty);
+        AffectsMeasure<HexViewControl>(DocumentProperty, DataVersionProperty, BytesPerLineProperty);
     }
 
+    private int _bytesPerLine = DefaultBytesPerLine;
     private double _charWidth;
     private int _offsetChars = 8;
     private string _offsetFormat = "X8";
@@ -107,8 +114,8 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     private double _asciiCellWidth;
     private double _baseline;
     private ushort[] _glyphIndices = [];
-    private readonly IBrush[] _rowBrushes = new IBrush[BytesPerLine];
-    private readonly TextColumnGlyph[] _rowTextGlyphs = new TextColumnGlyph[BytesPerLine];
+    private readonly IBrush[] _rowBrushes = new IBrush[MaxBytesPerLine];
+    private readonly TextColumnGlyph[] _rowTextGlyphs = new TextColumnGlyph[MaxBytesPerLine];
     private bool _metricsValid;
 
     private Vector _scrollOffset;
@@ -216,6 +223,12 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         set => SetValue(TextEncodingProperty, value);
     }
 
+    public int BytesPerLine
+    {
+        get => GetValue(BytesPerLineProperty);
+        set => SetValue(BytesPerLineProperty, value);
+    }
+
     public event EventHandler<ByteModifiedEventArgs>? ByteModified
     {
         add => AddHandler(ByteModifiedEvent, value);
@@ -242,6 +255,11 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
             _scrollOffset = default;
             _metricsValid = false;
             InvalidateScrollable();
+        }
+        else if (change.Property == BytesPerLineProperty)
+        {
+            _bytesPerLine = change.GetNewValue<int>();
+            _metricsValid = false;
         }
         else if (change.Property == DataVersionProperty)
         {
@@ -287,19 +305,19 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         _offsetChars = OffsetCharsFor(Buffer?.Length ?? 0);
         _offsetFormat = "X" + _offsetChars;
         _hexStartX = CellPaddingX + _offsetChars * _charWidth + ColumnGap;
-        _hexEndX = _hexStartX + HexChars * _charWidth;
+        _hexEndX = _hexStartX + (_bytesPerLine * 3 + (_bytesPerLine - 1) / BytesPerGroup) * _charWidth;
         _asciiStartX = _hexEndX + ColumnGap;
         _asciiCellWidth = _charWidth + 2 * CellPaddingX;
         _metricsValid = true;
     }
 
-    private long TotalLines => Buffer is { } b ? b.Length / BytesPerLine + 1 : 0;
+    private long TotalLines => Buffer is { } b ? b.Length / _bytesPerLine + 1 : 0;
 
     private double ContentLeft => _hexStartX - CellPaddingX;
     private double AsciiCellX(int i) => _asciiStartX + i * _asciiCellWidth;
-    private double TotalWidth => AsciiCellX(BytesPerLine);
+    private double TotalWidth => AsciiCellX(_bytesPerLine);
 
-    private static int HexCharIndex(int byteInLine) => byteInLine * 3 + (byteInLine >= 8 ? 1 : 0);
+    private static int HexCharIndex(int byteInLine) => byteInLine * 3 + byteInLine / BytesPerGroup;
 
     private Rect HexCellRect(int byteInLine, double y) =>
         new(_hexStartX + HexCharIndex(byteInLine) * _charWidth - CellPaddingX, y, 2 * _charWidth + 2 * CellPaddingX, _rowHeight);
@@ -334,7 +352,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         var dataTop = _dataTop;
         var firstLine = Math.Max(0, (long)(_scrollOffset.Y / _rowHeight));
         var visibleLineCount = (int)((Bounds.Height - dataTop) / _rowHeight) + 2;
-        var lastLine = buffer is null ? 0 : Math.Min(dataLength / BytesPerLine + 1, firstLine + visibleLineCount);
+        var lastLine = buffer is null ? 0 : Math.Min(dataLength / _bytesPerLine + 1, firstLine + visibleLineCount);
 
         var selStart = SelectionStart;
         var selEnd = selStart + SelectionLength;
@@ -347,12 +365,12 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
 
             if (buffer is not null)
             {
-                var visibleBytes = (int)((lastLine - firstLine) * BytesPerLine);
+                var visibleBytes = (int)((lastLine - firstLine) * _bytesPerLine);
                 var rentedBuffer = ArrayPool<byte>.Shared.Rent(visibleBytes);
                 TextCell[]? textCells = null;
                 try
                 {
-                    var startOffset = firstLine * BytesPerLine;
+                    var startOffset = firstLine * _bytesPerLine;
                     var bytesToRead = (int)Math.Min(visibleBytes, dataLength - startOffset);
                     if (bytesToRead > 0)
                         buffer.ReadBytes(startOffset, rentedBuffer, 0, bytesToRead);
@@ -368,8 +386,8 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
                         for (var line = firstLine; line < lastLine; line++)
                         {
                             var y = dataTop + line * _rowHeight - _scrollOffset.Y;
-                            var byteOffset = line * BytesPerLine;
-                            var bytesInLine = (int)Math.Max(0, Math.Min(BytesPerLine, dataLength - byteOffset));
+                            var byteOffset = line * _bytesPerLine;
+                            var bytesInLine = (int)Math.Max(0, Math.Min(_bytesPerLine, dataLength - byteOffset));
 
                             DrawContentHighlights(context, byteOffset, bytesInLine, y, selStart, selEnd);
                             var textY = y + CellPaddingY;
@@ -401,7 +419,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
             for (var line = firstLine; line < lastLine; line++)
             {
                 var y = dataTop + line * _rowHeight - _scrollOffset.Y;
-                var byteOffset = line * BytesPerLine;
+                var byteOffset = line * _bytesPerLine;
 
                 DrawAddressHighlight(context, byteOffset, y, selStart, selEnd, dataLength);
                 DrawAddress(context, byteOffset, y + CellPaddingY);
@@ -414,7 +432,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         get
         {
             EnsureMetrics();
-            var top = CursorPosition / BytesPerLine * _rowHeight - _scrollOffset.Y;
+            var top = CursorPosition / _bytesPerLine * _rowHeight - _scrollOffset.Y;
             return top >= 0 && top < _scrollViewport.Height - _dataTop;
         }
     }
@@ -431,7 +449,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     private double GetCursorRowScrollY()
     {
         var y = _scrollOffset.Y;
-        var cursorY = CursorPosition / BytesPerLine * _rowHeight;
+        var cursorY = CursorPosition / _bytesPerLine * _rowHeight;
         var viewHeight = _scrollViewport.Height - _dataTop;
 
         if (cursorY < y)
@@ -446,7 +464,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         var x = _scrollOffset.X;
         var y = GetCursorRowScrollY();
 
-        var column = (int)(CursorPosition % BytesPerLine);
+        var column = (int)(CursorPosition % _bytesPerLine);
         var (cellLeft, cellRight) = _activePane == HexViewPane.Ascii
             ? (AsciiCellX(column), AsciiCellX(column) + _asciiCellWidth)
             : (HexCellRect(column, 0).Left, HexCellRect(column, 0).Right);

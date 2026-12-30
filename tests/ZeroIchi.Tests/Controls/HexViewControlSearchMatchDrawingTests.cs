@@ -8,7 +8,6 @@ namespace ZeroIchi.Tests.Controls;
 public sealed class HexViewControlSearchMatchDrawingTests : HexViewDrawingTest
 {
     private static readonly Color LineColor = Color.Parse("#FFDC58");
-    private static readonly Color MatchColor = Color.Parse("#685221");
 
     private static Rect Above(Rect first, Rect last) =>
         new(first.X + 2, first.Y + 1, last.Right - first.X - 4, 2);
@@ -153,7 +152,4 @@ public sealed class HexViewControlSearchMatchDrawingTests : HexViewDrawingTest
         Assert.Equal(["424344", "BCD"], TextOf(runs, Color.Parse("#FFE090")));
         Assert.Contains("@AEFGHIJKLMNO", TextOf(runs, Color.Parse("#D4D4D4")));
     }, [.. Enumerable.Range(0x30, 0x40).Select(b => (byte)b)]);
-
-    private static string[] TextOf(GlyphRunDrawing[] runs, Color color) =>
-        [.. runs.Where(r => ((ISolidColorBrush)r.Foreground!).Color == color).Select(r => r.GlyphRun!.Characters.ToString())];
 }
