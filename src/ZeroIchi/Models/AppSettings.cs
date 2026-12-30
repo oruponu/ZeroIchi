@@ -9,4 +9,6 @@ public sealed record AppSettings
     public string? Language { get; init; }
 
     public TextColumnEncoding TextEncoding { get; init; }
+
+    public int BytesPerLine { get; init; } = BytesPerLineSetting.Default;
 }

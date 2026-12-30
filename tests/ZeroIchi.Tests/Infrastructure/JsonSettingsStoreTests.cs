@@ -64,6 +64,26 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Save_WritesBytesPerLineAsANumber()
+    {
+        var settings = new AppSettings { BytesPerLine = 32 };
+
+        new JsonSettingsStore(SettingsPath).Save(settings);
+
+        Assert.Contains("\"bytesPerLine\": 32", File.ReadAllText(SettingsPath));
+        Assert.Equal(settings, new JsonSettingsStore(SettingsPath).Load());
+    }
+
+    [Fact]
+    public void Load_WithoutBytesPerLine_Is16()
+    {
+        var settings = LoadFrom("""{ "language": "en" }""");
+
+        Assert.Equal(16, settings.BytesPerLine);
+        Assert.Equal("en", settings.Language);
+    }
+
+    [Fact]
     public void Save_CreatesTheFolder()
     {
         var path = Path.Combine(_tempDir, "ZeroIchi", "settings.json");
