@@ -35,6 +35,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _recentFiles = recentFiles;
         _settings = settings;
         TextEncoding = settings.Current.TextEncoding;
+        BytesPerLine = BytesPerLineSetting.Normalize(settings.Current.BytesPerLine);
         RecentFilePaths = recentFiles.Items;
         Document = BinaryDocument.CreateNew();
         UpdateTitle();
@@ -126,7 +127,31 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (value == TextEncoding) return;
 
         TextEncoding = value;
-        _settings.Change(_settings.Current with { TextEncoding = value });
+        await SaveSettingsAsync(_settings.Current with { TextEncoding = value });
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEightBytesPerLine), nameof(IsSixteenBytesPerLine), nameof(IsThirtyTwoBytesPerLine))]
+    public partial int BytesPerLine { get; private set; }
+
+    public bool IsEightBytesPerLine => BytesPerLine == 8;
+
+    public bool IsSixteenBytesPerLine => BytesPerLine == 16;
+
+    public bool IsThirtyTwoBytesPerLine => BytesPerLine == 32;
+
+    [RelayCommand]
+    private async Task SetBytesPerLineAsync(int value)
+    {
+        if (value == BytesPerLine) return;
+
+        BytesPerLine = value;
+        await SaveSettingsAsync(_settings.Current with { BytesPerLine = value });
+    }
+
+    private async Task SaveSettingsAsync(AppSettings settings)
+    {
+        _settings.Change(settings);
         try
         {
             _settings.Save();
