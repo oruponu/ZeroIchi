@@ -170,7 +170,7 @@
     <value>範囲外 (0 - {0})</value>
   </data>
   <data name="SearchInvalidHex" xml:space="preserve">
-    <value>無効な16進数</value>
+    <value>無効な 16 進数</value>
   </data>
   <data name="SearchFailed" xml:space="preserve">
     <value>検索できませんでした</value>
