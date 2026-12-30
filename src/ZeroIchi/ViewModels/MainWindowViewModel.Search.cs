@@ -273,6 +273,8 @@ public partial class MainWindowViewModel
             return;
         }
 
+        if (_searchSet is null) SetSearchStatus(null);
+
         if (_searchPauseCount > 0)
         {
             _pausedSearchDirection = direction;

@@ -313,6 +313,24 @@ public sealed class MainWindowViewModelSearchTests : IDisposable
     });
 
     [Fact]
+    public Task TypingValidHex_AfterInvalidHex_ClearsTheErrorBeforeTheNewSearchReports() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = CreateGated();
+        await vm.OpenFileAsync(WriteFile(Ab(10)));
+        try
+        {
+            vm.SearchText = "WAVE";
+            Assert.NotEmpty(vm.SearchStatusText);
+
+            vm.SearchText = "AB";
+
+            Assert.Equal("", vm.SearchStatusText);
+            Assert.False(vm.SearchUpdate.IsCompleted);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
     public Task Edit_WhileSearching_CancelsAndClearsTheResults() => HeadlessTestApp.RunAsync(async () =>
     {
         var vm = CreateGated();

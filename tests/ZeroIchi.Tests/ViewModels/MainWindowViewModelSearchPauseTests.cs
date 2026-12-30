@@ -109,6 +109,27 @@ public sealed class MainWindowViewModelSearchPauseTests : IDisposable
     });
 
     [Fact]
+    public Task TypingValidHexDuringTheSaveWait_ClearsTheError() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (vm, _) = await OpenSearchingAsync();
+        try
+        {
+            var save = vm.SaveFileCommand.ExecuteAsync(null);
+            vm.SearchText = "WAVE";
+            Assert.NotEmpty(vm.SearchStatusText);
+
+            vm.SearchText = "AB CD";
+
+            Assert.Equal("", vm.SearchStatusText);
+            Assert.Single(_gates);
+
+            _gates[0].OpenAll();
+            await save;
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
     public Task SwitchingTheModeDuringTheSaveWait_SearchesWithTheNewMode() => HeadlessTestApp.RunAsync(async () =>
     {
         var (vm, _) = await OpenSearchingAsync();
