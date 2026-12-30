@@ -352,6 +352,26 @@ public sealed class MacMenuBuilderTests
     });
 
     [Fact]
+    public Task ViewMenu_HasBytesPerLineRadioItemsAboveTextEncoding() => HeadlessTestApp.RunAsync(() =>
+    {
+        var (window, vm, _) = Create();
+        var view = ItemsOf(MacMenuBuilder.BuildWindowMenu(window, vm)).Single(item => item.Header == "表示").Menu!;
+        var submenus = ItemsOf(view).Where(item => item.Menu is not null).ToList();
+        Assert.Equal(["1 行のバイト数", "文字コード"], submenus.Select(item => item.Header));
+        var items = ItemsOf(submenus[0].Menu!).ToList();
+
+        Assert.Equal(["8", "16", "32"], items.Select(item => item.Header));
+        Assert.All(items, item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
+        Assert.Equal([false, true, false], items.Select(item => item.IsChecked));
+
+        items[2].Command!.Execute(items[2].CommandParameter);
+
+        Assert.Equal(32, vm.BytesPerLine);
+        Assert.Equal([false, false, true], items.Select(item => item.IsChecked));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task CommandsMatchWindowsMenu_ExceptDocumentedDifferences() => HeadlessTestApp.RunAsync(() =>
     {
         var vm = CreateViewModel(recentFiles: new RecentFiles(new InMemoryRecentFilesStore { Files = ["/tmp/a.bin"] }));

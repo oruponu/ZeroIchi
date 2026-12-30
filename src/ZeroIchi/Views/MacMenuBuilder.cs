@@ -48,15 +48,15 @@ internal static class MacMenuBuilder
             return item;
         }
 
-        // Encoding names are not translated, so the header is given as is
-        NativeMenuItem TextEncodingItem(string header, TextColumnEncoding encoding,
+        // Encoding names and numbers are not translated, so the header is given as is
+        NativeMenuItem RadioItem(string header, ICommand command, object parameter,
             Expression<Func<MainWindowViewModel, bool>> isChecked)
         {
             var item = new NativeMenuItem
             {
                 Header = header,
-                Command = viewModel.SetTextEncodingCommand,
-                CommandParameter = encoding,
+                Command = command,
+                CommandParameter = parameter,
                 ToggleType = MenuItemToggleType.Radio,
             };
             item.Bind(NativeMenuItem.IsCheckedProperty,
@@ -98,10 +98,16 @@ internal static class MacMenuBuilder
                 Check("MenuViewFileStructure", ShellCommand.ToggleStructureTree, vm => vm.IsStructureTreeVisible),
                 Check("MenuViewInspector", ShellCommand.ToggleInspector, vm => vm.IsInspectorVisible),
                 new NativeMenuItemSeparator(),
+                Submenu("MenuViewBytesPerLine", new NativeMenu
+                {
+                    RadioItem("8", viewModel.SetBytesPerLineCommand, 8, vm => vm.IsEightBytesPerLine),
+                    RadioItem("16", viewModel.SetBytesPerLineCommand, 16, vm => vm.IsSixteenBytesPerLine),
+                    RadioItem("32", viewModel.SetBytesPerLineCommand, 32, vm => vm.IsThirtyTwoBytesPerLine),
+                }),
                 Submenu("MenuViewTextEncoding", new NativeMenu
                 {
-                    TextEncodingItem("ASCII", TextColumnEncoding.Ascii, vm => vm.IsAsciiTextEncoding),
-                    TextEncodingItem("UTF-8", TextColumnEncoding.Utf8, vm => vm.IsUtf8TextEncoding),
+                    RadioItem("ASCII", viewModel.SetTextEncodingCommand, TextColumnEncoding.Ascii, vm => vm.IsAsciiTextEncoding),
+                    RadioItem("UTF-8", viewModel.SetTextEncodingCommand, TextColumnEncoding.Utf8, vm => vm.IsUtf8TextEncoding),
                 }),
             }, null),
             ("MacWindow", new NativeMenu

@@ -188,6 +188,35 @@
                                   IsChecked="{Binding IsInspectorVisible, Mode=OneWay}"
                                   ToggleType="CheckBox"/>
                         <Separator/>
+                        <MenuItem Header="{l:Localize MenuViewBytesPerLine}">
+                            <MenuItem Command="{Binding SetBytesPerLineCommand}"
+                                      GroupName="BytesPerLine"
+                                      Header="8"
+                                      IsChecked="{Binding IsEightBytesPerLine, Mode=OneWay}"
+                                      ToggleType="Radio">
+                                <MenuItem.CommandParameter>
+                                    <x:Int32>8</x:Int32>
+                                </MenuItem.CommandParameter>
+                            </MenuItem>
+                            <MenuItem Command="{Binding SetBytesPerLineCommand}"
+                                      GroupName="BytesPerLine"
+                                      Header="16"
+                                      IsChecked="{Binding IsSixteenBytesPerLine, Mode=OneWay}"
+                                      ToggleType="Radio">
+                                <MenuItem.CommandParameter>
+                                    <x:Int32>16</x:Int32>
+                                </MenuItem.CommandParameter>
+                            </MenuItem>
+                            <MenuItem Command="{Binding SetBytesPerLineCommand}"
+                                      GroupName="BytesPerLine"
+                                      Header="32"
+                                      IsChecked="{Binding IsThirtyTwoBytesPerLine, Mode=OneWay}"
+                                      ToggleType="Radio">
+                                <MenuItem.CommandParameter>
+                                    <x:Int32>32</x:Int32>
+                                </MenuItem.CommandParameter>
+                            </MenuItem>
+                        </MenuItem>
                         <MenuItem Header="{l:Localize MenuViewTextEncoding}">
                             <MenuItem Command="{Binding SetTextEncodingCommand}"
                                       CommandParameter="{x:Static text:TextColumnEncoding.Ascii}"
@@ -509,6 +538,7 @@
                                       IsVisible="{Binding Document, Converter={x:Static ObjectConverters.IsNotNull}}"
                                       VerticalScrollBarVisibility="Auto">
                             <controls:HexViewControl x:Name="HexView"
+                                                     BytesPerLine="{Binding BytesPerLine}"
                                                      CurrentSearchMatchOffset="{Binding CurrentSearchMatchOffset}"
                                                      CursorPosition="{Binding CursorPosition}"
                                                      DataVersion="{Binding DataVersion}"
