@@ -258,8 +258,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         }
         else if (change.Property == BytesPerLineProperty)
         {
-            _bytesPerLine = change.GetNewValue<int>();
-            _metricsValid = false;
+            OnBytesPerLineChanged(change.GetOldValue<int>(), change.GetNewValue<int>());
         }
         else if (change.Property == DataVersionProperty)
         {
@@ -281,6 +280,27 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         {
             _editingHighNibble = false;
         }
+    }
+
+    private void OnBytesPerLineChanged(int oldValue, int newValue)
+    {
+        _bytesPerLine = newValue;
+        _metricsValid = false;
+        UpdateScrollExtent();
+
+        var isCursorRowVisible = IsCursorRowVisibleAt(oldValue);
+        var anchor = isCursorRowVisible ? CursorPosition : (long)(_scrollOffset.Y / _rowHeight) * oldValue;
+        var offset = _scrollOffset.WithY(
+            _scrollOffset.Y + (anchor / newValue - anchor / oldValue) * _rowHeight);
+
+        // The ScrollViewer clamps the old offset to the new extent and writes it back, so the new offset is set last
+        InvalidateScrollable();
+        InvalidateMeasure();
+        UpdateLayout();
+        ((IScrollable)this).Offset = offset;
+        if (isCursorRowVisible)
+            EnsureCursorVisible();
+        UpdateHover();
     }
 
     internal static int OffsetCharsFor(long length)
@@ -432,9 +452,14 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         get
         {
             EnsureMetrics();
-            var top = CursorPosition / _bytesPerLine * _rowHeight - _scrollOffset.Y;
-            return top >= 0 && top < _scrollViewport.Height - _dataTop;
+            return IsCursorRowVisibleAt(_bytesPerLine);
         }
+    }
+
+    private bool IsCursorRowVisibleAt(int bytesPerLine)
+    {
+        var top = CursorPosition / bytesPerLine * _rowHeight - _scrollOffset.Y;
+        return top >= 0 && top < _scrollViewport.Height - _dataTop;
     }
 
     internal void ScrollToCursorRow()
