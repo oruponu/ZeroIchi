@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using System;
 using ZeroIchi.Models;
@@ -8,6 +9,8 @@ namespace ZeroIchi.Controls;
 
 public partial class HexViewControl
 {
+    private readonly WheelStepCounter _zoomSteps = new();
+
     private int HitTestColumn(double x)
     {
         if (x >= _asciiStartX && x < AsciiCellX(_bytesPerLine))
@@ -89,6 +92,35 @@ public partial class HexViewControl
         if (byteIndex < 0) return;
         UpdateSelection(SelectionAnchor, byteIndex);
         EnsureCursorVisible();
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        if (e.KeyModifiers != (UsesMacKeys ? KeyModifiers.Meta : KeyModifiers.Control))
+        {
+            _zoomSteps.Reset();
+            base.OnPointerWheelChanged(e);
+            return;
+        }
+
+        e.Handled = true;
+        if (e.IsInertial || e.Delta.Y == 0) return;
+
+        // macOS reports a mouse wheel in lines that grow with the speed, so the number of notches is unknown
+        var notches = IsWheelInLines(e) ? Math.Sign(e.Delta.Y) : e.Delta.Y;
+        FontSize = EditorFontSize.Change(FontSize, _zoomSteps.Add(notches));
+
+        if (FontSize == (notches > 0 ? EditorFontSize.Max : EditorFontSize.Min))
+            _zoomSteps.Reset();
+    }
+
+    // On macOS, Avalonia 12.2.2 can report lines as Pixels, but its Delta is 1/5 of the lines and 1/50 of the pixels
+    private static bool IsWheelInLines(PointerWheelEventArgs e)
+    {
+        var info = e.PlatformDeltaInfo;
+        return info.Unit == PointerWheelPlatformDeltaUnit.Lines ||
+               (info.Format == KnownPointerWheelPlatformDeltaFormats.MacOS &&
+                Math.Abs(info.Value.Y) < 10 * Math.Abs(e.Delta.Y));
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
