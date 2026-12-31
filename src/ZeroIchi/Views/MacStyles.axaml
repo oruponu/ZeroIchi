@@ -227,6 +227,13 @@
         <Setter Property="Background" Value="#1FFFFFFF"/>
     </Style>
 
+    <Style Selector="Button.pane-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.pane-button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#1FFFFFFF"/>
+    </Style>
+
     <Style Selector="Button.inspector-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent"/>
     </Style>

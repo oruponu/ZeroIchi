@@ -73,7 +73,9 @@ public sealed partial class MainWindow : Window, IShellWindow
         GoToOffsetBar.PropertyChanged += OnBarPropertyChanged;
         StructureTreeList.Tapped += OnStructureTreeTapped;
         StructureTreeList.ContainerClearing += OnStructureTreeContainerClearing;
-        InspectorList.GettingFocus += OnInspectorListGettingFocus;
+        InspectorList.GettingFocus += CancelPointerFocus;
+        CollapseStructureButton.GettingFocus += CancelPointerFocus;
+        CollapseStructureButton.Click += OnCollapseStructureButtonClick;
         InsertModeIndicator.Tapped += OnInsertModeIndicatorTapped;
         FileMenu.SubmenuOpened += OnFileMenuOpened;
         Opened += (_, _) => HexView.Focus();
@@ -335,7 +337,21 @@ public sealed partial class MainWindow : Window, IShellWindow
     private static void OnStructureTreeContainerClearing(object? sender, ContainerClearingEventArgs e)
         => e.Container.ClearValue(DataContextProperty);
 
-    private static void OnInspectorListGettingFocus(object? sender, FocusChangingEventArgs e)
+    // Raised before the command, which removes the focused row and disables the button
+    private void OnCollapseStructureButtonClick(object? sender, RoutedEventArgs e)
+    {
+        if (!StructureTreeList.IsKeyboardFocusWithin && !CollapseStructureButton.IsFocused) return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            var index = Math.Max(0, StructureTreeList.SelectedIndex);
+            StructureTreeList.ScrollIntoView(index);
+            if (StructureTreeList.ContainerFromIndex(index)?.Focus() != true)
+                HexView.Focus();
+        });
+    }
+
+    private static void CancelPointerFocus(object? sender, FocusChangingEventArgs e)
     {
         if (e.NavigationMethod == NavigationMethod.Pointer)
             e.TryCancel();

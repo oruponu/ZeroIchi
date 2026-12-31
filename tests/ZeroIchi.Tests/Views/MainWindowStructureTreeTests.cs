@@ -1,12 +1,14 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ZeroIchi.Localization;
 using ZeroIchi.Tests.ViewModels;
 using ZeroIchi.ViewModels;
 using ZeroIchi.Views;
@@ -166,4 +168,66 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference<StructureTreeItem>[] WeakItems(MainWindowViewModel vm) =>
         [.. vm.StructureTreeItems.Select(i => new WeakReference<StructureTreeItem>(i))];
+
+    [Fact]
+    public Task ClickingCollapseAll_KeepsFocusInTheEditor() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
+    {
+        vm.ToggleExpandCommand.Execute(vm.StructureTreeItems.Single(i => i.Name == "hdr"));
+        Dispatcher.UIThread.RunJobs();
+        window.HexView.Focus();
+        var lostFocus = false;
+        window.HexView.LostFocus += (_, _) => lostFocus = true;
+
+        Click(window, window.CollapseStructureButton);
+
+        Assert.Equal(["magic", "hdr"], vm.StructureTreeItems.Select(i => i.Name));
+        Assert.Same(window.HexView, window.FocusManager?.GetFocusedElement());
+        Assert.False(lostFocus);
+    }));
+
+    [Fact]
+    public Task CollapseAllButton_HasALocalizedNameAndToolTip() => HeadlessTestApp.RunAsync(() => RunAsync((_, window) =>
+    {
+        var button = window.CollapseStructureButton;
+
+        Assert.Equal((Strings.StructureCollapseAll, Strings.StructureCollapseAll),
+            (AutomationProperties.GetName(button), ToolTip.GetTip(button)));
+    }));
+
+    [Fact]
+    public Task CollapseAllButton_DoesNotMakeTheHeaderTaller() => HeadlessTestApp.RunAsync(() => RunAsync((_, window) =>
+    {
+        var header = Assert.IsType<DockPanel>(window.CollapseStructureButton.Parent);
+
+        Assert.Equal(header.Children.OfType<TextBlock>().Max(t => t.DesiredSize.Height), header.Bounds.Height);
+    }));
+
+    [Fact]
+    public Task CollapsingAllWithTheKeyboard_MovesFocusToTheSelectedRow() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
+    {
+        ClickExpandButton(window, "hdr");
+        vm.SelectedStructureItem = vm.StructureTreeItems.Single(i => i.Name == "len");
+        window.CollapseStructureButton.Focus(NavigationMethod.Tab);
+
+        window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+        window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["magic", "hdr"], vm.StructureTreeItems.Select(i => i.Name));
+        Assert.Same(Row(window, "hdr"), window.FocusManager?.GetFocusedElement());
+        Assert.Equal((2L, 2L, 1L), (vm.CursorPosition, vm.SelectionStart, vm.SelectionLength));
+    }));
+
+    [Fact]
+    public Task ClickingCollapseAll_WithTheFocusInTheTree_MovesFocusToTheSelectedRow() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
+    {
+        ClickExpandButton(window, "hdr");
+        Click(window, Row(window, "len"));
+        Assert.Same(Row(window, "len"), window.FocusManager?.GetFocusedElement());
+
+        Click(window, window.CollapseStructureButton);
+
+        Assert.Equal(["magic", "hdr"], vm.StructureTreeItems.Select(i => i.Name));
+        Assert.Same(Row(window, "hdr"), window.FocusManager?.GetFocusedElement());
+    }));
 }

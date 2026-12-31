@@ -350,6 +350,19 @@
                         IsVisible="{Binding IsStructureTreeVisible}">
                     <DockPanel>
                         <DockPanel Margin="8,6" DockPanel.Dock="Top">
+                            <Button x:Name="CollapseStructureButton"
+                                    Margin="4,-5,-4,-5"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="{l:Localize StructureCollapseAll}"
+                                    Classes="pane-button"
+                                    Command="{Binding CollapseStructureTreeCommand}"
+                                    DockPanel.Dock="Right"
+                                    Theme="{StaticResource PaneButtonTheme}"
+                                    ToolTip.Tip="{l:Localize StructureCollapseAll}">
+                                <PathIcon Width="10"
+                                          Height="10"
+                                          Data="{StaticResource IconCollapseAll}"/>
+                            </Button>
                             <TextBlock VerticalAlignment="Center"
                                        DockPanel.Dock="Right"
                                        FontSize="11"
