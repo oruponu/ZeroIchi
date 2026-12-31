@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
 
 namespace ZeroIchi.Models.FileStructure.Ksy.Runtime;
+
+internal readonly record struct KsySummaryText(string Text, int HeadingStart, int HeadingLength);
 
 internal sealed class KsySummary
 {
@@ -17,13 +20,16 @@ internal sealed class KsySummary
 
     private readonly HashSet<KsObject> _visiting = new(ReferenceEqualityComparer.Instance);
     private int _steps;
+    private (int Start, int Length) _heading;
 
-    public string Describe(KsObject obj)
+    public KsySummaryText Describe(KsObject obj)
     {
         _visiting.Clear();
         _steps = 0;
+        _heading = default;
         var text = Summarize(obj, 0);
-        return text.Length > MaxLength ? $"{text[..MaxLength]} ..." : text;
+        if (text.Length > MaxLength) text = $"{text[..MaxLength]} ...";
+        return new(text, _heading.Start, _heading.Length);
     }
 
     private string Summarize(KsObject obj, int depth)
@@ -59,13 +65,34 @@ internal sealed class KsySummary
         if (parts is [{ Literal: { } only }]) return only;
 
         var sb = new StringBuilder();
+        var isFirst = depth == 0;
         foreach (var part in parts)
-            sb.Append(part.Literal ?? Resolve(obj, part, depth));
+        {
+            var isName = false;
+            var text = part.Literal ?? Resolve(obj, part, depth, out isName);
+            if (isFirst && !string.IsNullOrWhiteSpace(text))
+            {
+                if (isName) _heading = Heading(text, sb.Length);
+                isFirst = false;
+            }
+            sb.Append(text);
+        }
         return sb.ToString();
     }
 
-    private string Resolve(KsObject obj, KsyRepresentationPart placeholder, int depth)
+    private static (int Start, int Length) Heading(string text, int offset)
     {
+        var name = text.Trim();
+        var start = offset + text.IndexOf(name, StringComparison.Ordinal);
+        return start <= byte.MaxValue && start + name.Length <= MaxLength && name.Length <= byte.MaxValue
+            && !name.Any(c => char.IsControl(c) || c == '\uFFFD')
+            ? (start, name.Length)
+            : default;
+    }
+
+    private string Resolve(KsObject obj, KsyRepresentationPart placeholder, int depth, out bool isName)
+    {
+        isName = false;
         var value = KsValue.FromStruct(obj);
         foreach (var name in placeholder.Path!)
         {
@@ -79,6 +106,8 @@ internal sealed class KsySummary
                 return "";
             }
         }
+        isName = value.Kind is KsValueKind.String or KsValueKind.Enum
+            || value.Kind == KsValueKind.Bytes && placeholder.Format.Str;
         return Render(value, placeholder.Format, depth);
     }
 

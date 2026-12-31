@@ -71,6 +71,9 @@ internal struct FileStructureRow
     // The range of the text in the tree
     public int TextStart;
     public int TextLength;
+    // The range of the heading in the text
+    public byte HeadingStart;
+    public byte HeadingLength;
     public string? EnumName;
     public DescriptionKind DescriptionKind;
     // The integer, enum or boolean value, the FourCC in file order, or the bits of the float
@@ -79,6 +82,7 @@ internal struct FileStructureRow
     public bool HasRange;
     public bool IsIncomplete;
     public bool IsUnparsed;
+    public bool IsHeadingList;
     public FileStructureError? Error;
     public int FirstChild;
     public int ChildCount;

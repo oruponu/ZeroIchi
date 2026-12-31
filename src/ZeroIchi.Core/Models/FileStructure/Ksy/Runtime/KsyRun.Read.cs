@@ -101,6 +101,7 @@ internal sealed partial class KsyRun
         var container = NewNode(attribute.Id, KsyNodeTable.None, attribute.Id, io,
             attribute.DataType is KsyBitType ? io.BitStart : io.Position);
         Nodes.Row(container).IsContainer = true;
+        Nodes.Row(container).IsHeadingList = ReferenceEquals(attribute, obj.Type.HeadingList);
         Nodes.Attach(slot, container);
         return Guard(container, (obj, attribute, io, container, scope),
             static (run, s) => run.ReadRepeat(s.obj, s.attribute, s.io, s.container, s.scope));

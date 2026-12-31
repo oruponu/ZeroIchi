@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 using ZeroIchi.Models.FileStructure.Ksy.Yaml;
@@ -61,6 +62,7 @@ public static partial class KsyModelBuilder
         {
             foreach (var file in _order) file.ParseAllParams();
             foreach (var file in _order) file.ParseAllMembers();
+            foreach (var file in _order) file.FindHeadingLists();
             var sizes = new KsyStaticSize();
             foreach (var file in _order) file.ComputeSizes(sizes);
             foreach (var file in _order) file.Finish();
@@ -116,6 +118,25 @@ public static partial class KsyModelBuilder
         {
             foreach (var (type, map) in _types) ParseMembers(type, map);
         }
+
+        public void FindHeadingLists()
+        {
+            foreach (var (type, _) in _types)
+            {
+                var lists = type.Seq.Concat(type.Instances)
+                    .Where(a => a.Repeat != KsyRepeatKind.None && CanHaveHeading(a.DataType))
+                    .Take(2)
+                    .ToList();
+                type.HeadingList = lists is [var only] ? only : null;
+            }
+        }
+
+        private static bool CanHaveHeading(KsyDataType? type) => type switch
+        {
+            KsyUserType user => user.Type.Representation is { } parts && KsyRepresentation.StartsWithItem(parts),
+            KsySwitchType @switch => @switch.Cases.Any(c => CanHaveHeading(c.Type)),
+            _ => false,
+        };
 
         public void ComputeSizes(KsyStaticSize sizes)
         {

@@ -32,12 +32,19 @@ public readonly struct FileStructureNode : IEquatable<FileStructureNode>
         DescriptionKind.FourCc => NumberText.FourCc((uint)Row.Number, Row.EnumName),
         _ => Tree.Text(Row),
     };
+    public string? Heading =>
+        Row.HeadingLength == 0 ? null : Tree.Text(Row).Substring(Row.HeadingStart, Row.HeadingLength);
+    public string Detail => Row.HeadingLength == 0
+        ? Description.Trim()
+        : Description[(Row.HeadingStart + Row.HeadingLength)..].TrimStart(' ', ':', ',').TrimEnd();
     public ValueKind ValueKind => Row.ValueKind;
     public FileStructureNodeList Children => new(Tree, Row.FirstChild, Row.ChildCount);
     public bool HasRange => Row.HasRange;
     public FileStructureError? Error => Row.Error;
     public bool IsIncomplete => Row.IsIncomplete;
     public bool IsUnparsed => Row.IsUnparsed;
+    // The only list of its parent type whose elements can have a heading
+    public bool IsHeadingList => Row.IsHeadingList;
     public bool HasChildren => Row.ChildCount > 0;
 
     private ref readonly FileStructureRow Row => ref Tree.Row(_index);

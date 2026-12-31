@@ -188,6 +188,8 @@ public sealed class KsyType : IKsTypeInfo
     public string? Encoding { get; internal set; }
     public string? WebideRepresentation { get; internal set; }
     internal KsyRepresentationPart[]? Representation { get; set; }
+    // The only list whose elements can have a heading
+    public KsyAttribute? HeadingList { get; internal set; }
     public KsExpr? ToStringExpr { get; internal set; }
     public string? Doc { get; internal set; }
 

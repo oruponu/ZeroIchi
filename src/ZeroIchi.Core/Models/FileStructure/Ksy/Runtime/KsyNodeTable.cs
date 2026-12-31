@@ -70,6 +70,7 @@ internal struct KsyNodeRow
     public long? End;
     public KsValue Value;
     public bool IsContainer;
+    public bool IsHeadingList;
     public bool IsText;
     public FileStructureError? Error;
     public bool IsIncomplete;

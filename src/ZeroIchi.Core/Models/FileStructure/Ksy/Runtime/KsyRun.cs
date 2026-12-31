@@ -259,7 +259,13 @@ internal sealed partial class KsyRun(
             case KsValueKind.Struct when value.AsStruct is KsObject obj:
                 try
                 {
-                    (output.TextStart, output.TextLength) = builder.AddText(_summary.Describe(obj));
+                    var summary = _summary.Describe(obj);
+                    (output.TextStart, output.TextLength) = builder.AddText(summary.Text);
+                    if (output.ElementIndex != FileStructureRow.NoElement)
+                    {
+                        output.HeadingStart = (byte)summary.HeadingStart;
+                        output.HeadingLength = (byte)summary.HeadingLength;
+                    }
                 }
                 finally
                 {
@@ -312,6 +318,7 @@ internal sealed partial class KsyRun(
             HasRange = hasRange,
             Error = row.Error,
             IsIncomplete = row.IsIncomplete,
+            IsHeadingList = row.IsHeadingList,
         };
         Describe(builder, row, ref output);
         if (!hasRange) output.ValueKind = ValueKind.None;

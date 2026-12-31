@@ -40,6 +40,16 @@ internal static class KsyRepresentation
         return [.. parts];
     }
 
+    public static bool StartsWithItem(KsyRepresentationPart[] parts)
+    {
+        foreach (var part in parts)
+        {
+            if (part.Literal is null) return true;
+            if (!string.IsNullOrWhiteSpace(part.Literal)) return false;
+        }
+        return false;
+    }
+
     private static KsyRepresentationPart Placeholder(string content)
     {
         var colon = content.IndexOf(':');
