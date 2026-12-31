@@ -384,7 +384,7 @@
                                  SelectedItem="{Binding SelectedStructureItem, Mode=TwoWay}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:StructureTreeItem">
-                                    <DockPanel>
+                                    <DockPanel Background="Transparent" ToolTip.Tip="{Binding ToolTipText}">
                                         <controls:StructureGuides Depth="{Binding Depth}" DockPanel.Dock="Left"/>
                                         <Button Width="16"
                                                 Height="16"

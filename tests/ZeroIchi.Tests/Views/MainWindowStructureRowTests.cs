@@ -195,6 +195,8 @@ public sealed class MainWindowStructureRowTests : IDisposable
             var texts = Texts(window, LongName);
             Assert.StartsWith("Not enough data", texts[2].Text);
             Assert.Equal("(incomplete)", texts[3].Text);
+            var row = texts[0].GetVisualAncestors().OfType<Control>().First(c => ToolTip.GetTip(c) is not null);
+            Assert.Contains("Offset 0x00000002", Assert.IsType<string>(ToolTip.GetTip(row)));
         }
         finally
         {
