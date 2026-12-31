@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using ZeroIchi.Services;
 using ZeroIchi.ViewModels;
@@ -7,6 +8,8 @@ namespace ZeroIchi.Tests.ViewModels;
 
 public sealed class MainWindowViewModelClipboardTests : IDisposable
 {
+    private const string CopyFailed = "クリップボードにコピーできませんでした";
+
     static MainWindowViewModelClipboardTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
@@ -22,8 +25,16 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
 
         var clipboard = new FakeClipboardService();
         var vm = CreateViewModel(clipboard: clipboard);
+        vm.CopyStatusDuration = TimeSpan.FromHours(1);
         await vm.OpenFileAsync(path);
         return (vm, clipboard);
+    }
+
+    private static TaskCompletionSource Failure(Type exceptionType)
+    {
+        var source = new TaskCompletionSource();
+        source.SetException((Exception)Activator.CreateInstance(exceptionType)!);
+        return source;
     }
 
     private static byte[] ReadAll(MainWindowViewModel vm)
@@ -186,6 +197,75 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
 
             Assert.NotSame(original, vm.Document);
             Assert.Equal([0xA0, 0xA1, 0xA2, 0xA3], ReadAll(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(typeof(COMException))]
+    [InlineData(typeof(TimeoutException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    [InlineData(typeof(OperationCanceledException))]
+    public async Task Copy_WhenTheClipboardIsUnavailable_ShowsTheFailure(Type exceptionType)
+    {
+        var (vm, clipboard) = await OpenAsync([0x00, 0x10, 0x20, 0xFF]);
+        try
+        {
+            vm.SelectionLength = 2;
+            clipboard.PendingWrite = Failure(exceptionType);
+
+            await vm.CopyCommand.ExecuteAsync(null);
+
+            Assert.Equal(CopyFailed, vm.CopyStatusText);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Copy_AfterAFailedCopy_HidesTheFailure()
+    {
+        var (vm, clipboard) = await OpenAsync([0x00, 0x10, 0x20, 0xFF]);
+        try
+        {
+            vm.SelectionLength = 2;
+            clipboard.PendingWrite = Failure(typeof(COMException));
+            await vm.CopyCommand.ExecuteAsync(null);
+            Assert.Equal(CopyFailed, vm.CopyStatusText);
+
+            clipboard.PendingWrite = null;
+            await vm.CopyCommand.ExecuteAsync(null);
+
+            Assert.Empty(vm.CopyStatusText);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Cut_WhenTheClipboardIsUnavailable_KeepsTheSelectionAndShowsTheFailure()
+    {
+        var (vm, clipboard) = await OpenAsync([0x00, 0x10, 0x20, 0xFF]);
+        try
+        {
+            vm.SelectionStart = 1;
+            vm.SelectionLength = 2;
+            clipboard.PendingWrite = Failure(typeof(COMException));
+
+            await vm.CutCommand.ExecuteAsync(null);
+
+            Assert.Equal([0x00, 0x10, 0x20, 0xFF], ReadAll(vm));
+            Assert.False(vm.CanUndo);
+            Assert.Equal(1, vm.SelectionStart);
+            Assert.Equal(2, vm.SelectionLength);
+            Assert.Equal(CopyFailed, vm.CopyStatusText);
         }
         finally
         {

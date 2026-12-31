@@ -143,14 +143,27 @@ public partial class MainWindowViewModel
     private static bool IsClipboardUnavailable(Exception ex) =>
         ex is ExternalException or TimeoutException or UnauthorizedAccessException or OperationCanceledException;
 
-    private Task WriteClipboardAsync(byte[] bytes) =>
-        _clipboard.SetBytesAsync(bytes, ToClipboardText(bytes, ClipboardTextMaxBytes));
+    private async Task<bool> TryWriteClipboardAsync(byte[] bytes)
+    {
+        try
+        {
+            await _clipboard.SetBytesAsync(bytes, ToClipboardText(bytes, ClipboardTextMaxBytes));
+        }
+        catch (Exception ex) when (IsClipboardUnavailable(ex))
+        {
+            ShowCopyStatus(Strings.ClipboardCopyFailed);
+            return false;
+        }
+
+        HideCopyStatus();
+        return true;
+    }
 
     [RelayCommand(CanExecute = nameof(CanCopy))]
     private async Task CopyAsync()
     {
         if (ReadSelectedBytes() is { } bytes)
-            await WriteClipboardAsync(bytes);
+            await TryWriteClipboardAsync(bytes);
     }
 
     private static bool CanCopyInspectorValue(string? value) => value is not null;
@@ -197,6 +210,12 @@ public partial class MainWindowViewModel
         CopyStatusText = "";
     }
 
+    private void HideCopyStatus()
+    {
+        _copyStatusCts?.Cancel();
+        CopyStatusText = "";
+    }
+
     [RelayCommand(CanExecute = nameof(CanCut))]
     private async Task CutAsync()
     {
@@ -206,7 +225,7 @@ public partial class MainWindowViewModel
         var cursorPositionBefore = CursorPosition;
         var version = DataVersion;
 
-        await WriteClipboardAsync(bytes);
+        if (!await TryWriteClipboardAsync(bytes)) return;
         if (IsBusy || Document != document || DataVersion != version) return;
 
         EndPendingNibble();
