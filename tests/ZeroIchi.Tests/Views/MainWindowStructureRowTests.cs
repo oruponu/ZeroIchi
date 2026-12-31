@@ -43,6 +43,27 @@ public sealed class MainWindowStructureRowTests : IDisposable
                 size: 3
         """;
 
+    private const string DeepYaml = """
+        meta:
+          id: zi
+        seq:
+          - id: magic
+            contents: ZI
+          - id: top
+            type: level(1)
+        types:
+          level:
+            params:
+              - id: n
+                type: u1
+            seq:
+              - id: value
+                type: u1
+              - id: next
+                type: level(n + 1)
+                if: n < 12
+        """;
+
     private static readonly byte[] Whole = "ZI\u0001\u0002\u0003"u8.ToArray();
     private static readonly byte[] Truncated = "ZI\u0001"u8.ToArray();
 
@@ -52,12 +73,12 @@ public sealed class MainWindowStructureRowTests : IDisposable
 
     public void Dispose() => Directory.Delete(_tempDir, recursive: true);
 
-    private Task RunAsync(bool isMacOS, byte[] data, Action<MainWindowViewModel, MainWindow> test) => HeadlessTestApp.RunAsync(async () =>
+    private Task RunAsync(bool isMacOS, byte[] data, Action<MainWindowViewModel, MainWindow> test, string yaml = Yaml) => HeadlessTestApp.RunAsync(async () =>
     {
         var path = Path.Combine(_tempDir, "a.bin");
         File.WriteAllBytes(path, data);
         var vm = MainWindowViewModelStructureUpdateTests.Create(
-            MainWindowViewModelStructureUpdateTests.Registry(null, Yaml), TimeSpan.Zero);
+            MainWindowViewModelStructureUpdateTests.Registry(null, yaml), TimeSpan.Zero);
         await vm.OpenFileAsync(path);
         await vm.StructureUpdate;
         var theme = new FluentTheme();
@@ -180,4 +201,19 @@ public sealed class MainWindowStructureRowTests : IDisposable
             Localizer.Instance.SetCulture(CultureInfo.GetCultureInfo("ja"));
         }
     });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DeepRows_KeepTheirTexts(bool isMacOS) => RunAsync(isMacOS, [.. "ZI"u8, .. new byte[12]], (vm, window) =>
+    {
+        var deepest = vm.StructureTreeItems.MaxBy(i => i.Depth)!;
+        Assert.Equal((12, "value"), (deepest.Depth, deepest.Name));
+        window.StructureTreeList.ScrollIntoView(deepest);
+        HeadlessTestApp.RunLayout();
+
+        var row = window.StructureTreeList.ContainerFromItem(deepest)!;
+        var texts = row.GetVisualDescendants().OfType<StructureRowPanel>().Single().Children.Cast<TextBlock>().ToList();
+        Assert.All([texts[0], texts[2]], text => Assert.False(IsCut(text) || text.Bounds.Width == 0, $"{text.Text} {text.Bounds}"));
+    }, DeepYaml);
 }
