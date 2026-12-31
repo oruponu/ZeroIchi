@@ -203,6 +203,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             newValue.Changed += OnDocumentContentChanged;
 
         ClearAnalysis();
+        _isFirstTreePending = true;
         ScheduleStructureUpdate(immediate: true);
         UpdateStatusBar();
         UpdateInspector();

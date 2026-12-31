@@ -102,4 +102,36 @@ public sealed class StructureTreeRowsTests
 
         Assert.Equal("magic,aaaa,items[1],cccc,tail", Names(rows));
     }
+
+    private const string BytesYaml = """
+        meta:
+          id: t
+        seq:
+          - id: a
+            type: a
+        types:
+          a:
+            seq:
+              - id: bytes
+                type: u1
+                repeat: eos
+        """;
+
+    [Theory]
+    [InlineData(48, "/a,/a/bytes")]
+    [InlineData(49, "/a")]
+    public void InitialExpansion_OpensWholeLevelsUpToFiftyRows(int count, string expected)
+    {
+        var expanded = StructureTreeRows.InitialExpansion(Parse(BytesYaml, new byte[count]));
+
+        Assert.Equal(expected, string.Join(",", expanded.Order(StringComparer.Ordinal)));
+    }
+
+    [Fact]
+    public void InitialExpansion_IsEmptyWhenTheTopLevelIsAlreadyLong()
+    {
+        var root = Parse(ItemsYaml(), Items(60, [.. Enumerable.Repeat("aaaa\u0001", 60), "\u0003"]));
+
+        Assert.Empty(StructureTreeRows.InitialExpansion(root));
+    }
 }

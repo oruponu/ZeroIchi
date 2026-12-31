@@ -173,6 +173,7 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
         try
         {
+            vm.CollapseStructureTreeCommand.Execute(null);
             vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
             vm.CursorPosition = 3;
             Assert.Same(Item(vm, "b"), vm.SelectedStructureItem);
@@ -198,6 +199,7 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
         try
         {
+            vm.CollapseStructureTreeCommand.Execute(null);
             vm.SelectedStructureItem = Item(vm, selected);
 
             vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
@@ -287,9 +289,6 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         var vm = await OpenWithTheBuiltinFormatsAsync("a.wav", Wav);
         try
         {
-            var chunk = Item(vm, "fmt");
-            if (!chunk.IsExpanded) vm.ToggleExpandCommand.Execute(chunk);
-
             vm.CursorPosition = 16;
 
             Assert.Equal("/chunks/chunks[0]/len_data", vm.SelectedStructureItem?.Key);
@@ -325,8 +324,6 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         var vm = await OpenAsync("a.bin", "ZI\u0005"u8.ToArray(), DeepYaml);
         try
         {
-            vm.ToggleExpandCommand.Execute(Item(vm, "outer"));
-            vm.ToggleExpandCommand.Execute(Item(vm, "inner"));
             Assert.Equal("magic,outer,inner,a", Names(vm));
 
             vm.CollapseStructureTreeCommand.Execute(null);
@@ -347,7 +344,6 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
         try
         {
-            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
             vm.SelectedStructureItem = Item(vm, "b");
 
             vm.CollapseStructureTreeCommand.Execute(null);
@@ -367,7 +363,6 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
         try
         {
-            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
             vm.SelectedStructureItem = Item(vm, "doubled");
 
             vm.CollapseStructureTreeCommand.Execute(null);
@@ -388,6 +383,7 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         vm.CollapseStructureTreeCommand.CanExecuteChanged += (_, _) => states.Add(vm.CollapseStructureTreeCommand.CanExecute(null));
         try
         {
+            vm.CollapseStructureTreeCommand.Execute(null);
             Assert.False(vm.CollapseStructureTreeCommand.CanExecute(null));
 
             vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
@@ -403,6 +399,42 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
             vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
             await vm.NewFileCommand.ExecuteAsync(null);
             Assert.False(states[^1]);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task OpenFile_ExpandsASmallTree()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
+        try
+        {
+            Assert.Equal("magic,hdr,a,b,doubled", Names(vm));
+            Assert.True(vm.CollapseStructureTreeCommand.CanExecute(null));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task OpeningAnotherFile_ResetsTheExpansion()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
+        try
+        {
+            vm.CollapseStructureTreeCommand.Execute(null);
+            var path = Path.Combine(_tempDir, "b.bin");
+            File.WriteAllBytes(path, "ZI\u0007\u0008"u8.ToArray());
+
+            await vm.OpenFileAsync(path);
+            await vm.StructureUpdate;
+
+            Assert.Equal("magic,hdr,a,b,doubled", Names(vm));
         }
         finally
         {

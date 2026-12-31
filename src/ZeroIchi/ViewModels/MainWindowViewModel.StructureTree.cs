@@ -19,6 +19,7 @@ public partial class MainWindowViewModel
     private int _structurePauseCount;
     private bool _structureUpdatePending;
     private HashSet<string> _expandedHint = [];
+    private bool _isFirstTreePending = true;
     private int _busySequence;
     private int _busyOwner;
     private bool _isSyncingSelection;
@@ -188,10 +189,16 @@ public partial class MainWindowViewModel
 
         if (analysis?.Structure is not { } structure)
         {
+            _expandedHint = expanded;
             StructureColors = null;
             return;
         }
 
+        if (_isFirstTreePending)
+        {
+            _isFirstTreePending = false;
+            expanded = StructureTreeRows.InitialExpansion(structure.Root);
+        }
         StructureColors = structure.Colors;
         AddTreeItems(StructureTreeRows.Children(structure.Root, ""), 0, expanded);
         CollapseStructureTreeCommand.NotifyCanExecuteChanged();

@@ -90,6 +90,12 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     private static void ClickExpandButton(MainWindow window, string name) =>
         Click(window, Row(window, name).GetVisualDescendants().OfType<Button>().Single());
 
+    private static void CollapseAll(MainWindowViewModel vm)
+    {
+        vm.CollapseStructureTreeCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static void SelectInsideMagic(MainWindowViewModel vm)
     {
         vm.CursorPosition = 1;
@@ -111,6 +117,7 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     [Fact]
     public Task ClickingTheExpandButton_KeepsTheSelection() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
     {
+        CollapseAll(vm);
         SelectInsideMagic(vm);
 
         ClickExpandButton(window, "hdr");
@@ -122,6 +129,7 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     [Fact]
     public Task CollapsingAndExpandingANode_RestoresTheSelectedChild() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
     {
+        CollapseAll(vm);
         ClickExpandButton(window, "hdr");
         Click(window, Row(window, "len"));
 
@@ -137,6 +145,7 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     [Fact]
     public Task ExpandingANode_AfterClickingItWhileSelected_KeepsItSelected() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
     {
+        CollapseAll(vm);
         vm.CursorPosition = 2;
         Assert.True(Row(window, "hdr").IsSelected);
 
@@ -172,8 +181,6 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     [Fact]
     public Task ClickingCollapseAll_KeepsFocusInTheEditor() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
     {
-        vm.ToggleExpandCommand.Execute(vm.StructureTreeItems.Single(i => i.Name == "hdr"));
-        Dispatcher.UIThread.RunJobs();
         window.HexView.Focus();
         var lostFocus = false;
         window.HexView.LostFocus += (_, _) => lostFocus = true;
@@ -205,7 +212,6 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     [Fact]
     public Task CollapsingAllWithTheKeyboard_MovesFocusToTheSelectedRow() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
     {
-        ClickExpandButton(window, "hdr");
         vm.SelectedStructureItem = vm.StructureTreeItems.Single(i => i.Name == "len");
         window.CollapseStructureButton.Focus(NavigationMethod.Tab);
 
@@ -221,7 +227,6 @@ public sealed class MainWindowStructureTreeTests : IDisposable
     [Fact]
     public Task ClickingCollapseAll_WithTheFocusInTheTree_MovesFocusToTheSelectedRow() => HeadlessTestApp.RunAsync(() => RunAsync((vm, window) =>
     {
-        ClickExpandButton(window, "hdr");
         Click(window, Row(window, "len"));
         Assert.Same(Row(window, "len"), window.FocusManager?.GetFocusedElement());
 

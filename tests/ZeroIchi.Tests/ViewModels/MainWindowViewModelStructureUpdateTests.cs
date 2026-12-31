@@ -318,12 +318,9 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
         await vm.StructureUpdate;
         try
         {
+            vm.CollapseStructureTreeCommand.Execute(null);
             vm.ToggleExpandCommand.Execute(vm.StructureTreeItems.Single(i => i.Name == "hdr"));
             vm.OnByteModified(2, 9, cursorPositionAfter: 2);
-            await vm.StructureUpdate;
-            Assert.Equal("magic,hdr,len", Names(vm));
-
-            await vm.OpenFileAsync(Write("b.bin", "ZI\u0007"u8.ToArray()));
             await vm.StructureUpdate;
             Assert.Equal("magic,hdr,len", Names(vm));
         }
@@ -361,6 +358,7 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
         await vm.StructureUpdate;
         try
         {
+            vm.CollapseStructureTreeCommand.Execute(null);
             vm.ToggleExpandCommand.Execute(vm.StructureTreeItems.Single(i => i.Name == "a"));
             vm.ToggleExpandCommand.Execute(vm.StructureTreeItems.Single(i => i.Name == "b"));
             vm.ToggleExpandCommand.Execute(vm.StructureTreeItems.First(i => i.Name == "inner"));
@@ -627,6 +625,7 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
         await vm.StructureUpdate;
         try
         {
+            vm.CollapseStructureTreeCommand.Execute(null);
             vm.ToggleExpandCommand.Execute(Item(vm, "/items/items[1]"));
             Assert.Equal("magic,a,a,tag,n,a", Names(vm));
 
@@ -649,6 +648,7 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
         await vm.StructureUpdate;
         try
         {
+            vm.CollapseStructureTreeCommand.Execute(null);
             vm.ToggleExpandCommand.Execute(Item(vm, "/items/items[1]"));
 
             vm.OnByteModified(5, 0, cursorPositionAfter: 5);
@@ -663,6 +663,92 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
         }
         finally
         {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task Reparse_KeepsNodesCollapsedByTheUser() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = Create(Registry(null, NestedYaml), TimeSpan.Zero);
+        await vm.OpenFileAsync(Write("a.bin", "ZI\u0005"u8.ToArray()));
+        await vm.StructureUpdate;
+        try
+        {
+            vm.CollapseStructureTreeCommand.Execute(null);
+
+            vm.OnByteModified(2, 9, cursorPositionAfter: 2);
+            await vm.StructureUpdate;
+
+            Assert.Equal("magic,hdr", Names(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task RestoringTheSignature_RestoresTheExpansion() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = Create(Registry(null, ItemsYaml), TimeSpan.Zero);
+        await vm.OpenFileAsync(Write("a.bin", "ZIa\u0001b\u0002"u8.ToArray()));
+        await vm.StructureUpdate;
+        try
+        {
+            vm.ToggleExpandCommand.Execute(Item(vm, "/items/items[0]"));
+            Assert.Equal("magic,a,b,tag,n", Names(vm));
+
+            vm.OnByteModified(0, 0, cursorPositionAfter: 0);
+            await vm.StructureUpdate;
+            Assert.Empty(vm.StructureTreeItems);
+
+            vm.OnByteModified(0, (byte)'Z', cursorPositionAfter: 0);
+            await vm.StructureUpdate;
+            Assert.Equal("magic,a,b,tag,n", Names(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task EditingBeforeTheFirstTree_StillUsesTheInitialExpansion() => HeadlessTestApp.RunAsync(async () =>
+    {
+        const string yaml = """
+            meta:
+              id: zi
+              ks-opaque-types: true
+            seq:
+              - id: magic
+                contents: ZI
+              - id: wait
+                type: gate
+              - id: hdr
+                type: hdr
+            types:
+              hdr:
+                seq:
+                  - id: len
+                    type: u1
+            """;
+        var gate = new GateNative();
+        var vm = Create(Registry(gate, yaml), TimeSpan.Zero);
+        await vm.OpenFileAsync(Write("a.bin", "ZI\u0005"u8.ToArray()));
+        try
+        {
+            await WaitUntil(() => gate.Entered.IsSet);
+
+            vm.OnByteModified(2, 9, cursorPositionAfter: 2);
+            gate.Release.Set();
+            await vm.StructureUpdate;
+
+            Assert.Equal("magic,wait,hdr,len", Names(vm));
+        }
+        finally
+        {
+            gate.Release.Set();
             await vm.DisposeDocumentAsync();
         }
     });
