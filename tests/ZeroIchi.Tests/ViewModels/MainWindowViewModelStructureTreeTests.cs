@@ -299,4 +299,114 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
             await vm.DisposeDocumentAsync();
         }
     }
+
+    private const string DeepYaml = """
+        meta:
+          id: zi
+        seq:
+          - id: magic
+            contents: ZI
+          - id: outer
+            type: outer
+        types:
+          outer:
+            seq:
+              - id: inner
+                type: inner
+          inner:
+            seq:
+              - id: a
+                type: u1
+        """;
+
+    [Fact]
+    public async Task CollapseAll_LeavesOnlyTheTopRows()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005"u8.ToArray(), DeepYaml);
+        try
+        {
+            vm.ToggleExpandCommand.Execute(Item(vm, "outer"));
+            vm.ToggleExpandCommand.Execute(Item(vm, "inner"));
+            Assert.Equal("magic,outer,inner,a", Names(vm));
+
+            vm.CollapseStructureTreeCommand.Execute(null);
+            Assert.Equal("magic,outer", Names(vm));
+
+            vm.ToggleExpandCommand.Execute(Item(vm, "outer"));
+            Assert.Equal("magic,outer,inner", Names(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task CollapseAll_SelectsTheVisibleNodeAtTheCursor()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
+        try
+        {
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            vm.SelectedStructureItem = Item(vm, "b");
+
+            vm.CollapseStructureTreeCommand.Execute(null);
+
+            Assert.Same(Item(vm, "hdr"), vm.SelectedStructureItem);
+            Assert.Equal((3L, 3L, 1L), (vm.CursorPosition, vm.SelectionStart, vm.SelectionLength));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task CollapseAll_KeepsAPickedTopNode()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
+        try
+        {
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            vm.SelectedStructureItem = Item(vm, "doubled");
+
+            vm.CollapseStructureTreeCommand.Execute(null);
+
+            Assert.Same(Item(vm, "doubled"), vm.SelectedStructureItem);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task CollapseAll_IsDisabledWhenNothingIsExpanded()
+    {
+        var vm = await OpenAsync("a.bin", "ZI\u0005\u0006"u8.ToArray(), NestedYaml);
+        var states = new List<bool>();
+        vm.CollapseStructureTreeCommand.CanExecuteChanged += (_, _) => states.Add(vm.CollapseStructureTreeCommand.CanExecute(null));
+        try
+        {
+            Assert.False(vm.CollapseStructureTreeCommand.CanExecute(null));
+
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            Assert.True(states[^1]);
+
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            Assert.False(states[^1]);
+
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            vm.CollapseStructureTreeCommand.Execute(null);
+            Assert.False(states[^1]);
+
+            vm.ToggleExpandCommand.Execute(Item(vm, "hdr"));
+            await vm.NewFileCommand.ExecuteAsync(null);
+            Assert.False(states[^1]);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
 }

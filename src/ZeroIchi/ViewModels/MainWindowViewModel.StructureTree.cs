@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ZeroIchi.Models;
@@ -193,6 +194,7 @@ public partial class MainWindowViewModel
 
         StructureColors = structure.Colors;
         AddTreeItems(StructureTreeRows.Children(structure.Root, ""), 0, expanded);
+        CollapseStructureTreeCommand.NotifyCanExecuteChanged();
         SyncStructureTreeSelection(CursorPosition);
     }
 
@@ -209,6 +211,7 @@ public partial class MainWindowViewModel
     {
         SelectedStructureItem = null;
         StructureTreeItems.Clear();
+        CollapseStructureTreeCommand.NotifyCanExecuteChanged();
     }
 
     private void RefreshStructureTreeText()
@@ -292,7 +295,39 @@ public partial class MainWindowViewModel
                 StructureTreeItems.Insert(insertIndex++, CreateTreeItem(row, item.Depth + 1, isExpanded: false));
         }
 
-        // A picked node keeps the selection, which would otherwise move to a child at the same offset
+        CollapseStructureTreeCommand.NotifyCanExecuteChanged();
+        ReselectStructureItem();
+    }
+
+    private bool CanCollapseStructureTree => StructureTreeItems.Any(i => i is { HasChildren: true, IsExpanded: true });
+
+    // Removing the rows one by one would be slow when there are many
+    [RelayCommand(CanExecute = nameof(CanCollapseStructureTree))]
+    private void CollapseStructureTree()
+    {
+        var selected = SelectedStructureItem;
+        List<StructureTreeItem> top = [.. StructureTreeItems.Where(i => i.Depth == 0)];
+        _isSyncingSelection = true;
+        try
+        {
+            ClearStructureItems();
+            foreach (var item in top)
+            {
+                item.IsExpanded = false;
+                StructureTreeItems.Add(item);
+            }
+            if (selected is { Depth: 0 }) SelectedStructureItem = selected;
+        }
+        finally
+        {
+            _isSyncingSelection = false;
+        }
+        ReselectStructureItem();
+    }
+
+    // A picked node keeps the selection, which would otherwise move to a child at the same offset
+    private void ReselectStructureItem()
+    {
         if (!_isStructureItemPicked || SelectedStructureItem is not { } selected || !StructureTreeItems.Contains(selected))
             SyncStructureTreeSelection(CursorPosition);
     }
