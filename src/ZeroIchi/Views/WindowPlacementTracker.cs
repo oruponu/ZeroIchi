@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using System;
 using System.IO;
 using System.Linq;
+using ZeroIchi.Controls;
 using ZeroIchi.Models;
 using ZeroIchi.Services;
 
@@ -14,17 +15,20 @@ public sealed class WindowPlacementTracker
     private readonly Window _window;
     private readonly IWindowPlacementStore _store;
     private readonly SidePanels? _sidePanels;
+    private readonly HexViewControl? _hexView;
     private PixelPoint _position;
     private Size _size;
     private PixelPoint _previousPosition;
     private Size _previousSize;
     private bool _isMaximized;
 
-    private WindowPlacementTracker(Window window, IWindowPlacementStore store, SidePanels? sidePanels)
+    private WindowPlacementTracker(Window window, IWindowPlacementStore store, SidePanels? sidePanels,
+        HexViewControl? hexView)
     {
         _window = window;
         _store = store;
         _sidePanels = sidePanels;
+        _hexView = hexView;
 
         if (store.Load() is { } saved)
             Restore(saved);
@@ -42,8 +46,9 @@ public sealed class WindowPlacementTracker
         window.Closed += (_, _) => Save();
     }
 
-    public static void Attach(Window window, IWindowPlacementStore store, SidePanels? sidePanels = null) =>
-        _ = new WindowPlacementTracker(window, store, sidePanels);
+    public static void Attach(Window window, IWindowPlacementStore store, SidePanels? sidePanels = null,
+        HexViewControl? hexView = null) =>
+        _ = new WindowPlacementTracker(window, store, sidePanels, hexView);
 
     private void Restore(WindowPlacement saved)
     {
@@ -63,6 +68,7 @@ public sealed class WindowPlacementTracker
             _window.WindowState = WindowState.Maximized;
 
         _sidePanels?.Restore(saved.StructureWidth, saved.InspectorWidth);
+        _hexView?.FontSize = EditorFontSize.Normalize(saved.EditorFontSize);
     }
 
     // Win32 reports the new bounds before the window state changes when maximizing or restoring
@@ -112,7 +118,7 @@ public sealed class WindowPlacementTracker
         try
         {
             _store.Save(new WindowPlacement(_position.X, _position.Y, _size.Width, _size.Height, _isMaximized,
-                _sidePanels?.StructureWidth, _sidePanels?.InspectorWidth));
+                _sidePanels?.StructureWidth, _sidePanels?.InspectorWidth, _hexView?.FontSize));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

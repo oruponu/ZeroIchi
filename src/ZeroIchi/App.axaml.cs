@@ -70,7 +70,7 @@ public sealed partial class App : Application
                 MacMenuBuilder.AddAppMenuItems(NativeMenu.GetMenu(this)!, viewModel);
             window.StartupFilePath = GetStartupFilePath(desktop.Args);
             WindowPlacementTracker.Attach(window, new JsonWindowPlacementStore(JsonWindowPlacementStore.DefaultPath),
-                window.SidePanels);
+                window.SidePanels, window.HexView);
             desktop.MainWindow = window;
         }
 

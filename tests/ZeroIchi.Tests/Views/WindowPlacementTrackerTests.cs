@@ -322,6 +322,47 @@ public sealed class WindowPlacementTrackerTests
     });
 
     [Fact]
+    public Task SavedFontSize_IsRestored() => HeadlessTestApp.RunAsync(() =>
+    {
+        var window = new MainWindow { DataContext = CreateViewModel() };
+        var store = new InMemoryWindowPlacementStore { Placement = PlacementWithPanelWidths with { EditorFontSize = 20 } };
+
+        WindowPlacementTracker.Attach(window, store, window.SidePanels, window.HexView);
+
+        Assert.Equal(20, window.HexView.FontSize);
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0.0)]
+    [InlineData(7.0)]
+    [InlineData(33.0)]
+    public Task MissingOrUnusableFontSize_IsTheDefault(double? fontSize) => HeadlessTestApp.RunAsync(() =>
+    {
+        var window = new MainWindow { DataContext = CreateViewModel() };
+        var store = new InMemoryWindowPlacementStore { Placement = PlacementWithPanelWidths with { EditorFontSize = fontSize } };
+
+        WindowPlacementTracker.Attach(window, store, window.SidePanels, window.HexView);
+
+        Assert.Equal(13, window.HexView.FontSize);
+        Assert.Equal((360, 300), (window.SidePanels.StructureWidth, window.SidePanels.InspectorWidth));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Closing_SavesTheFontSize() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var window = new MainWindow { DataContext = CreateViewModel() };
+        var store = new InMemoryWindowPlacementStore();
+        WindowPlacementTracker.Attach(window, store, window.SidePanels, window.HexView);
+
+        var saved = await ShowAndCloseAsync(window, store, () => window.HexView.FontSize = 18);
+
+        Assert.Equal(18, saved!.EditorFontSize);
+    });
+
+    [Fact]
     public Task FailingToSave_DoesNotThrow() => HeadlessTestApp.RunAsync(async () =>
     {
         var window = CreateWindow();

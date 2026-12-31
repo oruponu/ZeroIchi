@@ -48,6 +48,27 @@ public sealed class JsonWindowPlacementStoreTests : IDisposable
     }
 
     [Fact]
+    public void Save_ThenLoad_RoundTripsTheFontSize()
+    {
+        var placement = new WindowPlacement(10, 20, 800, 600, IsMaximized: false, EditorFontSize: 20);
+
+        new JsonWindowPlacementStore(StorePath).Save(placement);
+
+        Assert.Equal(placement, new JsonWindowPlacementStore(StorePath).Load());
+    }
+
+    [Fact]
+    public void Load_WithoutTheFontSize_KeepsTheRest()
+    {
+        var placement = LoadFrom(
+            """{ "x": 10, "y": 20, "width": 800, "height": 600, "isMaximized": true, "structureWidth": 360, "inspectorWidth": 300 }""");
+
+        Assert.Equal(
+            new WindowPlacement(10, 20, 800, 600, IsMaximized: true, StructureWidth: 360, InspectorWidth: 300, EditorFontSize: null),
+            placement);
+    }
+
+    [Fact]
     public void Save_WritesCamelCaseJson()
     {
         new JsonWindowPlacementStore(StorePath).Save(new WindowPlacement(10, 20, 800, 600, IsMaximized: false));
