@@ -1,13 +1,13 @@
 # ZeroIchi
 
-クロスプラットフォーム対応のバイナリエディタ
+クロスプラットフォーム対応のバイナリエディター
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Status](https://img.shields.io/badge/status-WIP-yellow)
 
 ## 概要
 
-ZeroIchi は、[Avalonia UI](https://avaloniaui.net/) ベースのバイナリエディタです。
+ZeroIchi は、[Avalonia UI](https://avaloniaui.net/) ベースのバイナリエディターです。
 
 ![Screenshot](docs/screenshot.png)
 
