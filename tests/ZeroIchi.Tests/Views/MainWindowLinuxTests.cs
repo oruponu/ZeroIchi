@@ -70,6 +70,18 @@ public sealed class MainWindowLinuxTests
     });
 
     [Fact]
+    public Task Linux_DefaultSize_LeavesTheContentAsLargeAsOnWindows() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var onWindows = new MainWindow(isMacOS: false);
+        var window = new MainWindow(isMacOS: false, isLinux: true) { DataContext = CreateViewModel() };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new Size(onWindows.Width, onWindows.Height), window.ClientSize.Deflate(window.Padding));
+        await HeadlessTestApp.CloseAsync(window);
+    });
+
+    [Fact]
     public Task Linux_CutsOffContentThatIsWiderThanTheFrame() => RunWithThemeAsync(500, window =>
     {
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();

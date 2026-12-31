@@ -11,6 +11,7 @@
         <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#26FFFFFF"/>
 
         <Thickness x:Key="WindowShadowThickness">10</Thickness>
+        <Thickness x:Key="WindowContentInset">11</Thickness>
         <SolidColorBrush x:Key="WindowFrameBackground" Color="#FF202020"/>
 
         <!--  Avalonia turns the frame and shadow thickness into the area that resizes the window  -->
@@ -41,7 +42,7 @@
 
     <!--  The padding is the frame and shadow thickness of the decorations, which are gone in these two states  -->
     <Style Selector="Window[ExtendClientAreaToDecorationsHint=True]">
-        <Setter Property="Padding" Value="11"/>
+        <Setter Property="Padding" Value="{StaticResource WindowContentInset}"/>
     </Style>
     <Style Selector="Window[ExtendClientAreaToDecorationsHint=True] /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="ClipToBounds" Value="True"/>

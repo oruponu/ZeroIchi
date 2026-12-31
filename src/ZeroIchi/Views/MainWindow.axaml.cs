@@ -115,6 +115,10 @@ public sealed partial class MainWindow : Window, IShellWindow
         ExtendClientAreaToDecorationsHint = false;
         Styles.Add(new LinuxStyles());
         ExtendClientAreaToDecorationsHint = true;
+        // The frame and the shadow take their space from the content
+        var inset = (Thickness)this.FindResource("WindowContentInset")!;
+        Width += inset.Left + inset.Right;
+        Height += inset.Top + inset.Bottom;
         LinuxFrameExtents.Attach(this);
         LinuxTitleBar.Attach(TitleBar, BeginMoveDrag, ToggleMaximized);
     }
