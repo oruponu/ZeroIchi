@@ -1,6 +1,8 @@
 using System.Text;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Themes.Fluent;
 using ZeroIchi.Controls;
 using ZeroIchi.ViewModels;
@@ -77,6 +79,9 @@ public abstract class HexViewScrollTest : IDisposable
         }
     }
 
+    private static IResourceProvider LoadAppResource(string name) =>
+        new ResourceInclude((Uri?)null) { Source = new Uri($"avares://ZeroIchi/Views/{name}.axaml") };
+
     protected Task RunAsync(int bytesPerLine, Action<Editor> test, double width = 1400) =>
         HeadlessTestApp.RunAsync(async () =>
         {
@@ -87,6 +92,9 @@ public abstract class HexViewScrollTest : IDisposable
             // Without a theme, the ScrollViewer neither clamps the offset nor shows scroll bars
             var theme = new FluentTheme();
             Application.Current!.Styles.Add(theme);
+            var resources = Application.Current.Resources.MergedDictionaries;
+            var appResources = new[] { "Icons", "ScrollBarTheme" }.Select(LoadAppResource).ToList();
+            appResources.ForEach(resources.Add);
             var window = new MainWindow(isMacOS: false) { DataContext = vm, Width = width, Height = 500 };
             window.Show();
             window.HexView.BytesPerLine = bytesPerLine;
@@ -100,6 +108,7 @@ public abstract class HexViewScrollTest : IDisposable
                 await vm.DisposeDocumentAsync();
                 await CloseAsync(window);
                 Application.Current!.Styles.Remove(theme);
+                appResources.ForEach(resource => resources.Remove(resource));
             }
         });
 }

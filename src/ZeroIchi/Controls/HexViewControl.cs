@@ -397,10 +397,15 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     protected override Size MeasureOverride(Size availableSize)
     {
         UpdateScrollExtent();
-        _scrollViewport = new Size(availableSize.Width, availableSize.Height);
-        InvalidateScrollable();
-
         return new Size(_scrollExtent.Width, 0);
+    }
+
+    // The viewport is not set during measure, when a panel ignores a scroll bar appearing or disappearing
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        _scrollViewport = finalSize;
+        InvalidateScrollable();
+        return finalSize;
     }
 
     public override void Render(DrawingContext context)
