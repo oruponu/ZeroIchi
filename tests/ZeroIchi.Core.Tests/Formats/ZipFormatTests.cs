@@ -72,9 +72,9 @@ public sealed class ZipFormatTests
         Assert.Equal("4294967295", Node(root, "sections/sections[0]/body/header/len_body_compressed").Description);
         Assert.Equal((55L, 3L), (Node(root, "sections/sections[0]/body/body").Offset,
             Node(root, "sections/sections[0]/body/body").Length));
-        Assert.Equal("1542", Node(root, "sections/sections[2]/section_type").Description);
-        Assert.Equal("1798", Node(root, "sections/sections[3]/section_type").Description);
-        Assert.Equal("1541", Node(root, "sections/sections[4]/section_type").Description);
+        Assert.Equal("1542 (zip64_end_of_central_dir)", Node(root, "sections/sections[2]/section_type").Description);
+        Assert.Equal("1798 (zip64_end_of_central_dir_locator)", Node(root, "sections/sections[3]/section_type").Description);
+        Assert.Equal("1541 (end_of_central_dir)", Node(root, "sections/sections[4]/section_type").Description);
     }
 
     [Fact]

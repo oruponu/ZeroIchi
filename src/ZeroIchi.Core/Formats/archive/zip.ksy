@@ -45,18 +45,27 @@ types:
         contents: 'PK'
       - id: section_type
         type: u2
+        enum: section_type
       - id: body
         type:
           switch-on: section_type
           cases:
-            0x0201: central_dir_entry
-            0x0403: local_file
-            0x0605: end_of_central_dir
-            0x0606: zip64_end_of_central_dir
-            0x0706: zip64_end_of_central_dir_locator
-            0x0807: data_descriptor
+            'section_type::central_dir_entry': central_dir_entry
+            'section_type::local_file': local_file
+            'section_type::end_of_central_dir': end_of_central_dir
+            'section_type::zip64_end_of_central_dir': zip64_end_of_central_dir
+            'section_type::zip64_end_of_central_dir_locator': zip64_end_of_central_dir_locator
+            'section_type::data_descriptor': data_descriptor
         # A split archive starts with this signature alone (APPNOTE.TXT - 8.5.3)
-        if: section_type != 0x0807 or _io.pos != 4
+        if: section_type != section_type::data_descriptor or _io.pos != 4
+    enums:
+      section_type:
+        0x0201: central_dir_entry
+        0x0403: local_file
+        0x0605: end_of_central_dir
+        0x0606: zip64_end_of_central_dir
+        0x0706: zip64_end_of_central_dir_locator
+        0x0807: data_descriptor
   data_descriptor:
     seq:
       - id: crc32
