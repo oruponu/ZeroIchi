@@ -59,6 +59,10 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         AvaloniaProperty.Register<HexViewControl, int>(nameof(BytesPerLine), defaultValue: DefaultBytesPerLine,
             validate: value => value is >= 1 and <= MaxBytesPerLine);
 
+    public static readonly StyledProperty<double> FontSizeProperty =
+        AvaloniaProperty.Register<HexViewControl, double>(nameof(FontSize), defaultValue: EditorFontSize.Default,
+            validate: value => value is >= EditorFontSize.Min and <= EditorFontSize.Max);
+
     public static readonly RoutedEvent<ByteModifiedEventArgs> ByteModifiedEvent =
         RoutedEvent.Register<HexViewControl, ByteModifiedEventArgs>(nameof(ByteModified), RoutingStrategies.Bubble);
 
@@ -70,7 +74,6 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     private const int BytesPerGroup = 8;
     private const int HexCharsPerGroup = BytesPerGroup * 3 + 1;
     private const string MonoFontFamily = "fonts:App#Roboto Mono";
-    private const double FontSize = 13;
     private const double CellPaddingX = 4;
     private const double CellPaddingY = 2;
     private const double HighlightCornerRadius = 4;
@@ -97,11 +100,12 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         AffectsRender<HexViewControl>(DocumentProperty, DataVersionProperty, CursorPositionProperty,
             SelectionStartProperty, SelectionLengthProperty,
             SearchMatchOffsetsProperty, SearchMatchLengthProperty, CurrentSearchMatchOffsetProperty,
-            StructureColorsProperty, TextEncodingProperty, BytesPerLineProperty);
-        AffectsMeasure<HexViewControl>(DocumentProperty, DataVersionProperty, BytesPerLineProperty);
+            StructureColorsProperty, TextEncodingProperty, BytesPerLineProperty, FontSizeProperty);
+        AffectsMeasure<HexViewControl>(DocumentProperty, DataVersionProperty, BytesPerLineProperty, FontSizeProperty);
     }
 
     private int _bytesPerLine = DefaultBytesPerLine;
+    private double _fontSize = EditorFontSize.Default;
     private double _charWidth;
     private int _offsetChars = 8;
     private string _offsetFormat = "X8";
@@ -230,6 +234,12 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         set => SetValue(BytesPerLineProperty, value);
     }
 
+    public double FontSize
+    {
+        get => GetValue(FontSizeProperty);
+        set => SetValue(FontSizeProperty, value);
+    }
+
     public event EventHandler<ByteModifiedEventArgs>? ByteModified
     {
         add => AddHandler(ByteModifiedEvent, value);
@@ -260,6 +270,13 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         else if (change.Property == BytesPerLineProperty)
         {
             OnBytesPerLineChanged(change.GetOldValue<int>(), change.GetNewValue<int>());
+        }
+        else if (change.Property == FontSizeProperty)
+        {
+            _fontSize = change.GetNewValue<double>();
+            _metricsValid = false;
+            UpdateScrollExtent();
+            InvalidateScrollable();
         }
         else if (change.Property == DataVersionProperty)
         {
@@ -316,7 +333,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         if (_metricsValid) return;
 
         var formatted = new FormattedText("0", System.Globalization.CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight, MonospaceTypeface, FontSize, Brushes.White);
+            FlowDirection.LeftToRight, MonospaceTypeface, _fontSize, Brushes.White);
         _charWidth = formatted.Width;
         _lineHeight = Math.Ceiling(formatted.Height);
         _baseline = formatted.Baseline;

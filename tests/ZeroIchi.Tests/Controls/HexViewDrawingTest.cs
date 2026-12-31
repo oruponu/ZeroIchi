@@ -43,6 +43,15 @@ public abstract class HexViewDrawingTest : IDisposable
 
         public long Cursor => vm.CursorPosition;
 
+        public double FontSize
+        {
+            set
+            {
+                _view.FontSize = value;
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+
         public void Edit(long offset) => vm.OnByteModified(offset, (byte)'b', OtherRow);
 
         public void Select(long cursor, long start = 0, long length = 0)

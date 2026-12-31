@@ -385,7 +385,7 @@ public partial class HexViewControl
             glyphs[k] = new GlyphInfo(_glyphIndices[chars[k]], k, advance);
         }
 
-        using var run = new GlyphRun(MonospaceTypeface.GlyphTypeface, FontSize, chars.ToArray(), glyphs,
+        using var run = new GlyphRun(MonospaceTypeface.GlyphTypeface, _fontSize, chars.ToArray(), glyphs,
             new Point(xs[0], y + _baseline));
         context.DrawGlyphRun(brush, run);
     }
@@ -437,9 +437,9 @@ public partial class HexViewControl
                         _rowBrushes[item.Column], _glyphIndices[item.CodePoint], item.CodePoint, cellX + CellPaddingX);
                     break;
                 case TextColumnItemKind.Glyph:
-                    _textColumnGlyphs.Value.TryResolve(item.CodePoint, out var font, out var glyph, out var advance);
+                    _textColumnGlyphs.Value.TryResolve(item.CodePoint, out var font, out var glyph, out var emAdvance);
                     glyphs[glyphCount++] = new TextColumnGlyph(font!, _rowBrushes[item.Column], glyph, item.CodePoint,
-                        cellX + (item.Span * _asciiCellWidth - advance) / 2);
+                        cellX + (item.Span * _asciiCellWidth - emAdvance * _fontSize) / 2);
                     break;
             }
         }
@@ -476,14 +476,14 @@ public partial class HexViewControl
         }
 
         var first = glyphs[run[0]];
-        using var glyphRun = new GlyphRun(first.Font, FontSize, chars[..charCount].ToArray(), infos,
+        using var glyphRun = new GlyphRun(first.Font, _fontSize, chars[..charCount].ToArray(), infos,
             new Point(first.X, y + _baseline));
         context.DrawGlyphRun(first.Brush, glyphRun);
     }
 
-    private static double GlyphAdvance(GlyphTypeface font, ushort glyph) =>
+    private static double EmAdvance(GlyphTypeface font, ushort glyph) =>
         font.TryGetHorizontalGlyphAdvance(glyph, out var advance)
-            ? advance * FontSize / font.Metrics.DesignEmHeight
+            ? (double)advance / font.Metrics.DesignEmHeight
             : 0;
 
     private static FallbackGlyphResolver<GlyphTypeface> CreateTextColumnGlyphs()
@@ -497,7 +497,7 @@ public partial class HexViewControl
 
         return new FallbackGlyphResolver<GlyphTypeface>(fonts,
             (font, codePoint) => font.CharacterToGlyphMap.GetGlyph(codePoint),
-            GlyphAdvance,
+            EmAdvance,
             ScriptSamples.AskFirst(codePoint => FontManager.Current.TryMatchCharacter(codePoint, FontStyle.Normal,
                 FontWeight.Normal, FontStretch.Normal, null, TextColumnFonts.FallbackCulture, out var typeface)
                 ? OpenMatchedFont(typeface)
