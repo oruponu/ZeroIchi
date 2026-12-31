@@ -378,19 +378,20 @@
                         <ListBox x:Name="StructureTreeList"
                                  AutoScrollToSelectedItem="False"
                                  Background="Transparent"
-                                 ItemContainerTheme="{StaticResource StructureTreeItemTheme}"
+                                 ItemContainerTheme="{StaticResource StructureTreeRowTheme}"
                                  ItemsSource="{Binding StructureTreeItems}"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  SelectedItem="{Binding SelectedStructureItem, Mode=TwoWay}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:StructureTreeItem">
-                                    <StackPanel Orientation="Horizontal" Spacing="0">
-                                        <controls:StructureGuides Depth="{Binding Depth}"/>
+                                    <DockPanel>
+                                        <controls:StructureGuides Depth="{Binding Depth}" DockPanel.Dock="Left"/>
                                         <Button Width="16"
                                                 Height="16"
                                                 VerticalAlignment="Center"
                                                 Command="{Binding ToggleExpandCommand}"
                                                 CommandParameter="{Binding}"
+                                                DockPanel.Dock="Left"
                                                 IsVisible="{Binding HasChildren}"
                                                 Theme="{StaticResource StructureTreeExpanderTheme}">
                                             <TextBlock VerticalAlignment="Center"
@@ -398,24 +399,46 @@
                                                        Text="{Binding ExpandIcon}"
                                                        TextAlignment="Center"/>
                                         </Button>
-                                        <Panel Width="16" IsVisible="{Binding !HasChildren}"/>
+                                        <Panel Width="16"
+                                               DockPanel.Dock="Left"
+                                               IsVisible="{Binding !HasChildren}"/>
                                         <PathIcon Width="10"
                                                   Height="10"
                                                   Margin="2,0,6,0"
                                                   Data="{Binding Icon, Converter={x:Static views:StructureIconConverters.ToGeometry}}"
+                                                  DockPanel.Dock="Left"
                                                   Foreground="{Binding IconForeground}"/>
-                                        <TextBlock VerticalAlignment="Center"
-                                                   FontSize="11"
-                                                   FontStyle="{Binding FontStyle}"
-                                                   Foreground="#D4D4D4"
-                                                   Text="{Binding Name}"/>
-                                        <TextBlock Margin="6,0,0,0"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="10"
-                                                   FontStyle="{Binding FontStyle}"
-                                                   Foreground="{Binding DescriptionForeground}"
-                                                   Text="{Binding Description}"/>
-                                    </StackPanel>
+                                        <controls:StructureRowPanel>
+                                            <TextBlock FontSize="11"
+                                                       FontStyle="{Binding FontStyle}"
+                                                       Foreground="#D4D4D4"
+                                                       MaxLines="1"
+                                                       Text="{Binding Name}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Margin="6,0,0,0"
+                                                       FontSize="10"
+                                                       FontStyle="{Binding FontStyle}"
+                                                       Foreground="#808080"
+                                                       IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                       MaxLines="1"
+                                                       Text="{Binding Detail}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Margin="8,0,0,0"
+                                                       FontFamily="fonts:App#Roboto Mono"
+                                                       FontSize="11"
+                                                       FontStyle="{Binding FontStyle}"
+                                                       Foreground="{Binding DescriptionForeground}"
+                                                       IsVisible="{Binding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                       MaxLines="1"
+                                                       Text="{Binding Value}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Margin="6,0,0,0"
+                                                       FontSize="10"
+                                                       Foreground="{Binding DescriptionForeground}"
+                                                       IsVisible="{Binding IncompleteMark, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                       Text="{Binding IncompleteMark}"/>
+                                        </controls:StructureRowPanel>
+                                    </DockPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
