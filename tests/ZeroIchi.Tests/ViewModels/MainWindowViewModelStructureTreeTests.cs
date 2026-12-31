@@ -63,6 +63,9 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
 
     private static string Names(MainWindowViewModel vm) => string.Join(",", vm.StructureTreeItems.Select(i => i.Name));
 
+    private static string TopNames(MainWindowViewModel vm) =>
+        string.Join(",", vm.StructureTreeItems.Where(i => i.Depth == 0).Select(i => i.Name));
+
     [Fact]
     public async Task OpenFile_MatchingKsyDefinition_BuildsTheTreeWithTheInterpreter()
     {
@@ -118,7 +121,7 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         var vm = await OpenWithTheBuiltinFormatsAsync("a.png", Png);
         try
         {
-            Assert.Equal("magic,ihdr_len,ihdr_type,ihdr,ihdr_crc,chunks", Names(vm));
+            Assert.Equal("magic,ihdr_len,ihdr_type,ihdr,ihdr_crc,IEND", TopNames(vm));
         }
         finally
         {
@@ -133,7 +136,7 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
         var unknown = await OpenWithTheBuiltinFormatsAsync("b.png", new byte[16]);
         try
         {
-            Assert.Equal("magic,ihdr_len,ihdr_type,ihdr,ihdr_crc,chunks", Names(png));
+            Assert.Equal("magic,ihdr_len,ihdr_type,ihdr,ihdr_crc,IEND", TopNames(png));
             Assert.Empty(unknown.StructureTreeItems);
         }
         finally
@@ -250,6 +253,46 @@ public sealed class MainWindowViewModelStructureTreeTests : IDisposable
             vm.SelectedStructureItem = vm.StructureTreeItems.Single(i => i.Name == "magic");
 
             Assert.Equal((0L, 0L, 2L), (vm.CursorPosition, vm.SelectionStart, vm.SelectionLength));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    private static readonly byte[] Wav =
+    [
+        .. "RIFF"u8, 40, 0, 0, 0, .. "WAVE"u8,
+        .. "fmt "u8, 16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1F, 0, 0, 0x40, 0x1F, 0, 0, 1, 0, 8, 0,
+        .. "data"u8, 4, 0, 0, 0, 1, 2, 3, 4,
+    ];
+
+    [Fact]
+    public async Task OpenFile_Wav_ListsTheChunksByName()
+    {
+        var vm = await OpenWithTheBuiltinFormatsAsync("a.wav", Wav);
+        try
+        {
+            Assert.Equal("magic,len_data,form_type,fmt,data", TopNames(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task MovingTheCursor_SelectsTheDeepestNodeInsideAnOmittedList()
+    {
+        var vm = await OpenWithTheBuiltinFormatsAsync("a.wav", Wav);
+        try
+        {
+            var chunk = Item(vm, "fmt");
+            if (!chunk.IsExpanded) vm.ToggleExpandCommand.Execute(chunk);
+
+            vm.CursorPosition = 16;
+
+            Assert.Equal("/chunks/chunks[0]/len_data", vm.SelectedStructureItem?.Key);
         }
         finally
         {

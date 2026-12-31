@@ -23,9 +23,10 @@ public sealed partial class StructureTreeItem(FileStructureNode node, int depth,
     public FileStructureNode Node { get; } = node;
     public int Depth { get; } = depth;
     public string Key { get; init; } = "";
+    public string? OmittedListKey { get; init; }
     public bool HasChildren { get; } = node.HasChildren;
 
-    public string Name => Node.IsUnparsed ? Strings.StructureUnparsed : Node.Name;
+    public string Name => Node.IsUnparsed ? Strings.StructureUnparsed : Node.Heading ?? Node.Name;
 
     public string Description
     {

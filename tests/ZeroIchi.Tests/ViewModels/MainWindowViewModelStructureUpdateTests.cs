@@ -593,4 +593,77 @@ public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
         public Task ShowSettingsAsync() => Task.CompletedTask;
         public Task ShowAboutAsync() => Task.CompletedTask;
     }
+
+    private const string ItemsYaml = """
+        meta:
+          id: zi
+          encoding: ASCII
+        seq:
+          - id: magic
+            contents: ZI
+          - id: items
+            type: item
+            repeat: until
+            repeat-until: 1 / _.n == 0
+        types:
+          item:
+            -webide-representation: '{tag}'
+            seq:
+              - id: tag
+                type: str
+                size: 1
+              - id: n
+                type: u1
+        """;
+
+    private static StructureTreeItem Item(MainWindowViewModel vm, string key) =>
+        vm.StructureTreeItems.Single(i => i.Key == key);
+
+    [Fact]
+    public Task Reparse_KeepsOnlyTheExpandedElementAmongTheSameHeadings() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = Create(Registry(null, ItemsYaml), TimeSpan.Zero);
+        await vm.OpenFileAsync(Write("a.bin", "ZIa\u0001a\u0001a\u0002"u8.ToArray()));
+        await vm.StructureUpdate;
+        try
+        {
+            vm.ToggleExpandCommand.Execute(Item(vm, "/items/items[1]"));
+            Assert.Equal("magic,a,a,tag,n,a", Names(vm));
+
+            vm.OnByteModified(7, 9, cursorPositionAfter: 7);
+            await vm.StructureUpdate;
+
+            Assert.Equal("magic,a,a,tag,n,a", Names(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
+
+    [Fact]
+    public Task Reparse_OpensTheListWhenItCanNoLongerBeOmitted() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = Create(Registry(null, ItemsYaml), TimeSpan.Zero);
+        await vm.OpenFileAsync(Write("a.bin", "ZIa\u0001b\u0002"u8.ToArray()));
+        await vm.StructureUpdate;
+        try
+        {
+            vm.ToggleExpandCommand.Execute(Item(vm, "/items/items[1]"));
+
+            vm.OnByteModified(5, 0, cursorPositionAfter: 5);
+            await vm.StructureUpdate;
+
+            Assert.Equal("magic,items,a,b,tag,n,未解析", Names(vm));
+
+            vm.OnByteModified(5, 2, cursorPositionAfter: 5);
+            await vm.StructureUpdate;
+
+            Assert.Equal("magic,a,b,tag,n", Names(vm));
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    });
 }

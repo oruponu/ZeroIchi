@@ -192,8 +192,7 @@ public partial class MainWindowViewModel
         }
 
         StructureColors = structure.Colors;
-        foreach (var child in structure.Root.Children)
-            AddTreeItem(child, 0, ChildKey("", child), expanded);
+        AddTreeItems(StructureTreeRows.Children(structure.Root, ""), 0, expanded);
         SyncStructureTreeSelection(CursorPosition);
     }
 
@@ -225,6 +224,9 @@ public partial class MainWindowViewModel
         {
             if (item.HasChildren && item.IsExpanded)
                 expanded.Add(item.Key);
+            // Opens the list if the next parse can no longer omit it
+            if (item.OmittedListKey is { } list)
+                expanded.Add(list);
         }
         return expanded;
     }
@@ -247,20 +249,24 @@ public partial class MainWindowViewModel
         ScheduleStructureUpdate(immediate: true);
     }
 
-    private void AddTreeItem(FileStructureNode node, int depth, string key, HashSet<string> expanded)
+    private void AddTreeItems(List<StructureTreeRow> rows, int depth, HashSet<string> expanded)
     {
-        var isExpanded = expanded.Contains(key);
-        var item = new StructureTreeItem(node, depth, isExpanded) { Key = key, ToggleExpandCommand = ToggleExpandCommand };
-        StructureTreeItems.Add(item);
-
-        if (item.IsExpanded)
+        foreach (var row in rows)
         {
-            foreach (var child in node.Children)
-                AddTreeItem(child, depth + 1, ChildKey(key, child), expanded);
+            var item = CreateTreeItem(row, depth, expanded.Contains(row.Key));
+            StructureTreeItems.Add(item);
+            if (item.IsExpanded)
+                AddTreeItems(StructureTreeRows.Children(row.Node, row.Key), depth + 1, expanded);
         }
     }
 
-    private static string ChildKey(string parentKey, FileStructureNode child) => parentKey + "/" + child.Name;
+    private StructureTreeItem CreateTreeItem(StructureTreeRow row, int depth, bool isExpanded) =>
+        new(row.Node, depth, isExpanded)
+        {
+            Key = row.Key,
+            OmittedListKey = row.OmittedListKey,
+            ToggleExpandCommand = ToggleExpandCommand,
+        };
 
     [RelayCommand]
     private void ToggleExpand(StructureTreeItem item)
@@ -282,10 +288,8 @@ public partial class MainWindowViewModel
         {
             item.IsExpanded = true;
             var insertIndex = index + 1;
-            foreach (var child in item.Node.Children)
-            {
-                StructureTreeItems.Insert(insertIndex++, new StructureTreeItem(child, item.Depth + 1) { Key = ChildKey(item.Key, child), ToggleExpandCommand = ToggleExpandCommand });
-            }
+            foreach (var row in StructureTreeRows.Children(item.Node, item.Key))
+                StructureTreeItems.Insert(insertIndex++, CreateTreeItem(row, item.Depth + 1, isExpanded: false));
         }
 
         // A picked node keeps the selection, which would otherwise move to a child at the same offset
