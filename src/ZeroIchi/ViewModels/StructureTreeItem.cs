@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Globalization;
@@ -94,7 +93,6 @@ public sealed partial class StructureTreeItem(FileStructureNode node, int depth,
     }
 
     public FontStyle FontStyle => Node.HasRange ? FontStyle.Normal : FontStyle.Italic;
-    public Thickness Indent => new(Depth * 16, 0, 0, 0);
 
     public IBrush IconForeground => Icon == StructureNodeIcon.Group ? GroupIconBrush : DescriptionForeground;
 

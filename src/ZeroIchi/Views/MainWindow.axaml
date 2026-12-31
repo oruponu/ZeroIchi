@@ -383,9 +383,8 @@
                                  SelectedItem="{Binding SelectedStructureItem, Mode=TwoWay}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:StructureTreeItem">
-                                    <StackPanel Margin="{Binding Indent}"
-                                                Orientation="Horizontal"
-                                                Spacing="0">
+                                    <StackPanel Orientation="Horizontal" Spacing="0">
+                                        <controls:StructureGuides Depth="{Binding Depth}"/>
                                         <Button Width="16"
                                                 Height="16"
                                                 VerticalAlignment="Center"
