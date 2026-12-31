@@ -140,6 +140,9 @@ public partial class MainWindowViewModel
         return bytes;
     }
 
+    private static bool IsClipboardUnavailable(Exception ex) =>
+        ex is ExternalException or TimeoutException or UnauthorizedAccessException or OperationCanceledException;
+
     private Task WriteClipboardAsync(byte[] bytes) =>
         _clipboard.SetBytesAsync(bytes, ToClipboardText(bytes, ClipboardTextMaxBytes));
 
@@ -167,7 +170,7 @@ public partial class MainWindowViewModel
         {
             await _clipboard.SetTextAsync(value);
         }
-        catch (Exception ex) when (ex is ExternalException or TimeoutException)
+        catch (Exception ex) when (IsClipboardUnavailable(ex))
         {
             ShowCopyStatus(Strings.ClipboardCopyFailed);
             return;

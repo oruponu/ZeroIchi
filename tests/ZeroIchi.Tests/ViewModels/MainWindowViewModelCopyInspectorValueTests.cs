@@ -50,11 +50,15 @@ public sealed class MainWindowViewModelCopyInspectorValueTests
         Assert.True(vm.CopyInspectorValueCommand.CanExecute(" "));
     }
 
-    [Fact]
-    public async Task Copy_WhenTheClipboardIsUnavailable_ShowsTheFailure()
+    [Theory]
+    [InlineData(typeof(COMException))]
+    [InlineData(typeof(TimeoutException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    [InlineData(typeof(OperationCanceledException))]
+    public async Task Copy_WhenTheClipboardIsUnavailable_ShowsTheFailure(Type exceptionType)
     {
         var vm = CreateViewModelWith(Never);
-        _clipboard.SetTextResults.Enqueue(Task.FromException(new COMException("OpenClipboard failed.")));
+        _clipboard.SetTextResults.Enqueue(Task.FromException((Exception)Activator.CreateInstance(exceptionType)!));
 
         await vm.CopyInspectorValueCommand.ExecuteAsync("1");
 
