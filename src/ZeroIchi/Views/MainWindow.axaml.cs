@@ -32,6 +32,9 @@ public sealed partial class MainWindow : Window, IShellWindow
     private readonly ICommand _closeWindowCommand;
     private readonly ICommand _minimizeCommand;
     private readonly ICommand _zoomCommand;
+    private readonly ICommand _increaseFontSizeCommand;
+    private readonly ICommand _decreaseFontSizeCommand;
+    private readonly ICommand _resetFontSizeCommand;
 
     public string? StartupFilePath { get; set; }
 
@@ -49,6 +52,9 @@ public sealed partial class MainWindow : Window, IShellWindow
         _closeWindowCommand = new RelayCommand(Close);
         _minimizeCommand = new RelayCommand(() => WindowState = WindowState.Minimized);
         _zoomCommand = new RelayCommand(ToggleMaximized);
+        _increaseFontSizeCommand = new RelayCommand(() => HexView.FontSize = EditorFontSize.Change(HexView.FontSize, 1));
+        _decreaseFontSizeCommand = new RelayCommand(() => HexView.FontSize = EditorFontSize.Change(HexView.FontSize, -1));
+        _resetFontSizeCommand = new RelayCommand(() => HexView.FontSize = EditorFontSize.Default);
         _editRouters = CreateEditRouters();
         InitializeComponent();
         SidePanels = new SidePanels(PanelGrid, StructurePane, StructureGrip, InspectorPane, InspectorGrip, HexView);
@@ -113,15 +119,24 @@ public sealed partial class MainWindow : Window, IShellWindow
         if (IsMacOS && _editRouters.TryGetValue(command, out var router))
             return router;
 
-        return command switch
-        {
-            ShellCommand.CloseWindow => _closeWindowCommand,
-            ShellCommand.Minimize => _minimizeCommand,
-            ShellCommand.Zoom => _zoomCommand,
-            _ when DataContext is MainWindowViewModel vm => ViewModelCommand(vm, command),
-            _ => throw new InvalidOperationException("The window has no view model to resolve commands from."),
-        };
+        if (WindowCommand(command) is { } windowCommand)
+            return windowCommand;
+
+        return DataContext is MainWindowViewModel vm
+            ? ViewModelCommand(vm, command)
+            : throw new InvalidOperationException("The window has no view model to resolve commands from.");
     }
+
+    private ICommand? WindowCommand(ShellCommand command) => command switch
+    {
+        ShellCommand.CloseWindow => _closeWindowCommand,
+        ShellCommand.Minimize => _minimizeCommand,
+        ShellCommand.Zoom => _zoomCommand,
+        ShellCommand.IncreaseFontSize => _increaseFontSizeCommand,
+        ShellCommand.DecreaseFontSize => _decreaseFontSizeCommand,
+        ShellCommand.ResetFontSize => _resetFontSizeCommand,
+        _ => null,
+    };
 
     private static ICommand ViewModelCommand(MainWindowViewModel vm, ShellCommand command) => command switch
     {
@@ -173,12 +188,12 @@ public sealed partial class MainWindow : Window, IShellWindow
             router.NotifyStateChanged();
     }
 
-    // On macOS the native menu handles the other shortcuts, so binding them here too could run them twice.
+    // On macOS the native menu handles the shortcuts it shows, so binding them here too could run them twice.
     private void AddShortcutKeyBindings()
     {
         foreach (var (command, gesture) in ShortcutMap.For(IsMacOS))
         {
-            if (IsMacOS && command != ShellCommand.CloseOverlay)
+            if (IsMacOS && command != ShellCommand.CloseOverlay && gesture.Equals(ShortcutMap.Primary(command, IsMacOS)))
                 continue;
 
             var binding = new KeyBinding { Gesture = gesture };
@@ -188,6 +203,10 @@ public sealed partial class MainWindow : Window, IShellWindow
                 binding.Command = new TextInputAwareCommand(
                     () => _viewModel is { } vm ? ViewModelCommand(vm, command) : null,
                     () => FocusManager?.GetFocusedElement());
+            }
+            else if (WindowCommand(command) is { } windowCommand)
+            {
+                binding.Command = windowCommand;
             }
             else
             {

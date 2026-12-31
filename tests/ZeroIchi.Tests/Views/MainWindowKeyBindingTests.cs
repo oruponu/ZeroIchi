@@ -40,12 +40,20 @@ public sealed class MainWindowKeyBindingTests
     });
 
     [Fact]
-    public Task MacOS_KeyBindingsContainOnlyEscape() => HeadlessTestApp.RunAsync(() =>
+    public Task MacOS_KeyBindingsContainOnlyGesturesOutsideTheMenu() => HeadlessTestApp.RunAsync(() =>
     {
         var window = new MainWindow(isMacOS: true);
 
-        var binding = Assert.Single(window.KeyBindings);
-        Assert.Equal(new KeyGesture(Key.Escape), binding.Gesture);
+        KeyGesture[] expected =
+        [
+            new(Key.Escape),
+            new(Key.OemPlus, KeyModifiers.Meta),
+            new(Key.OemPlus, KeyModifiers.Meta | KeyModifiers.Shift),
+            new(Key.Subtract, KeyModifiers.Meta),
+            new(Key.NumPad0, KeyModifiers.Meta),
+        ];
+        Assert.Equal(expected.Length, window.KeyBindings.Count);
+        Assert.Equal(expected.ToHashSet(), window.KeyBindings.Select(binding => binding.Gesture!).ToHashSet());
         return Task.CompletedTask;
     });
 

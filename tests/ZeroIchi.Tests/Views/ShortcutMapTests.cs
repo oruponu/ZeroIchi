@@ -30,6 +30,11 @@ public sealed class ShortcutMapTests
             (ShellCommand.Paste, "Ctrl+V"),
             (ShellCommand.SelectAll, "Ctrl+A"),
             (ShellCommand.ToggleInsertMode, "Insert"),
+            (ShellCommand.IncreaseFontSize, "Ctrl+OemPlus"),
+            (ShellCommand.IncreaseFontSize, "Ctrl+Shift+OemPlus"),
+            (ShellCommand.DecreaseFontSize, "Ctrl+OemMinus"),
+            (ShellCommand.ResetFontSize, "Ctrl+D0"),
+            (ShellCommand.ResetFontSize, "Ctrl+NumPad0"),
         ];
 
         var actual = ShortcutMap.For(isMacOS: false);
