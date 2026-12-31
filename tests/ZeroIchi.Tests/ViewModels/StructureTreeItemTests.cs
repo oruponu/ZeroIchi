@@ -105,6 +105,9 @@ public sealed class StructureTreeItemTests
 
         Assert.Contains(nameof(StructureTreeItem.Name), names);
         Assert.Contains(nameof(StructureTreeItem.Description), names);
+        Assert.Contains(nameof(StructureTreeItem.Detail), names);
+        Assert.Contains(nameof(StructureTreeItem.Value), names);
+        Assert.Contains(nameof(StructureTreeItem.IncompleteMark), names);
     }
 
     [Fact]
@@ -166,19 +169,19 @@ public sealed class StructureTreeItemTests
             Children = hasChildren ? [new FileStructureNodeInfo { Name = "c", Offset = 0, Length = 1 }] : [],
         };
 
-    public static TheoryData<string, StructureNodeIcon> Rows => new()
+    public static TheoryData<string, StructureNodeIcon, string, string, string> Rows => new()
     {
-        { "group", StructureNodeIcon.Group },
-        { "group without a range", StructureNodeIcon.Group },
-        { "empty group", StructureNodeIcon.Group },
-        { "text", StructureNodeIcon.Text },
-        { "incomplete number", StructureNodeIcon.Number },
-        { "short bytes", StructureNodeIcon.Bytes },
-        { "long bytes", StructureNodeIcon.Bytes },
-        { "computed", StructureNodeIcon.None },
-        { "number with an error", StructureNodeIcon.Number },
-        { "group with an error", StructureNodeIcon.Group },
-        { "unparsed", StructureNodeIcon.None },
+        { "group", StructureNodeIcon.Group, "x y", "172.3 KB", "" },
+        { "group without a range", StructureNodeIcon.Group, "", "", "" },
+        { "empty group", StructureNodeIcon.Group, "", "0 B", "" },
+        { "text", StructureNodeIcon.Text, "", "RIFF", "" },
+        { "incomplete number", StructureNodeIcon.Number, "", "16", "(未完了)" },
+        { "short bytes", StructureNodeIcon.Bytes, "", SixteenBytes, "" },
+        { "long bytes", StructureNodeIcon.Bytes, "", "172.3 KB", "" },
+        { "computed", StructureNodeIcon.None, "", "true", "" },
+        { "number with an error", StructureNodeIcon.Number, "", "5  broken", "" },
+        { "group with an error", StructureNodeIcon.Group, "x y", "broken", "" },
+        { "unparsed", StructureNodeIcon.None, "", "broken", "" },
     };
 
     private static FileStructureNodeInfo RowInfo(string row) => row switch
@@ -199,9 +202,11 @@ public sealed class StructureTreeItemTests
 
     [Theory]
     [MemberData(nameof(Rows))]
-    public void Row_ShowsTheNodeByItsKind(string row, StructureNodeIcon icon)
+    public void Row_ShowsTheNodeByItsKind(string row, StructureNodeIcon icon, string detail, string value, string mark)
     {
-        Assert.Equal(icon, new StructureTreeItem(Node(RowInfo(row)), 0).Icon);
+        var item = new StructureTreeItem(Node(RowInfo(row)), 0);
+
+        Assert.Equal((icon, detail, value, mark), (item.Icon, item.Detail, item.Value, item.IncompleteMark));
     }
 
     [Theory]
@@ -216,5 +221,17 @@ public sealed class StructureTreeItemTests
 
         Assert.Equal(Color.Parse(color), brush.Color);
         Assert.IsAssignableFrom<IImmutableBrush>(brush);
+    }
+
+    [Theory]
+    [InlineData("a\r\nb\nc")]
+    [InlineData("a\vb\fc")]
+    [InlineData("a\u2028b\u2029c")]
+    public void Row_ShowsLineBreaksAsSpaces(string text)
+    {
+        var value = new StructureTreeItem(Node(Info(text, ValueKind.Ascii)), 0);
+        var detail = new StructureTreeItem(Node(Info(text, hasChildren: true)), 0);
+
+        Assert.Equal(("a b c", "a b c"), (value.Value, detail.Detail));
     }
 }
