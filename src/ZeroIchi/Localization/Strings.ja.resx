@@ -85,6 +85,9 @@
   <data name="StructureIncomplete" xml:space="preserve">
     <value>(未完了)</value>
   </data>
+  <data name="StructureNodeRange" xml:space="preserve">
+    <value>オフセット 0x{0}  サイズ {1}</value>
+  </data>
   <data name="FileStructurePosition" xml:space="preserve">
     <value>位置 0x{0}</value>
   </data>

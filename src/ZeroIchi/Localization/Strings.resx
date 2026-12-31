@@ -85,6 +85,9 @@
   <data name="StructureIncomplete" xml:space="preserve">
     <value>(incomplete)</value>
   </data>
+  <data name="StructureNodeRange" xml:space="preserve">
+    <value>Offset 0x{0}  Size {1}</value>
+  </data>
   <data name="FileStructurePosition" xml:space="preserve">
     <value>offset 0x{0}</value>
   </data>

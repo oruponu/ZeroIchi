@@ -1,7 +1,11 @@
 using Avalonia.Media;
 using System.Globalization;
+using System.Text;
 using ZeroIchi.Localization;
+using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.FileStructure;
+using ZeroIchi.Models.FileStructure.Ksy.Model;
+using ZeroIchi.Models.FileStructure.Ksy.Runtime;
 using ZeroIchi.ViewModels;
 
 namespace ZeroIchi.Tests.ViewModels;
@@ -108,6 +112,7 @@ public sealed class StructureTreeItemTests
         Assert.Contains(nameof(StructureTreeItem.Detail), names);
         Assert.Contains(nameof(StructureTreeItem.Value), names);
         Assert.Contains(nameof(StructureTreeItem.IncompleteMark), names);
+        Assert.Contains(nameof(StructureTreeItem.ToolTipText), names);
     }
 
     [Fact]
@@ -223,6 +228,57 @@ public sealed class StructureTreeItemTests
         Assert.IsAssignableFrom<IImmutableBrush>(brush);
     }
 
+    private static StructureTreeItem Parsed(string yaml, byte[] data, string name)
+    {
+        var root = KsyInterpreter.Parse(KsyModelBuilder.Parse(yaml).Format!, new ArrayByteBuffer(data));
+        var row = StructureTreeRows.Children(root, "").Single(r => r.Node.Name == name);
+        return new StructureTreeItem(row.Node, 0);
+    }
+
+    [Fact]
+    public void ToolTipText_ShowsTheOriginalNameAndTheRange()
+    {
+        const string yaml = """
+            meta:
+              id: t
+              encoding: ASCII
+            seq:
+              - id: head
+                size: 12
+              - id: chunks
+                type: chunk
+                repeat: eos
+              - id: tail
+                size-eos: true
+            instances:
+              answer:
+                value: 42
+            types:
+              chunk:
+                -webide-representation: '{id}'
+                seq:
+                  - id: id
+                    type: str
+                    size: 4
+                  - id: data
+                    size: 20
+            """;
+        byte[] data = [.. new byte[12], .. Encoding.ASCII.GetBytes("fmt "), .. new byte[20]];
+
+        var chunk = Parsed(yaml, data, "chunks[0]");
+        Assert.Equal("fmt", chunk.Name);
+        Assert.Equal(["chunks[0]  fmt", "オフセット 0x0000000C  サイズ 24 B"], chunk.ToolTipText.Split('\n'));
+        Assert.Equal("answer  42", Parsed(yaml, data, "answer").ToolTipText);
+    }
+
+    [Fact]
+    public void ToolTipText_ShowsTheBytesReplacedByTheSize()
+    {
+        var item = new StructureTreeItem(Node(RowInfo("long bytes")), 0);
+
+        Assert.Equal([$"n  {SixteenBytes} ...", "オフセット 0x00000000  サイズ 172.3 KB"], item.ToolTipText.Split('\n'));
+    }
+
     [Theory]
     [InlineData("a\r\nb\nc")]
     [InlineData("a\vb\fc")]
@@ -233,5 +289,6 @@ public sealed class StructureTreeItemTests
         var detail = new StructureTreeItem(Node(Info(text, hasChildren: true)), 0);
 
         Assert.Equal(("a b c", "a b c"), (value.Value, detail.Detail));
+        Assert.StartsWith($"n  {text}\n", value.ToolTipText);
     }
 }

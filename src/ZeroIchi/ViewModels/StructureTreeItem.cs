@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Globalization;
 using System.Windows.Input;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
@@ -79,6 +80,19 @@ public sealed partial class StructureTreeItem(FileStructureNode node, int depth,
 
     public string IncompleteMark => Node.IsIncomplete ? Strings.StructureIncomplete : "";
 
+    public string ToolTipText
+    {
+        get
+        {
+            var name = Node.IsUnparsed ? Name : Node.Name;
+            var text = Description.Trim() is { Length: > 0 } description ? $"{name}  {description}" : name;
+            if (!Node.HasRange) return text;
+            var range = string.Format(CultureInfo.CurrentCulture, Strings.StructureNodeRange,
+                Node.Offset.ToString("X8", CultureInfo.InvariantCulture), FileSizeText.Format(Node.Length));
+            return $"{text}\n{range}";
+        }
+    }
+
     public FontStyle FontStyle => Node.HasRange ? FontStyle.Normal : FontStyle.Italic;
     public Thickness Indent => new(Depth * 16, 0, 0, 0);
 
@@ -101,6 +115,7 @@ public sealed partial class StructureTreeItem(FileStructureNode node, int depth,
         OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(Value));
         OnPropertyChanged(nameof(IncompleteMark));
+        OnPropertyChanged(nameof(ToolTipText));
     }
 
     public string ExpandIcon => IsExpanded ? "\u25bc" : "\u25b6";
