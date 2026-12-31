@@ -147,4 +147,74 @@ public sealed class StructureTreeItemTests
         Assert.Equal(FontStyle.Normal, Item("5").FontStyle);
         Assert.Equal(FontStyle.Italic, Item("5", hasRange: false).FontStyle);
     }
+
+    private const string SixteenBytes = "00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F";
+
+    private static FileStructureNodeInfo Info(string description = "", ValueKind kind = ValueKind.None, long length = 1,
+        bool hasRange = true, bool isIncomplete = false, string? error = null, bool hasChildren = false,
+        bool isUnparsed = false) => new()
+        {
+            Name = "n",
+            Offset = 0,
+            Length = length,
+            Description = description,
+            ValueKind = kind,
+            HasRange = hasRange,
+            IsIncomplete = isIncomplete,
+            IsUnparsed = isUnparsed,
+            Error = error is null ? null : FileStructureError.Other(error),
+            Children = hasChildren ? [new FileStructureNodeInfo { Name = "c", Offset = 0, Length = 1 }] : [],
+        };
+
+    public static TheoryData<string, StructureNodeIcon> Rows => new()
+    {
+        { "group", StructureNodeIcon.Group },
+        { "group without a range", StructureNodeIcon.Group },
+        { "empty group", StructureNodeIcon.Group },
+        { "text", StructureNodeIcon.Text },
+        { "incomplete number", StructureNodeIcon.Number },
+        { "short bytes", StructureNodeIcon.Bytes },
+        { "long bytes", StructureNodeIcon.Bytes },
+        { "computed", StructureNodeIcon.None },
+        { "number with an error", StructureNodeIcon.Number },
+        { "group with an error", StructureNodeIcon.Group },
+        { "unparsed", StructureNodeIcon.None },
+    };
+
+    private static FileStructureNodeInfo RowInfo(string row) => row switch
+    {
+        "group" => Info(" x y ", length: 176408, hasChildren: true),
+        "group without a range" => Info(length: 0, hasRange: false, hasChildren: true),
+        "empty group" => Info(length: 0),
+        "text" => Info("RIFF", ValueKind.Ascii),
+        "incomplete number" => Info("16", ValueKind.Numeric, isIncomplete: true),
+        "short bytes" => Info(SixteenBytes, ValueKind.Bytes, 16),
+        "long bytes" => Info(SixteenBytes + " ...", ValueKind.Bytes, 176400),
+        "computed" => Info("true", length: 0, hasRange: false),
+        "number with an error" => Info("5", ValueKind.Numeric, error: "broken"),
+        "group with an error" => Info("x y", length: 9, hasChildren: true, error: "broken"),
+        "unparsed" => Info(error: "broken", isUnparsed: true),
+        _ => throw new ArgumentOutOfRangeException(nameof(row)),
+    };
+
+    [Theory]
+    [MemberData(nameof(Rows))]
+    public void Row_ShowsTheNodeByItsKind(string row, StructureNodeIcon icon)
+    {
+        Assert.Equal(icon, new StructureTreeItem(Node(RowInfo(row)), 0).Icon);
+    }
+
+    [Theory]
+    [InlineData("group", "#B49AE0")]
+    [InlineData("group with an error", "#B49AE0")]
+    [InlineData("text", "#CE9178")]
+    [InlineData("incomplete number", "#B5CEA8")]
+    [InlineData("long bytes", "#808080")]
+    public void IconForeground_FollowsTheKind(string row, string color)
+    {
+        var brush = Assert.IsAssignableFrom<ISolidColorBrush>(new StructureTreeItem(Node(RowInfo(row)), 0).IconForeground);
+
+        Assert.Equal(Color.Parse(color), brush.Color);
+        Assert.IsAssignableFrom<IImmutableBrush>(brush);
+    }
 }

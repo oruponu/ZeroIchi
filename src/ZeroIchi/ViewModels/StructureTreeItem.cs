@@ -14,6 +14,7 @@ public sealed partial class StructureTreeItem(FileStructureNode node, int depth,
     private static readonly IBrush NumericBrush = new SolidColorBrush(Color.Parse("#B5CEA8")).ToImmutable();
     private static readonly IBrush AsciiBrush = new SolidColorBrush(Color.Parse("#CE9178")).ToImmutable();
     private static readonly IBrush BytesBrush = DefaultBrush;
+    private static readonly IBrush GroupIconBrush = new SolidColorBrush(Color.Parse("#B49AE0")).ToImmutable();
     private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#F48771")).ToImmutable();
 
     [ObservableProperty]
@@ -40,8 +41,21 @@ public sealed partial class StructureTreeItem(FileStructureNode node, int depth,
         }
     }
 
+    public StructureNodeIcon Icon => Node switch
+    {
+        { IsUnparsed: true } => StructureNodeIcon.None,
+        { HasChildren: true } => StructureNodeIcon.Group,
+        { HasRange: false } => StructureNodeIcon.None,
+        { ValueKind: ValueKind.Ascii } => StructureNodeIcon.Text,
+        { ValueKind: ValueKind.Numeric } => StructureNodeIcon.Number,
+        { ValueKind: ValueKind.Bytes } => StructureNodeIcon.Bytes,
+        _ => StructureNodeIcon.Group,
+    };
+
     public FontStyle FontStyle => Node.HasRange ? FontStyle.Normal : FontStyle.Italic;
     public Thickness Indent => new(Depth * 16, 0, 0, 0);
+
+    public IBrush IconForeground => Icon == StructureNodeIcon.Group ? GroupIconBrush : DescriptionForeground;
 
     public IBrush DescriptionForeground => Node.Error is not null && !Node.IsUnparsed ? ErrorBrush : Node.ValueKind switch
     {
