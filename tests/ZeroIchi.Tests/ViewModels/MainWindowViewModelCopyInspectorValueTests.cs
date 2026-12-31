@@ -13,19 +13,19 @@ public sealed class MainWindowViewModelCopyInspectorValueTests
 
     private readonly StubClipboardService _clipboard = new();
 
-    private MainWindowViewModel CreateViewModelWith(TimeSpan copyStatusDuration)
+    private MainWindowViewModel CreateViewModelWith(TimeSpan clipboardStatusDuration)
     {
         var vm = CreateViewModel(clipboard: _clipboard);
-        vm.CopyStatusDuration = copyStatusDuration;
+        vm.ClipboardStatusDuration = clipboardStatusDuration;
         return vm;
     }
 
     private static async Task WaitUntilStatusHidesAsync(MainWindowViewModel vm)
     {
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (vm.CopyStatusText.Length > 0)
+        while (vm.ClipboardStatusText.Length > 0)
         {
-            Assert.True(DateTime.UtcNow < deadline, "The copy status is still shown.");
+            Assert.True(DateTime.UtcNow < deadline, "The clipboard status is still shown.");
             await Task.Delay(10);
         }
     }
@@ -38,7 +38,7 @@ public sealed class MainWindowViewModelCopyInspectorValueTests
         await vm.CopyInspectorValueCommand.ExecuteAsync("44100");
 
         Assert.Equal("44100", _clipboard.Text);
-        Assert.Equal(Copied, vm.CopyStatusText);
+        Assert.Equal(Copied, vm.ClipboardStatusText);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class MainWindowViewModelCopyInspectorValueTests
 
         await vm.CopyInspectorValueCommand.ExecuteAsync("1");
 
-        Assert.Equal(CopyFailed, vm.CopyStatusText);
+        Assert.Equal(CopyFailed, vm.ClipboardStatusText);
     }
 
     [Fact]
@@ -94,30 +94,30 @@ public sealed class MainWindowViewModelCopyInspectorValueTests
         await Task.WhenAll(first, second);
 
         Assert.Equal("2", _clipboard.Text);
-        Assert.Equal(Copied, vm.CopyStatusText);
+        Assert.Equal(Copied, vm.ClipboardStatusText);
     }
 
     [Fact]
-    public async Task CopyStatus_HidesAfterTheDuration()
+    public async Task ClipboardStatus_HidesAfterTheDuration()
     {
         var vm = CreateViewModelWith(TimeSpan.FromMilliseconds(50));
 
         await vm.CopyInspectorValueCommand.ExecuteAsync("1");
-        Assert.NotEmpty(vm.CopyStatusText);
+        Assert.NotEmpty(vm.ClipboardStatusText);
 
         await WaitUntilStatusHidesAsync(vm);
     }
 
     [Fact]
-    public async Task CopyStatus_WhenCopyingAgain_StaysForTheNewDuration()
+    public async Task ClipboardStatus_WhenCopyingAgain_StaysForTheNewDuration()
     {
         var vm = CreateViewModelWith(TimeSpan.FromMilliseconds(100));
         await vm.CopyInspectorValueCommand.ExecuteAsync("1");
 
-        vm.CopyStatusDuration = Never;
+        vm.ClipboardStatusDuration = Never;
         await vm.CopyInspectorValueCommand.ExecuteAsync("2");
         await Task.Delay(300);
 
-        Assert.NotEmpty(vm.CopyStatusText);
+        Assert.NotEmpty(vm.ClipboardStatusText);
     }
 }

@@ -14,9 +14,9 @@ public partial class MainWindowViewModel
 {
     private IEditCommand? _pendingNibbleCommand;
     private Task _lastInspectorCopy = Task.CompletedTask;
-    private CancellationTokenSource? _copyStatusCts;
+    private CancellationTokenSource? _clipboardStatusCts;
 
-    internal TimeSpan CopyStatusDuration { get; set; } = TimeSpan.FromSeconds(2);
+    internal TimeSpan ClipboardStatusDuration { get; set; } = TimeSpan.FromSeconds(2);
 
     [ObservableProperty]
     public partial bool CanUndo { get; set; }
@@ -28,7 +28,7 @@ public partial class MainWindowViewModel
     public partial bool IsInsertMode { get; set; }
 
     [ObservableProperty]
-    public partial string CopyStatusText { get; private set; } = "";
+    public partial string ClipboardStatusText { get; private set; } = "";
 
     public void OnByteModified(long index, byte value, long cursorPositionAfter,
         bool isInsert = false, ByteInputPart part = ByteInputPart.Whole)
@@ -151,11 +151,11 @@ public partial class MainWindowViewModel
         }
         catch (Exception ex) when (IsClipboardUnavailable(ex))
         {
-            ShowCopyStatus(Strings.ClipboardCopyFailed);
+            ShowClipboardStatus(Strings.ClipboardCopyFailed);
             return false;
         }
 
-        HideCopyStatus();
+        HideClipboardStatus();
         return true;
     }
 
@@ -185,35 +185,35 @@ public partial class MainWindowViewModel
         }
         catch (Exception ex) when (IsClipboardUnavailable(ex))
         {
-            ShowCopyStatus(Strings.ClipboardCopyFailed);
+            ShowClipboardStatus(Strings.ClipboardCopyFailed);
             return;
         }
 
-        ShowCopyStatus(Strings.ClipboardCopied);
+        ShowClipboardStatus(Strings.ClipboardCopied);
     }
 
-    private async void ShowCopyStatus(string text)
+    private async void ShowClipboardStatus(string text)
     {
-        _copyStatusCts?.Cancel();
-        var cts = _copyStatusCts = new CancellationTokenSource();
-        CopyStatusText = text;
+        _clipboardStatusCts?.Cancel();
+        var cts = _clipboardStatusCts = new CancellationTokenSource();
+        ClipboardStatusText = text;
 
         try
         {
-            await Task.Delay(CopyStatusDuration, cts.Token);
+            await Task.Delay(ClipboardStatusDuration, cts.Token);
         }
         catch (OperationCanceledException)
         {
             return;
         }
 
-        CopyStatusText = "";
+        ClipboardStatusText = "";
     }
 
-    private void HideCopyStatus()
+    private void HideClipboardStatus()
     {
-        _copyStatusCts?.Cancel();
-        CopyStatusText = "";
+        _clipboardStatusCts?.Cancel();
+        ClipboardStatusText = "";
     }
 
     [RelayCommand(CanExecute = nameof(CanCut))]

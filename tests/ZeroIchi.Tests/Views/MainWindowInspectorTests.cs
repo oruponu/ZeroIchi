@@ -328,9 +328,9 @@ public sealed class MainWindowInspectorTests : IDisposable
 
             Click(window, RowOf(window, "UInt8"));
 
-            Assert.Equal(Strings.ClipboardCopyFailed, vm.CopyStatusText);
+            Assert.Equal(Strings.ClipboardCopyFailed, vm.ClipboardStatusText);
             var items = StatusBarItems(window);
-            Assert.Contains(items, item => item is TextBlock { Text: var text } && text == vm.CopyStatusText);
+            Assert.Contains(items, item => item is TextBlock { Text: var text } && text == vm.ClipboardStatusText);
             Assert.Equal(bounds, itemsOnTheRight.Select(item => item.Bounds));
             AssertNoOverlap(items);
         }

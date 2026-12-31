@@ -340,8 +340,8 @@
                                DockPanel.Dock="Right"
                                FontSize="11"
                                Foreground="#A0A0A0"
-                               IsVisible="{Binding CopyStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                               Text="{Binding CopyStatusText}"
+                               IsVisible="{Binding ClipboardStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Text="{Binding ClipboardStatusText}"
                                TextTrimming="CharacterEllipsis"/>
                     <TextBlock FontSize="11"
                                Foreground="#A0A0A0"

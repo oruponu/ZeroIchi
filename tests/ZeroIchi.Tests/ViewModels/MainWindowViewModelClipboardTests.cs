@@ -25,7 +25,7 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
 
         var clipboard = new FakeClipboardService();
         var vm = CreateViewModel(clipboard: clipboard);
-        vm.CopyStatusDuration = TimeSpan.FromHours(1);
+        vm.ClipboardStatusDuration = TimeSpan.FromHours(1);
         await vm.OpenFileAsync(path);
         return (vm, clipboard);
     }
@@ -219,7 +219,7 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
 
             await vm.CopyCommand.ExecuteAsync(null);
 
-            Assert.Equal(CopyFailed, vm.CopyStatusText);
+            Assert.Equal(CopyFailed, vm.ClipboardStatusText);
         }
         finally
         {
@@ -236,12 +236,12 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
             vm.SelectionLength = 2;
             clipboard.PendingWrite = Failure(typeof(COMException));
             await vm.CopyCommand.ExecuteAsync(null);
-            Assert.Equal(CopyFailed, vm.CopyStatusText);
+            Assert.Equal(CopyFailed, vm.ClipboardStatusText);
 
             clipboard.PendingWrite = null;
             await vm.CopyCommand.ExecuteAsync(null);
 
-            Assert.Empty(vm.CopyStatusText);
+            Assert.Empty(vm.ClipboardStatusText);
         }
         finally
         {
@@ -265,7 +265,7 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
             Assert.False(vm.CanUndo);
             Assert.Equal(1, vm.SelectionStart);
             Assert.Equal(2, vm.SelectionLength);
-            Assert.Equal(CopyFailed, vm.CopyStatusText);
+            Assert.Equal(CopyFailed, vm.ClipboardStatusText);
         }
         finally
         {
