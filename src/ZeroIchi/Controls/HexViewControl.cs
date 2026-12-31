@@ -145,6 +145,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     {
         Focusable = true;
         ClipToBounds = true;
+        _canDrawTextColumnCodePoint = codePoint => _textColumnGlyphs.Value.TryResolve(codePoint, out _, out _, out _);
     }
 
     public BinaryDocument? Document

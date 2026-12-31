@@ -14,9 +14,8 @@ namespace ZeroIchi.Controls;
 public partial class HexViewControl
 {
     private static readonly IBrush UnderlineBrush = new SolidColorBrush(Color.FromArgb(0x59, 0xD4, 0xD4, 0xD4)).ToImmutable();
-    private static readonly Lazy<FallbackGlyphResolver<GlyphTypeface>> TextColumnGlyphs = new(CreateTextColumnGlyphs);
-    private static readonly Func<int, bool> CanDrawTextColumnCodePoint =
-        codePoint => TextColumnGlyphs.Value.TryResolve(codePoint, out _, out _, out _);
+    private readonly Lazy<FallbackGlyphResolver<GlyphTypeface>> _textColumnGlyphs = new(CreateTextColumnGlyphs);
+    private readonly Func<int, bool> _canDrawTextColumnCodePoint;
 
     private void DrawHeader(DrawingContext context)
     {
@@ -416,7 +415,7 @@ public partial class HexViewControl
     private void DrawUtf8Text(DrawingContext context, ReadOnlySpan<TextCell> row, double y)
     {
         Span<TextColumnItem> items = stackalloc TextColumnItem[_bytesPerLine * 2];
-        items = items[..TextColumnLayout.Layout(row, CanDrawTextColumnCodePoint, items)];
+        items = items[..TextColumnLayout.Layout(row, _canDrawTextColumnCodePoint, items)];
 
         var glyphs = _rowTextGlyphs;
         var glyphCount = 0;
@@ -438,7 +437,7 @@ public partial class HexViewControl
                         _rowBrushes[item.Column], _glyphIndices[item.CodePoint], item.CodePoint, cellX + CellPaddingX);
                     break;
                 case TextColumnItemKind.Glyph:
-                    TextColumnGlyphs.Value.TryResolve(item.CodePoint, out var font, out var glyph, out var advance);
+                    _textColumnGlyphs.Value.TryResolve(item.CodePoint, out var font, out var glyph, out var advance);
                     glyphs[glyphCount++] = new TextColumnGlyph(font!, _rowBrushes[item.Column], glyph, item.CodePoint,
                         cellX + (item.Span * _asciiCellWidth - advance) / 2);
                     break;
