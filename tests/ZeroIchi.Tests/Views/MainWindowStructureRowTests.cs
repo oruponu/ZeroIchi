@@ -3,6 +3,7 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.VisualTree;
 using ZeroIchi.Controls;
@@ -155,6 +156,23 @@ public sealed class MainWindowStructureRowTests : IDisposable
         Assert.True(mark.Bounds.Width >= mark.TextLayout.WidthIncludingTrailingWhitespace);
         Assert.True(Right(mark, window) <= Right(window.StructurePane, window));
     });
+
+    [Theory]
+    [InlineData(false, "#808080")]
+    [InlineData(true, "#B3FFFFFF")]
+    public Task GrayTexts_AreReadableOnTheFocusedSelection(bool isMacOS, string color) => RunAsync(isMacOS, Whole, (vm, window) =>
+    {
+        vm.SelectedStructureItem = vm.StructureTreeItems.Single(i => i.Name == "outer");
+        Row(window, "outer").Focus();
+        HeadlessTestApp.RunLayout();
+
+        Assert.Equal(Color.Parse(color), ColorOf(Texts(window, "outer")[1]));
+        Assert.Equal(Color.Parse(color), ColorOf(Texts(window, "outer")[2]));
+        Assert.Equal(Color.Parse("#808080"), ColorOf(Texts(window, "middle")[2]));
+        Assert.Equal(Color.Parse("#CE9178"), ColorOf(Texts(window, "magic")[2]));
+    });
+
+    private static Color ColorOf(TextBlock text) => Assert.IsAssignableFrom<ISolidColorBrush>(text.Foreground).Color;
 
     [Fact]
     public Task Texts_ShareTheBaseline() => RunAsync(isMacOS: false, Truncated, (_, window) =>

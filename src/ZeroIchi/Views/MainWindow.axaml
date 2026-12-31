@@ -82,6 +82,12 @@
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Foreground" Value="#D4D4D4"/>
         </Style>
+        <Style x:DataType="vm:StructureTreeItem" Selector="TextBlock.structure-value">
+            <Setter Property="Foreground" Value="{Binding DescriptionForeground}"/>
+        </Style>
+        <Style Selector="TextBlock.structure-gray">
+            <Setter Property="Foreground" Value="#808080"/>
+        </Style>
         <Style Selector="TextBlock.window-title">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Opacity" Value="0.7"/>
@@ -416,25 +422,27 @@
                                                        Text="{Binding Name}"
                                                        TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Margin="6,0,0,0"
+                                                       Classes="structure-gray"
                                                        FontSize="10"
                                                        FontStyle="{Binding FontStyle}"
-                                                       Foreground="#808080"
                                                        IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                        MaxLines="1"
                                                        Text="{Binding Detail}"
                                                        TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Margin="8,0,0,0"
+                                                       Classes="structure-value"
+                                                       Classes.structure-gray="{Binding IsGray}"
                                                        FontFamily="fonts:App#Roboto Mono"
                                                        FontSize="11"
                                                        FontStyle="{Binding FontStyle}"
-                                                       Foreground="{Binding DescriptionForeground}"
                                                        IsVisible="{Binding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                        MaxLines="1"
                                                        Text="{Binding Value}"
                                                        TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Margin="6,0,0,0"
+                                                       Classes="structure-value"
+                                                       Classes.structure-gray="{Binding IsGray}"
                                                        FontSize="10"
-                                                       Foreground="{Binding DescriptionForeground}"
                                                        IsVisible="{Binding IncompleteMark, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                        Text="{Binding IncompleteMark}"/>
                                         </controls:StructureRowPanel>

@@ -104,6 +104,8 @@ public sealed partial class StructureTreeItem(FileStructureNode node, int depth,
         _ => DefaultBrush,
     };
 
+    public bool IsGray => ReferenceEquals(DescriptionForeground, DefaultBrush);
+
     public ICommand? ToggleExpandCommand { get; init; }
 
     internal void RefreshText()

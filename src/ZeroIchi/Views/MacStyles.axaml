@@ -188,6 +188,9 @@
     <Style Selector="ListBox:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SystemAccentColorDark1}"/>
     </Style>
+    <Style Selector="ListBox:focus-within ListBoxItem:selected TextBlock.structure-gray">
+        <Setter Property="Foreground" Value="#B3FFFFFF"/>
+    </Style>
     <Style Selector="ListBoxItem:selected /template/ Border#SelectionIndicator">
         <Setter Property="IsVisible" Value="False"/>
     </Style>
