@@ -238,6 +238,18 @@
   <data name="MenuViewInspector" xml:space="preserve">
     <value>_Inspector</value>
   </data>
+  <data name="MenuViewFontSize" xml:space="preserve">
+    <value>_Font Size</value>
+  </data>
+  <data name="MenuViewFontSizeIncrease" xml:space="preserve">
+    <value>_Increase</value>
+  </data>
+  <data name="MenuViewFontSizeDecrease" xml:space="preserve">
+    <value>_Decrease</value>
+  </data>
+  <data name="MenuViewFontSizeReset" xml:space="preserve">
+    <value>_Reset</value>
+  </data>
   <data name="MenuViewBytesPerLine" xml:space="preserve">
     <value>_Bytes per Row</value>
   </data>

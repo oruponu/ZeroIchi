@@ -98,6 +98,12 @@ internal static class MacMenuBuilder
                 Check("MenuViewFileStructure", ShellCommand.ToggleStructureTree, vm => vm.IsStructureTreeVisible),
                 Check("MenuViewInspector", ShellCommand.ToggleInspector, vm => vm.IsInspectorVisible),
                 new NativeMenuItemSeparator(),
+                Submenu("MenuViewFontSize", new NativeMenu
+                {
+                    Command("MenuViewFontSizeIncrease", ShellCommand.IncreaseFontSize),
+                    Command("MenuViewFontSizeDecrease", ShellCommand.DecreaseFontSize),
+                    Command("MenuViewFontSizeReset", ShellCommand.ResetFontSize),
+                }),
                 Submenu("MenuViewBytesPerLine", new NativeMenu
                 {
                     RadioItem("8", viewModel.SetBytesPerLineCommand, 8, vm => vm.IsEightBytesPerLine),

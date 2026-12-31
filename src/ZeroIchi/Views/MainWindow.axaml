@@ -188,6 +188,17 @@
                                   IsChecked="{Binding IsInspectorVisible, Mode=OneWay}"
                                   ToggleType="CheckBox"/>
                         <Separator/>
+                        <MenuItem Header="{l:Localize MenuViewFontSize}">
+                            <MenuItem x:Name="IncreaseFontSizeItem"
+                                      Header="{l:Localize MenuViewFontSizeIncrease}"
+                                      InputGesture="Ctrl+OemPlus"/>
+                            <MenuItem x:Name="DecreaseFontSizeItem"
+                                      Header="{l:Localize MenuViewFontSizeDecrease}"
+                                      InputGesture="Ctrl+OemMinus"/>
+                            <MenuItem x:Name="ResetFontSizeItem"
+                                      Header="{l:Localize MenuViewFontSizeReset}"
+                                      InputGesture="Ctrl+D0"/>
+                        </MenuItem>
                         <MenuItem Header="{l:Localize MenuViewBytesPerLine}">
                             <MenuItem Command="{Binding SetBytesPerLineCommand}"
                                       GroupName="BytesPerLine"

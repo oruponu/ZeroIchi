@@ -352,13 +352,36 @@ public sealed class MacMenuBuilderTests
     });
 
     [Fact]
+    public Task ViewMenu_HasFontSizeItems() => HeadlessTestApp.RunAsync(() =>
+    {
+        var (window, vm, _) = Create();
+        var view = ItemsOf(MacMenuBuilder.BuildWindowMenu(window, vm)).Single(item => item.Header == "表示").Menu!;
+        var items = ItemsOf(ItemsOf(view).Single(item => item.Header == "フォントサイズ").Menu!).ToList();
+
+        Assert.Equal(["拡大", "縮小", "リセット"], items.Select(item => item.Header));
+        Assert.Equal(
+            [new KeyGesture(Key.Add, KeyModifiers.Meta), new KeyGesture(Key.OemMinus, KeyModifiers.Meta),
+                new KeyGesture(Key.D0, KeyModifiers.Meta)],
+            items.Select(item => item.Gesture));
+
+        window.HexView.FontSize = 20;
+        items[0].Command!.Execute(null);
+        Assert.Equal(21, window.HexView.FontSize);
+        items[1].Command!.Execute(null);
+        Assert.Equal(20, window.HexView.FontSize);
+        items[2].Command!.Execute(null);
+        Assert.Equal(13, window.HexView.FontSize);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task ViewMenu_HasBytesPerLineRadioItemsAboveTextEncoding() => HeadlessTestApp.RunAsync(() =>
     {
         var (window, vm, _) = Create();
         var view = ItemsOf(MacMenuBuilder.BuildWindowMenu(window, vm)).Single(item => item.Header == "表示").Menu!;
         var submenus = ItemsOf(view).Where(item => item.Menu is not null).ToList();
-        Assert.Equal(["1 行のバイト数", "文字コード"], submenus.Select(item => item.Header));
-        var items = ItemsOf(submenus[0].Menu!).ToList();
+        Assert.Equal(["フォントサイズ", "1 行のバイト数", "文字コード"], submenus.Select(item => item.Header));
+        var items = ItemsOf(submenus[1].Menu!).ToList();
 
         Assert.Equal(["8", "16", "32"], items.Select(item => item.Header));
         Assert.All(items, item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
@@ -393,7 +416,10 @@ public sealed class MacMenuBuilderTests
             [MacApplication.QuitCommand] = "Quit",
         };
         foreach (var command in Enum.GetValues<ShellCommand>())
+        {
             names[Unwrap(macOS.ResolveCommand(command))] = command.ToString();
+            names[windows.ResolveCommand(command)] = command.ToString();
+        }
         string NameOf(ICommand command) => names.GetValueOrDefault(command, command.GetType().FullName!);
 
         var windowsNames = windows.GetLogicalDescendants().OfType<MenuItem>()

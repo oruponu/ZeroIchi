@@ -57,6 +57,9 @@ public sealed partial class MainWindow : Window, IShellWindow
         _resetFontSizeCommand = new RelayCommand(() => HexView.FontSize = EditorFontSize.Default);
         _editRouters = CreateEditRouters();
         InitializeComponent();
+        IncreaseFontSizeItem.Command = _increaseFontSizeCommand;
+        DecreaseFontSizeItem.Command = _decreaseFontSizeCommand;
+        ResetFontSizeItem.Command = _resetFontSizeCommand;
         SidePanels = new SidePanels(PanelGrid, StructurePane, StructureGrip, InspectorPane, InspectorGrip, HexView);
         HexView.UsesMacKeys = isMacOS;
         HexView.AddHandler(HexViewControl.ByteModifiedEvent, OnByteModified);
