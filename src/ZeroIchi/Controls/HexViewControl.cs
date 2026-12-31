@@ -273,10 +273,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         }
         else if (change.Property == FontSizeProperty)
         {
-            _fontSize = change.GetNewValue<double>();
-            _metricsValid = false;
-            UpdateScrollExtent();
-            InvalidateScrollable();
+            OnFontSizeChanged(change.GetNewValue<double>());
         }
         else if (change.Property == DataVersionProperty)
         {
@@ -311,13 +308,44 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         var offset = _scrollOffset.WithY(
             _scrollOffset.Y + (anchor / newValue - anchor / oldValue) * _rowHeight);
 
+        ScrollAfterLayout(offset, isCursorRowVisible, keepCursorColumnVisible: true);
+    }
+
+    private void OnFontSizeChanged(double newValue)
+    {
+        EnsureMetrics();
+        var oldCharWidth = _charWidth;
+        var oldRowHeight = _rowHeight;
+        var isCursorRowVisible = IsCursorRowVisibleAt(_bytesPerLine);
+        var isCursorColumnVisible = GetCursorColumnScrollX() == _scrollOffset.X;
+
+        _fontSize = newValue;
+        _metricsValid = false;
+        UpdateScrollExtent();
+
+        var x = _scrollOffset.X / oldCharWidth * _charWidth;
+        var y = isCursorRowVisible
+            ? _scrollOffset.Y + CursorPosition / _bytesPerLine * (_rowHeight - oldRowHeight)
+            : _scrollOffset.Y / oldRowHeight * _rowHeight;
+
+        ScrollAfterLayout(new Vector(x, y), isCursorRowVisible, isCursorColumnVisible);
+    }
+
+    private void ScrollAfterLayout(Vector offset, bool keepCursorRowVisible, bool keepCursorColumnVisible)
+    {
         // The ScrollViewer clamps the old offset to the new extent and writes it back, so the new offset is set last
         InvalidateScrollable();
         InvalidateMeasure();
         UpdateLayout();
         ((IScrollable)this).Offset = offset;
-        if (isCursorRowVisible)
-            EnsureCursorVisible();
+        if (keepCursorRowVisible)
+        {
+            if (keepCursorColumnVisible)
+                EnsureCursorVisible();
+            else
+                ScrollToCursorRow();
+        }
+
         UpdateHover();
     }
 
@@ -500,13 +528,9 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         return cursorY + _rowHeight > y + viewHeight ? cursorY + _rowHeight - viewHeight : y;
     }
 
-    private void EnsureCursorVisible()
+    private double GetCursorColumnScrollX()
     {
-        EnsureMetrics();
-
         var x = _scrollOffset.X;
-        var y = GetCursorRowScrollY();
-
         var column = (int)(CursorPosition % _bytesPerLine);
         var (cellLeft, cellRight) = _activePane == HexViewPane.Ascii
             ? (AsciiCellX(column), AsciiCellX(column) + _asciiCellWidth)
@@ -514,11 +538,18 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         var viewLeft = x + ContentLeft;
         var viewRight = x + _scrollViewport.Width;
 
-        if (cellLeft < viewLeft || cellRight > viewRight)
-            x = cellLeft < viewLeft ? cellLeft - ContentLeft : cellRight - _scrollViewport.Width;
+        if (cellLeft < viewLeft)
+            return cellLeft - ContentLeft;
+        return cellRight > viewRight ? cellRight - _scrollViewport.Width : x;
+    }
 
-        if (x != _scrollOffset.X || y != _scrollOffset.Y)
-            ((IScrollable)this).Offset = new Vector(x, y);
+    private void EnsureCursorVisible()
+    {
+        EnsureMetrics();
+
+        var offset = new Vector(GetCursorColumnScrollX(), GetCursorRowScrollY());
+        if (offset != _scrollOffset)
+            ((IScrollable)this).Offset = offset;
     }
 
     public event EventHandler? ScrollInvalidated;
