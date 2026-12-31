@@ -6,6 +6,10 @@
     <StreamGeometry x:Key="IconChevronUp">M0.35,7.4 L5,2.8 L9.65,7.4 L9.65,8.8 L5,4.2 L0.35,8.8 Z</StreamGeometry>
     <StreamGeometry x:Key="IconChevronDown">M0.35,1.2 L5,5.8 L9.65,1.2 L9.65,2.6 L5,7.2 L0.35,2.6 Z</StreamGeometry>
     <StreamGeometry x:Key="IconCollapseAll">M3,0 L10,0 L10,7 L8,7 L8,6 L9,6 L9,1 L4,1 L4,2 L3,2 Z M0,3 L7,3 L7,10 L0,10 Z M1,4 L1,9 L6,9 L6,4 Z M2,6 L5,6 L5,7 L2,7 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconStructureGroup">M5,0 L9.5,2.5 L9.5,7.5 L5,10 L0.5,7.5 L0.5,2.5 Z M5,1.15 L2,2.8 L5,4.45 L8,2.8 Z M1.5,3.65 L1.5,6.9 L4.5,8.6 L4.5,5.3 Z M8.5,3.65 L5.5,5.3 L5.5,8.6 L8.5,6.9 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconStructureText">M1,1 L9,1 L9,3 L8,3 L8,2 L5.6,2 L5.6,8 L7,8 L7,9 L3,9 L3,8 L4.4,8 L4.4,2 L2,2 L2,3 L1,3 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconStructureNumber">F1 M3,0.5 L4,0.5 L4,3 L6,3 L6,0.5 L7,0.5 L7,3 L9.5,3 L9.5,4 L7,4 L7,6 L9.5,6 L9.5,7 L7,7 L7,9.5 L6,9.5 L6,7 L4,7 L4,9.5 L3,9.5 L3,7 L0.5,7 L0.5,6 L3,6 L3,4 L0.5,4 L0.5,3 L3,3 Z M4,4 L4,6 L6,6 L6,4 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconStructureBytes">M0.5,4 L2.5,4 L2.5,6 L0.5,6 Z M4,4 L6,4 L6,6 L4,6 Z M7.5,4 L9.5,4 L9.5,6 L7.5,6 Z</StreamGeometry>
     <StreamGeometry x:Key="IconCopy">M3,3 L10,3 L10,10 L3,10 Z M4,4 L4,9 L9,9 L9,4 Z M0,0 L7,0 L7,2 L6,2 L6,1 L1,1 L1,6 L2,6 L2,7 L0,7 Z</StreamGeometry>
     <StreamGeometry x:Key="IconGo">M2,0.35 L6.6,5 L2,9.65 L3.4,9.65 L8,5 L3.4,0.35 Z</StreamGeometry>
     <StreamGeometry x:Key="IconCaretUp">M5,2 L10,8 L0,8 Z</StreamGeometry>
