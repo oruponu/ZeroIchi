@@ -82,7 +82,7 @@ public abstract class HexViewScrollTest : IDisposable
     private static IResourceProvider LoadAppResource(string name) =>
         new ResourceInclude((Uri?)null) { Source = new Uri($"avares://ZeroIchi/Views/{name}.axaml") };
 
-    protected Task RunAsync(int bytesPerLine, Action<Editor> test, double width = 1400) =>
+    protected Task RunAsync(int bytesPerLine, Action<Editor> test, double width = 1400, bool isMacOS = false) =>
         HeadlessTestApp.RunAsync(async () =>
         {
             var path = Path.Combine(_tempDir, "a.bin");
@@ -95,7 +95,7 @@ public abstract class HexViewScrollTest : IDisposable
             var resources = Application.Current.Resources.MergedDictionaries;
             var appResources = new[] { "Icons", "ScrollBarTheme" }.Select(LoadAppResource).ToList();
             appResources.ForEach(resources.Add);
-            var window = new MainWindow(isMacOS: false) { DataContext = vm, Width = width, Height = 500 };
+            var window = new MainWindow(isMacOS) { DataContext = vm, Width = width, Height = 500 };
             window.Show();
             window.HexView.BytesPerLine = bytesPerLine;
             RunLayout();

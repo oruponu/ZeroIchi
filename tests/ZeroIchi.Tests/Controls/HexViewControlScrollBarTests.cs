@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using static ZeroIchi.Tests.HeadlessTestApp;
 
 namespace ZeroIchi.Tests.Controls;
@@ -30,4 +31,21 @@ public sealed class HexViewControlScrollBarTests : HexViewScrollTest
 
         Assert.Equal(width + 12, editor.Viewport.Width);
     });
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(false, 1.25)]
+    [InlineData(false, 1.5)]
+    [InlineData(false, 1.75)]
+    [InlineData(false, 2)]
+    [InlineData(false, 2.25)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    public Task DefaultWindowWidth_FitsSixteenBytesPerLine(bool isMacOS, double scaling) => RunAsync(16, editor =>
+    {
+        editor.Window.SetRenderScaling(scaling);
+        RunLayout();
+
+        Assert.Equal(0, editor.MaxOffsetX);
+    }, width: 1280, isMacOS: isMacOS);
 }
