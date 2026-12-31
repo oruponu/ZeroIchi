@@ -100,6 +100,15 @@ public sealed class ZipFormatTests
             Node(root, "sections/sections[1]/body/body").Length));
     }
 
+    [Fact]
+    public void Parse_NamesTheElements()
+    {
+        var root = Parse("archive/zip", new ZipBuilder().Add("a.txt", [1, 2, 3]).Build());
+
+        AssertHeadings(Node(root, "sections"),
+            ("local_file", "a.txt"), ("central_dir_entry", "a.txt"), ("end_of_central_dir", ""));
+    }
+
     private static byte[] SplitZip() =>
         [.. "PK\x07\x08"u8, .. new ZipBuilder().Add("a.txt", [1, 2, 3]).Build(centralDirectory: false)];
 }

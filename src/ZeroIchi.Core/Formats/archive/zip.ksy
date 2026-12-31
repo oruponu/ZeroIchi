@@ -40,6 +40,7 @@ seq:
     repeat: eos
 types:
   pk_section:
+    -webide-representation: '{section_type} {body.header.file_name}{body.file_name}'
     seq:
       - id: magic
         contents: 'PK'

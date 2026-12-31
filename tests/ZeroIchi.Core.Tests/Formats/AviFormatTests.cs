@@ -61,4 +61,13 @@ public sealed class AviFormatTests
         Assert.Equal("", Errors(root));
         Assert.Equal("four_cc,block_size,data", Names(Node(root, "data/entries/entries[0]")));
     }
+
+    [Fact]
+    public void Parse_NamesTheElements()
+    {
+        var root = Parse("media/avi", Avi(List("movi", Block("00dc", [1, 2]))));
+
+        AssertHeadings(Node(root, "data/entries"), ("LIST", ""));
+        AssertHeadings(Node(root, "data/entries/entries[0]/data/data/entries"), ("00dc", ""));
+    }
 }

@@ -147,4 +147,12 @@ public sealed class QuickTimeMovFormatTests
         Assert.Equal((16L, 3L), (body.Offset, body.Length));
         Assert.Equal(1L, Node(root, "atoms/items/items[1]/body").Length);
     }
+
+    [Fact]
+    public void Parse_NamesTheElements()
+    {
+        var root = Parse("media/quicktime_mov", [.. Atom("ftyp", [.. "isom"u8, 0, 0, 2, 0]), .. Atom("free", [1])]);
+
+        AssertHeadings(Node(root, "atoms/items"), ("ftyp", ""), ("free", ""));
+    }
 }

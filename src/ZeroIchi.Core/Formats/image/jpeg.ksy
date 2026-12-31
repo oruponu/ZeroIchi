@@ -48,6 +48,7 @@ seq:
     repeat: eos
 types:
   segment:
+    -webide-representation: '{marker}'
     seq:
       - id: magic
         contents: [0xff]

@@ -21,6 +21,7 @@ types:
         type: atom
         repeat: eos
   atom:
+    -webide-representation: '{atom_type}'
     seq:
       - id: len32
         type: u4

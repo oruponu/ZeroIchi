@@ -64,4 +64,12 @@ public sealed class JpegFormatTests
         Assert.Equal((25L, 3L), (Node(root, "segments/segments[2]/image_data").Offset,
             Node(root, "segments/segments[2]/image_data").Length));
     }
+
+    [Fact]
+    public void Parse_NamesTheElements()
+    {
+        var root = Parse("image/jpeg", [0xFF, 0xD8, .. Segment(0xDB, 1), .. Segment(0x02, 1), 0xFF, 0xD9]);
+
+        AssertHeadings(Node(root, "segments"), ("soi", ""), ("dqt", ""), ("0x2", ""), ("eoi", ""));
+    }
 }

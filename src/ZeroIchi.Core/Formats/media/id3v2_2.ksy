@@ -43,6 +43,7 @@ types:
           - id: reserved
             type: b6
   frame:
+    -webide-representation: '{id}'
     seq:
       - id: id
         type: str

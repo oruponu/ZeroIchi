@@ -39,4 +39,14 @@ public sealed class IccFormatTests
             ("tag_table/tags/tags[1]/tag_signature", "zzzz", ValueKind.Ascii),
             ("tag_table/tags/tags[1]/tag_data_element", "01 02 03 04", ValueKind.Bytes));
     }
+
+    [Fact]
+    public void Parse_NamesTheElements()
+    {
+        var root = Parse("image/icc_4",
+            [.. Header, 0, 0, 0, 1, .. "rXYZ"u8, 0, 0, 0, 144, 0, 0, 0, 20, .. "XYZ "u8, .. new byte[16]]);
+
+        Assert.Equal("", Errors(root));
+        AssertHeadings(Node(root, "tag_table/tags"), ("rXYZ (red_matrix_column)", "[20b]"));
+    }
 }

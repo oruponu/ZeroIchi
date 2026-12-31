@@ -81,6 +81,7 @@ types:
             type: b15
 
   frame:
+    -webide-representation: '{id}'
     doc-ref: Section 3.3. ID3v2 frame overview
     seq:
       - id: id

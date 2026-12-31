@@ -147,4 +147,23 @@ public sealed class Mp3FormatTests
 
         Assert.Equal("EndOfData(0, 110, 22)", Summary(Node(root, "tag").Error));
     }
+
+    [Theory]
+    [InlineData(2, "TT2")]
+    [InlineData(3, "TIT2")]
+    [InlineData(4, "TIT2")]
+    public void Parse_NamesTheElements(int version, string id)
+    {
+        byte[] data = [0, 0x61];
+        var frame = version switch
+        {
+            2 => FrameV22(id, data),
+            3 => FrameV23(id, data),
+            _ => FrameV24(id, data),
+        };
+
+        var root = Parse("media/mp3", [.. Tag(version, 0, frame), .. Audio]);
+
+        AssertHeadings(Node(root, "tag/frames"), (id, ""));
+    }
 }

@@ -34,6 +34,12 @@ internal static class BuiltinFormat
             return (e.Path, node.Description, node.ValueKind);
         }));
 
+    public static void AssertHeadings(FileStructureNode list, params (string? Heading, string Detail)[] expected)
+    {
+        Assert.True(list.IsHeadingList);
+        Assert.Equal(expected, list.Children.Select(c => (c.Heading, c.Detail)));
+    }
+
     private static void Collect(FileStructureNode node, string path, List<string> errors)
     {
         foreach (var child in node.Children)

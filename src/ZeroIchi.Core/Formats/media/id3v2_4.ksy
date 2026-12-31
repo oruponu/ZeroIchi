@@ -124,6 +124,7 @@ types:
 
   # Section 4. ID3v2 frames overview
   frame:
+    -webide-representation: '{id}'
     seq:
       - id: id
         type: str

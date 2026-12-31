@@ -32,6 +32,7 @@ types:
         type: block
         repeat: eos
   block:
+    -webide-representation: '{four_cc}'
     seq:
       - id: four_cc
         type: u4

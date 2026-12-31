@@ -520,6 +520,7 @@ types:
         repeat-expr: tag_count
     types:
       tag_definition:
+        -webide-representation: '{tag_signature} [{size_of_data_element:dec}b]'
         seq:
           - id: tag_signature
             type: u4
