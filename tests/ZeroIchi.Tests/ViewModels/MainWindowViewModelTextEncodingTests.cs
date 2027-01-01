@@ -26,6 +26,27 @@ public sealed class MainWindowViewModelTextEncodingTests
         Assert.False(vm.IsAsciiTextEncoding);
     }
 
+    [Theory]
+    [InlineData(TextColumnEncoding.Ascii, nameof(MainWindowViewModel.IsAsciiTextEncoding))]
+    [InlineData(TextColumnEncoding.Utf8, nameof(MainWindowViewModel.IsUtf8TextEncoding))]
+    [InlineData(TextColumnEncoding.ShiftJis, nameof(MainWindowViewModel.IsShiftJisTextEncoding))]
+    [InlineData(TextColumnEncoding.Utf16Le, nameof(MainWindowViewModel.IsUtf16LeTextEncoding))]
+    [InlineData(TextColumnEncoding.Utf16Be, nameof(MainWindowViewModel.IsUtf16BeTextEncoding))]
+    public void TextEncoding_SetsOnlyItsOwnFlag(TextColumnEncoding encoding, string expected)
+    {
+        var (vm, _, _) = Create(new AppSettings { TextEncoding = encoding });
+        (string Name, bool Value)[] flags =
+        [
+            (nameof(vm.IsAsciiTextEncoding), vm.IsAsciiTextEncoding),
+            (nameof(vm.IsUtf8TextEncoding), vm.IsUtf8TextEncoding),
+            (nameof(vm.IsShiftJisTextEncoding), vm.IsShiftJisTextEncoding),
+            (nameof(vm.IsUtf16LeTextEncoding), vm.IsUtf16LeTextEncoding),
+            (nameof(vm.IsUtf16BeTextEncoding), vm.IsUtf16BeTextEncoding),
+        ];
+
+        Assert.Equal([expected], flags.Where(flag => flag.Value).Select(flag => flag.Name));
+    }
+
     [Fact]
     public void TextEncoding_DefaultsToAscii()
     {

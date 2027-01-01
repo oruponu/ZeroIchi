@@ -114,12 +114,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAsciiTextEncoding), nameof(IsUtf8TextEncoding), nameof(SearchEncodingName))]
+    [NotifyPropertyChangedFor(nameof(IsAsciiTextEncoding), nameof(IsUtf8TextEncoding), nameof(IsShiftJisTextEncoding),
+        nameof(IsUtf16LeTextEncoding), nameof(IsUtf16BeTextEncoding), nameof(SearchEncodingName))]
     public partial TextColumnEncoding TextEncoding { get; private set; }
 
     public bool IsAsciiTextEncoding => TextEncoding == TextColumnEncoding.Ascii;
 
     public bool IsUtf8TextEncoding => TextEncoding == TextColumnEncoding.Utf8;
+
+    public bool IsShiftJisTextEncoding => TextEncoding == TextColumnEncoding.ShiftJis;
+
+    public bool IsUtf16LeTextEncoding => TextEncoding == TextColumnEncoding.Utf16Le;
+
+    public bool IsUtf16BeTextEncoding => TextEncoding == TextColumnEncoding.Utf16Be;
 
     [RelayCommand]
     private async Task SetTextEncodingAsync(TextColumnEncoding value)
