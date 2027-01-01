@@ -17,11 +17,8 @@ public sealed class MainWindowTextEncodingMenuTests
         window.GetLogicalDescendants().OfType<MenuItem>()
             .Single(item => Equals(item.Header, Strings.MenuViewTextEncoding));
 
-    private static MenuItem ItemOf(MenuItem menu, string header) =>
-        menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, header));
-
     [Fact]
-    public Task ViewMenu_HasTextEncodingSubmenuWithAsciiAndUtf8() => HeadlessTestApp.RunAsync(() =>
+    public Task ViewMenu_HasTextEncodingSubmenu() => HeadlessTestApp.RunAsync(() =>
     {
         var window = new MainWindow(isMacOS: false) { DataContext = CreateViewModel() };
 
@@ -29,7 +26,8 @@ public sealed class MainWindowTextEncodingMenuTests
         var view = Assert.IsType<MenuItem>(menu.Parent);
 
         Assert.Same(menu, view.Items.OfType<MenuItem>().Last());
-        Assert.Equal(["ASCII", "UTF-8"], menu.Items.OfType<MenuItem>().Select(item => item.Header));
+        Assert.Equal(["ASCII", "UTF-8", "Shift__JIS", "UTF-16 LE", "UTF-16 BE"],
+            menu.Items.OfType<MenuItem>().Select(item => item.Header));
         Assert.All(menu.Items.OfType<MenuItem>(), item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
         return Task.CompletedTask;
     });
@@ -39,20 +37,20 @@ public sealed class MainWindowTextEncodingMenuTests
     {
         var vm = CreateViewModel();
         var window = new MainWindow(isMacOS: false) { DataContext = vm };
-        var menu = TextEncodingMenu(window);
-        var ascii = ItemOf(menu, "ASCII");
-        var utf8 = ItemOf(menu, "UTF-8");
+        var items = TextEncodingMenu(window).Items.OfType<MenuItem>().ToList();
         Dispatcher.UIThread.RunJobs();
+        Assert.Equal([true, false, false, false, false], items.Select(item => item.IsChecked));
 
-        Assert.True(ascii.IsChecked);
-        Assert.False(utf8.IsChecked);
+        foreach (var encoding in (TextColumnEncoding[])[TextColumnEncoding.Utf8, TextColumnEncoding.ShiftJis,
+            TextColumnEncoding.Utf16Le, TextColumnEncoding.Utf16Be, TextColumnEncoding.Ascii])
+        {
+            var item = items[(int)encoding];
+            item.Command!.Execute(item.CommandParameter);
+            Dispatcher.UIThread.RunJobs();
 
-        utf8.Command!.Execute(utf8.CommandParameter);
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Equal(TextColumnEncoding.Utf8, vm.TextEncoding);
-        Assert.False(ascii.IsChecked);
-        Assert.True(utf8.IsChecked);
+            Assert.Equal(encoding, vm.TextEncoding);
+            Assert.Equal([item], items.Where(i => i.IsChecked));
+        }
         return Task.CompletedTask;
     });
 

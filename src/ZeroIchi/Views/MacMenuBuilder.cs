@@ -114,6 +114,9 @@ internal static class MacMenuBuilder
                 {
                     RadioItem("ASCII", viewModel.SetTextEncodingCommand, TextColumnEncoding.Ascii, vm => vm.IsAsciiTextEncoding),
                     RadioItem("UTF-8", viewModel.SetTextEncodingCommand, TextColumnEncoding.Utf8, vm => vm.IsUtf8TextEncoding),
+                    RadioItem("Shift_JIS", viewModel.SetTextEncodingCommand, TextColumnEncoding.ShiftJis, vm => vm.IsShiftJisTextEncoding),
+                    RadioItem("UTF-16 LE", viewModel.SetTextEncodingCommand, TextColumnEncoding.Utf16Le, vm => vm.IsUtf16LeTextEncoding),
+                    RadioItem("UTF-16 BE", viewModel.SetTextEncodingCommand, TextColumnEncoding.Utf16Be, vm => vm.IsUtf16BeTextEncoding),
                 }),
             }, null),
             ("MacWindow", new NativeMenu

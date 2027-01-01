@@ -104,7 +104,7 @@ public sealed class MacMenuBuilderTests
                 Localizer.Instance.SetCulture(culture);
 
                 var headers = AllItems(window, vm)
-                    .Where(item => item.Command != vm.OpenRecentFileCommand)
+                    .Where(item => item.Command != vm.OpenRecentFileCommand && item.Command != vm.SetTextEncodingCommand)
                     .Select(item => item.Header)
                     .ToList();
 
@@ -335,19 +335,21 @@ public sealed class MacMenuBuilderTests
     {
         var (window, vm, _) = Create();
         var view = ItemsOf(MacMenuBuilder.BuildWindowMenu(window, vm)).Single(item => item.Header == "表示").Menu!;
-        var encoding = ItemsOf(view).Single(item => item.Header == "文字コード").Menu!;
-        var items = ItemsOf(encoding).ToList();
+        var menu = ItemsOf(view).Single(item => item.Header == "文字コード").Menu!;
+        var items = ItemsOf(menu).ToList();
 
-        Assert.Equal(["ASCII", "UTF-8"], items.Select(item => item.Header));
+        Assert.Equal(["ASCII", "UTF-8", "Shift_JIS", "UTF-16 LE", "UTF-16 BE"], items.Select(item => item.Header));
         Assert.All(items, item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
-        Assert.True(items[0].IsChecked);
-        Assert.False(items[1].IsChecked);
+        Assert.Equal([true, false, false, false, false], items.Select(item => item.IsChecked));
 
-        items[1].Command!.Execute(items[1].CommandParameter);
+        foreach (var encoding in Enum.GetValues<TextColumnEncoding>().Reverse())
+        {
+            var item = items[(int)encoding];
+            item.Command!.Execute(item.CommandParameter);
 
-        Assert.Equal(TextColumnEncoding.Utf8, vm.TextEncoding);
-        Assert.False(items[0].IsChecked);
-        Assert.True(items[1].IsChecked);
+            Assert.Equal(encoding, vm.TextEncoding);
+            Assert.Equal([item], items.Where(i => i.IsChecked));
+        }
         return Task.CompletedTask;
     });
 

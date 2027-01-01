@@ -248,6 +248,24 @@
                                       Header="UTF-8"
                                       IsChecked="{Binding IsUtf8TextEncoding, Mode=OneWay}"
                                       ToggleType="Radio"/>
+                            <MenuItem Command="{Binding SetTextEncodingCommand}"
+                                      CommandParameter="{x:Static text:TextColumnEncoding.ShiftJis}"
+                                      GroupName="TextEncoding"
+                                      Header="Shift__JIS"
+                                      IsChecked="{Binding IsShiftJisTextEncoding, Mode=OneWay}"
+                                      ToggleType="Radio"/>
+                            <MenuItem Command="{Binding SetTextEncodingCommand}"
+                                      CommandParameter="{x:Static text:TextColumnEncoding.Utf16Le}"
+                                      GroupName="TextEncoding"
+                                      Header="UTF-16 LE"
+                                      IsChecked="{Binding IsUtf16LeTextEncoding, Mode=OneWay}"
+                                      ToggleType="Radio"/>
+                            <MenuItem Command="{Binding SetTextEncodingCommand}"
+                                      CommandParameter="{x:Static text:TextColumnEncoding.Utf16Be}"
+                                      GroupName="TextEncoding"
+                                      Header="UTF-16 BE"
+                                      IsChecked="{Binding IsUtf16BeTextEncoding, Mode=OneWay}"
+                                      ToggleType="Radio"/>
                         </MenuItem>
                     </MenuItem>
                     <MenuItem Header="{l:Localize MenuHelp}">
