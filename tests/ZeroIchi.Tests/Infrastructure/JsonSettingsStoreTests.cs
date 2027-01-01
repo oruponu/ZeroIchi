@@ -36,10 +36,14 @@ public sealed class JsonSettingsStoreTests : IDisposable
         Assert.Contains("\"language\": \"en\"", File.ReadAllText(SettingsPath));
     }
 
-    [Fact]
-    public void SaveAndLoad_RoundTripsTextEncoding()
+    [Theory]
+    [InlineData(TextColumnEncoding.Utf8)]
+    [InlineData(TextColumnEncoding.ShiftJis)]
+    [InlineData(TextColumnEncoding.Utf16Le)]
+    [InlineData(TextColumnEncoding.Utf16Be)]
+    public void SaveAndLoad_RoundTripsTextEncoding(TextColumnEncoding encoding)
     {
-        var settings = new AppSettings { Language = "ja", TextEncoding = TextColumnEncoding.Utf8 };
+        var settings = new AppSettings { Language = "ja", TextEncoding = encoding };
 
         new JsonSettingsStore(SettingsPath).Save(settings);
 
