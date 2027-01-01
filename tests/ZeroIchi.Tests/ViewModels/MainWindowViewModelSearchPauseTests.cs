@@ -1,4 +1,5 @@
 using System.Text;
+using ZeroIchi.Models.Text;
 using ZeroIchi.ViewModels;
 
 namespace ZeroIchi.Tests.ViewModels;
@@ -161,6 +162,33 @@ public sealed class MainWindowViewModelSearchPauseTests : IDisposable
             vm.SearchText = "41 42";
             vm.IsHexSearch = false;
             Assert.Equal("AB", vm.SearchText);
+            Assert.Single(_gates);
+
+            _gates[0].OpenAll();
+            await save;
+            Assert.Equal(2, _gates.Count);
+
+            _gates[1].OpenAll();
+            await vm.SearchUpdate;
+
+            Assert.Equal([500L], vm.SearchMatchOffsets);
+        }
+        finally { await CleanUpAsync(vm); }
+    });
+
+    [Fact]
+    public Task ChangingTheEncodingDuringTheSaveWait_SearchesOnceWithTheNewEncoding() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = CreateGated();
+        await vm.OpenFileAsync(WriteFile((10, "AB"u8.ToArray()), (500, [0x41, 0x00, 0x42, 0x00])));
+        try
+        {
+            vm.OnByteModified(5, 0x11, cursorPositionAfter: 5);
+            vm.OpenSearchCommand.Execute(null);
+            vm.IsHexSearch = false;
+            vm.SearchText = "AB";
+            var save = vm.SaveFileCommand.ExecuteAsync(null);
+            await vm.SetTextEncodingCommand.ExecuteAsync(TextColumnEncoding.Utf16Le);
             Assert.Single(_gates);
 
             _gates[0].OpenAll();

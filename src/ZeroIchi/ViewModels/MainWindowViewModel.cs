@@ -114,7 +114,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAsciiTextEncoding), nameof(IsUtf8TextEncoding))]
+    [NotifyPropertyChangedFor(nameof(IsAsciiTextEncoding), nameof(IsUtf8TextEncoding), nameof(SearchEncodingName))]
     public partial TextColumnEncoding TextEncoding { get; private set; }
 
     public bool IsAsciiTextEncoding => TextEncoding == TextColumnEncoding.Ascii;

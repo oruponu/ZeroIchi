@@ -10,6 +10,7 @@ using ZeroIchi.Localization;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.Search;
+using ZeroIchi.Models.Text;
 
 namespace ZeroIchi.ViewModels;
 
@@ -60,6 +61,8 @@ public partial class MainWindowViewModel
 
     [ObservableProperty]
     public partial bool IsHexSearch { get; set; } = true;
+
+    public string SearchEncodingName => SearchEncodingNameOf(TextEncoding);
 
     [ObservableProperty]
     public partial long[] SearchMatchOffsets { get; set; } = [];
@@ -194,10 +197,29 @@ public partial class MainWindowViewModel
         StartSearch(SearchDirection.Forward);
     }
 
+    partial void OnTextEncodingChanged(TextColumnEncoding oldValue, TextColumnEncoding newValue)
+    {
+        if (SearchEncodingNameOf(oldValue) == SearchEncodingNameOf(newValue)) return;
+
+        if (_searchTextBeforeModeSwitch != SearchText) _searchTextBeforeModeSwitch = null;
+        if (IsSearchVisible && !IsHexSearch) StartSearch(SearchDirection.Forward);
+    }
+
+    private static string SearchEncodingNameOf(TextColumnEncoding encoding) => encoding switch
+    {
+        TextColumnEncoding.ShiftJis => "Shift_JIS",
+        TextColumnEncoding.Utf16Le => "UTF-16 LE",
+        TextColumnEncoding.Utf16Be => "UTF-16 BE",
+        _ => "UTF-8",
+    };
+
     private string ConvertSearchText(string text, bool toHex)
     {
-        if (_searchTextBeforeModeSwitch is { } original && (!toHex || HexText.Parse(original) is { Length: > 0 }))
+        if (_searchTextBeforeModeSwitch is { } original
+            && (toHex ? HexText.Parse(original) is { Length: > 0 } : original != text))
+        {
             return original;
+        }
 
         return toHex ? SearchTextConverter.ToHex(text, TextEncoding) : SearchTextConverter.ToText(text, TextEncoding);
     }
