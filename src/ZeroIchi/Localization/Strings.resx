@@ -175,6 +175,9 @@
   <data name="SearchInvalidHex" xml:space="preserve">
     <value>Invalid hex</value>
   </data>
+  <data name="SearchUnencodable" xml:space="preserve">
+    <value>Not in {0}</value>
+  </data>
   <data name="SearchFailed" xml:space="preserve">
     <value>Search failed</value>
   </data>

@@ -175,6 +175,9 @@
   <data name="SearchInvalidHex" xml:space="preserve">
     <value>無効な 16 進数</value>
   </data>
+  <data name="SearchUnencodable" xml:space="preserve">
+    <value>{0} にない文字</value>
+  </data>
   <data name="SearchFailed" xml:space="preserve">
     <value>検索できませんでした</value>
   </data>

@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text;
+using ZeroIchi.Localization;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Text;
 using ZeroIchi.ViewModels;
@@ -129,6 +131,29 @@ public sealed class MainWindowViewModelSearchEncodingTests : IDisposable
         vm.FindNextCommand.Execute(null);
         await vm.SearchUpdate;
         Assert.Equal([Utf16BeOffset], vm.SearchMatchOffsets);
+    });
+
+    [Fact]
+    public Task TextTheEncodingLacks_ShowsAnErrorUntilTheEncodingChanges() => RunAsync(TextColumnEncoding.ShiftJis, async vm =>
+    {
+        await SearchAsync(vm, "東京");
+
+        await SearchAsync(vm, "東京🗼");
+        Assert.Equal("Shift_JIS にない文字", vm.SearchStatusText);
+        Assert.Empty(vm.SearchMatchOffsets);
+
+        try
+        {
+            Localizer.Instance.SetCulture(CultureInfo.GetCultureInfo("en-US"));
+            Assert.Equal("Not in Shift_JIS", vm.SearchStatusText);
+        }
+        finally
+        {
+            Localizer.Instance.SetCulture(CultureInfo.GetCultureInfo("ja"));
+        }
+
+        await SetEncodingAsync(vm, TextColumnEncoding.Utf16Le);
+        Assert.Equal("0/0", vm.SearchStatusText);
     });
 
     [Fact]

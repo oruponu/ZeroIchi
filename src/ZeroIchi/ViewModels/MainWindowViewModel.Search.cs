@@ -290,7 +290,9 @@ public partial class MainWindowViewModel
         if (pattern is null || pattern.Length == 0)
         {
             ClearSearchResults();
-            if (IsHexSearch) SetSearchStatus(() => Strings.SearchInvalidHex);
+            var encodingName = SearchEncodingName;
+            SetSearchStatus(IsHexSearch ? () => Strings.SearchInvalidHex
+                : () => string.Format(CultureInfo.CurrentCulture, Strings.SearchUnencodable, encodingName));
             return;
         }
 
