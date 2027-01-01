@@ -24,11 +24,11 @@ public static class TextColumnLayout
             var cell = row[col];
             switch (cell.Kind)
             {
-                case TextCellKind.Single:
+                case TextCellKind.Single when cell.CodePoint < 0x80 || canDraw(cell.CodePoint):
                     items[count++] = new TextColumnItem(TextColumnItemKind.Glyph, col, 1, cell.CodePoint);
                     col++;
                     continue;
-                case TextCellKind.Dot:
+                case TextCellKind.Single or TextCellKind.Dot:
                     items[count++] = new TextColumnItem(TextColumnItemKind.Dot, col, 1, 0);
                     col++;
                     continue;

@@ -71,9 +71,19 @@ public sealed class TextColumnLayoutTests
     }
 
     [Fact]
-    public void Layout_SingleIgnoresCanDraw()
+    public void Layout_AsciiIgnoresCanDraw()
     {
         Assert.Equal([Glyph(0, 1, 'A')], Layout(Decode([0x41], 0, 1), _ => false));
+    }
+
+    [Fact]
+    public void Layout_HalfWidthKatakana_HasNoUnderline()
+    {
+        var cells = new TextCell[1];
+        ShiftJisTextDecoder.Decode([0xB1], 0, cells);
+
+        Assert.Equal([Glyph(0, 1, 'ｱ')], Layout(cells, _ => true));
+        Assert.Equal([Dot(0)], Layout(cells, _ => false));
     }
 
     [Fact]
