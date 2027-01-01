@@ -4,7 +4,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using ZeroIchi.Localization;
@@ -200,7 +199,7 @@ public partial class MainWindowViewModel
         if (_searchTextBeforeModeSwitch is { } original && (!toHex || HexText.Parse(original) is { Length: > 0 }))
             return original;
 
-        return toHex ? SearchTextConverter.ToHex(text) : SearchTextConverter.ToUtf8(text);
+        return toHex ? SearchTextConverter.ToHex(text, TextEncoding) : SearchTextConverter.ToText(text, TextEncoding);
     }
 
     private void NavigateSearch(SearchDirection direction)
@@ -265,7 +264,7 @@ public partial class MainWindowViewModel
             return;
         }
 
-        var pattern = IsHexSearch ? HexText.Parse(SearchText) : Encoding.UTF8.GetBytes(SearchText);
+        var pattern = IsHexSearch ? HexText.Parse(SearchText) : SearchTextConverter.ToBytes(SearchText, TextEncoding);
         if (pattern is null || pattern.Length == 0)
         {
             ClearSearchResults();
