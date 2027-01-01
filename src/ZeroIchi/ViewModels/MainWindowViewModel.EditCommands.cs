@@ -236,6 +236,25 @@ public partial class MainWindowViewModel
         SelectByteAtCursor();
     }
 
+    private async Task<byte[]?> TryReadClipboardAsync()
+    {
+        byte[]? bytes;
+        try
+        {
+            bytes = await _clipboard.TryGetBytesAsync();
+            if (bytes is null && await _clipboard.GetTextAsync() is { } text)
+                bytes = HexText.Parse(text);
+        }
+        catch (Exception ex) when (IsClipboardUnavailable(ex))
+        {
+            ShowClipboardStatus(Strings.ClipboardPasteFailed);
+            return null;
+        }
+
+        HideClipboardStatus();
+        return bytes;
+    }
+
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task PasteAsync()
     {
@@ -248,10 +267,7 @@ public partial class MainWindowViewModel
             : 0;
         var insertIndex = replaceCount > 0 ? SelectionStart : CursorPosition;
 
-        var bytes = await _clipboard.TryGetBytesAsync();
-        if (bytes is null && await _clipboard.GetTextAsync() is { } text)
-            bytes = HexText.Parse(text);
-
+        var bytes = await TryReadClipboardAsync();
         if (bytes is null || bytes.Length == 0 || IsBusy || Document != document || DataVersion != version) return;
 
         EndPendingNibble();

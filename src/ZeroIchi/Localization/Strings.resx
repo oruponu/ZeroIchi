@@ -283,6 +283,9 @@
   <data name="ClipboardCopyFailed" xml:space="preserve">
     <value>Could not copy to the clipboard</value>
   </data>
+  <data name="ClipboardPasteFailed" xml:space="preserve">
+    <value>Could not paste from the clipboard</value>
+  </data>
   <data name="GoToOffsetPlaceholder" xml:space="preserve">
     <value>Address</value>
   </data>

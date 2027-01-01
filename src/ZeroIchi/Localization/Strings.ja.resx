@@ -283,6 +283,9 @@
   <data name="ClipboardCopyFailed" xml:space="preserve">
     <value>クリップボードにコピーできませんでした</value>
   </data>
+  <data name="ClipboardPasteFailed" xml:space="preserve">
+    <value>クリップボードから貼り付けられませんでした</value>
+  </data>
   <data name="GoToOffsetPlaceholder" xml:space="preserve">
     <value>アドレス</value>
   </data>

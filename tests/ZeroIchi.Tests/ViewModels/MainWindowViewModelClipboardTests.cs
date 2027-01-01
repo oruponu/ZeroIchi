@@ -9,6 +9,7 @@ namespace ZeroIchi.Tests.ViewModels;
 public sealed class MainWindowViewModelClipboardTests : IDisposable
 {
     private const string CopyFailed = "クリップボードにコピーできませんでした";
+    private const string PasteFailed = "クリップボードから貼り付けられませんでした";
 
     static MainWindowViewModelClipboardTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -433,6 +434,72 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
 
             Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
             Assert.True(vm.CanRedo);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_WhenTheClipboardIsUnavailable_KeepsTheSelectionAndShowsTheFailure()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            vm.SelectionStart = 1;
+            vm.SelectionLength = 2;
+            clipboard.PendingRead = Failure(typeof(COMException));
+
+            await vm.PasteCommand.ExecuteAsync(null);
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+            Assert.False(vm.CanUndo);
+            Assert.Equal(1, vm.SelectionStart);
+            Assert.Equal(2, vm.SelectionLength);
+            Assert.Equal(PasteFailed, vm.ClipboardStatusText);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_WhenTheTextCannotBeRead_ShowsTheFailure()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11, 0x22, 0x33, 0x44]);
+        try
+        {
+            clipboard.PendingTextRead = Failure(typeof(COMException));
+
+            await vm.PasteCommand.ExecuteAsync(null);
+
+            Assert.Equal([0x11, 0x22, 0x33, 0x44], ReadAll(vm));
+            Assert.Equal(PasteFailed, vm.ClipboardStatusText);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Paste_AfterAFailedPaste_HidesTheFailure()
+    {
+        var (vm, clipboard) = await OpenAsync([0x11]);
+        try
+        {
+            await clipboard.SetBytesAsync([0xFF], null);
+            clipboard.PendingRead = Failure(typeof(COMException));
+            await vm.PasteCommand.ExecuteAsync(null);
+            Assert.Equal(PasteFailed, vm.ClipboardStatusText);
+
+            clipboard.PendingRead = null;
+            await vm.PasteCommand.ExecuteAsync(null);
+
+            Assert.Equal([0xFF, 0x11], ReadAll(vm));
+            Assert.Empty(vm.ClipboardStatusText);
         }
         finally
         {
