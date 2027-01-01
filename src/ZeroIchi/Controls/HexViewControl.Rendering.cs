@@ -421,7 +421,7 @@ public partial class HexViewControl
                     break;
                 case TextColumnItemKind.Glyph:
                     _textColumnGlyphs.Value.TryResolve(item.CodePoint, out var font, out var glyph, out var emAdvance);
-                    glyphs[glyphCount++] = new TextColumnGlyph(font!, _rowBrushes[item.Column], glyph, item.CodePoint,
+                    glyphs[glyphCount++] = new TextColumnGlyph(font!, CharacterBrush(item.Column, item.Span), glyph, item.CodePoint,
                         cellX + (item.Span * _asciiCellWidth - emAdvance * _fontSize) / 2);
                     break;
             }
@@ -443,6 +443,16 @@ public partial class HexViewControl
             }
             DrawTextColumnRun(context, glyphs, run[..count], y);
         }
+    }
+
+    // UTF-16 characters often have a zero byte, whose dim color would make them hard to read
+    private IBrush CharacterBrush(int column, int span)
+    {
+        for (var i = column; i < column + span; i++)
+        {
+            if (!ReferenceEquals(_rowBrushes[i], ZeroByteBrush)) return _rowBrushes[i];
+        }
+        return ZeroByteBrush;
     }
 
     private void DrawTextColumnRun(DrawingContext context, TextColumnGlyph[] glyphs, ReadOnlySpan<int> run, double y)
