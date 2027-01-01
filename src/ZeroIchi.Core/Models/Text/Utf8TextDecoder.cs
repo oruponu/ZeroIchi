@@ -1,14 +1,10 @@
 using System;
-using System.Globalization;
-using System.Text;
 
 namespace ZeroIchi.Models.Text;
 
 public static class Utf8TextDecoder
 {
     public const int Lookaround = 3;
-
-    private static readonly TextCell Dot = new(TextCellKind.Dot, 0, 1, 0);
 
     // Decodes data from data[0] and writes the cells for data[start .. start + cells.Length]
     public static void Decode(ReadOnlySpan<byte> data, int start, Span<TextCell> cells)
@@ -22,39 +18,19 @@ public static class Utf8TextDecoder
             {
                 // Bytes of an ill-formed sequence become dots one by one; decoding resumes at the failing byte
                 var failed = Math.Max(1, -codePoint);
-                for (var k = 0; k < failed; k++)
-                    Write(cells, i + k - start, Dot);
+                TextCellWriter.WriteDots(cells, i - start, failed);
                 i += failed;
                 continue;
             }
 
-            if (length == 1)
-            {
-                Write(cells, i - start, codePoint is >= 0x20 and <= 0x7E
-                    ? new TextCell(TextCellKind.Single, codePoint, 1, 0)
-                    : Dot);
-            }
-            else if (IsHidden(codePoint))
-            {
-                for (var k = 0; k < length; k++)
-                    Write(cells, i + k - start, Dot);
-            }
+            if (length > 1)
+                TextCellWriter.WriteCharacter(cells, i - start, codePoint, length);
+            else if (codePoint is >= 0x20 and <= 0x7E)
+                TextCellWriter.WriteSingle(cells, i - start, codePoint);
             else
-            {
-                for (var k = 0; k < length; k++)
-                {
-                    var kind = k == 0 ? TextCellKind.Lead : TextCellKind.Continuation;
-                    Write(cells, i + k - start, new TextCell(kind, codePoint, (byte)length, (byte)k));
-                }
-            }
+                TextCellWriter.WriteDots(cells, i - start, 1);
             i += length;
         }
-    }
-
-    private static void Write(Span<TextCell> cells, int index, TextCell cell)
-    {
-        if ((uint)index < (uint)cells.Length)
-            cells[index] = cell;
     }
 
     // Returns the byte count of a well-formed character (Unicode Table 3-7), or 0 with codePoint set to
@@ -100,9 +76,4 @@ public static class Utf8TextDecoder
         codePoint = value;
         return length;
     }
-
-    private static bool IsHidden(int codePoint) =>
-        Rune.GetUnicodeCategory(new Rune(codePoint)) is UnicodeCategory.Control or UnicodeCategory.Format
-            or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator
-            or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned or UnicodeCategory.Surrogate;
 }
