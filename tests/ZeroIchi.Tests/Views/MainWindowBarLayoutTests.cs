@@ -330,7 +330,7 @@ public sealed class MainWindowBarLayoutTests : IDisposable
         [
             window.SearchTextBox,
             buttons.Single(b => b.Content as string == "Hex"),
-            buttons.Single(b => b.Content as string == "UTF-8"),
+            buttons.Single(b => b.Content is TextBlock { Text: "UTF-8" }),
             buttons.Single(b => b.Command == vm.FindPreviousCommand),
             buttons.Single(b => b.Command == vm.FindNextCommand),
             buttons.Single(b => b.Command == vm.CloseSearchCommand),

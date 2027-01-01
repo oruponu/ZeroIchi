@@ -536,9 +536,10 @@
                                                                        FontSize="11"
                                                                        IsChecked="{Binding IsHexSearch}"/>
                                             <controls:ModeToggleButton Classes="search-mode"
-                                                                       Content="UTF-8"
                                                                        FontSize="11"
-                                                                       IsChecked="{Binding !IsHexSearch}"/>
+                                                                       IsChecked="{Binding !IsHexSearch}">
+                                                <TextBlock Text="{Binding SearchEncodingName}"/>
+                                            </controls:ModeToggleButton>
                                         </StackPanel>
                                     </Border>
                                 </Grid>

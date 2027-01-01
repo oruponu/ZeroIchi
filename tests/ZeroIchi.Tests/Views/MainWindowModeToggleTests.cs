@@ -43,7 +43,7 @@ public sealed class MainWindowModeToggleTests
     {
         var button = window.GetVisualDescendants()
             .OfType<ToggleButton>()
-            .Single(b => b.IsEffectivelyVisible && Equals(b.Content, content));
+            .Single(b => b.IsEffectivelyVisible && Equals((b.Content as TextBlock)?.Text ?? b.Content, content));
         var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
         window.MouseDown(center, MouseButton.Left);
         window.MouseUp(center, MouseButton.Left);
