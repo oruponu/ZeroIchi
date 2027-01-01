@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -390,29 +389,13 @@ public partial class HexViewControl
         context.DrawGlyphRun(brush, run);
     }
 
-    // Reads up to Utf8TextDecoder.Lookaround bytes on each side so characters crossing the range are recognized
     internal void DecodeTextCells(long offset, int count, Span<TextCell> cells)
     {
-        cells = cells[..count];
-        var buffer = Buffer;
-        if (buffer is null || count == 0) return;
-
-        var from = Math.Max(0, offset - Utf8TextDecoder.Lookaround);
-        var to = Math.Min(buffer.Length, offset + count + Utf8TextDecoder.Lookaround);
-        var length = (int)(to - from);
-        var bytes = ArrayPool<byte>.Shared.Rent(length);
-        try
-        {
-            buffer.ReadBytes(from, bytes, 0, length);
-            Utf8TextDecoder.Decode(bytes.AsSpan(0, length), (int)(offset - from), cells);
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(bytes);
-        }
+        if (Buffer is { } buffer)
+            TextColumnDecoder.Decode(buffer, TextEncoding, offset, cells[..count]);
     }
 
-    private void DrawUtf8Text(DrawingContext context, ReadOnlySpan<TextCell> row, double y)
+    private void DrawDecodedText(DrawingContext context, ReadOnlySpan<TextCell> row, double y)
     {
         Span<TextColumnItem> items = stackalloc TextColumnItem[_bytesPerLine * 2];
         items = items[..TextColumnLayout.Layout(row, _canDrawTextColumnCodePoint, items)];

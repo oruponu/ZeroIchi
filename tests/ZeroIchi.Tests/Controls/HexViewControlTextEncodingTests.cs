@@ -34,14 +34,15 @@ public sealed class HexViewControlTextEncodingTests : IDisposable
         return content;
     }
 
-    private async Task<(MainWindowViewModel Vm, MainWindow Window)> ShowAsync(byte[] content)
+    private async Task<(MainWindowViewModel Vm, MainWindow Window)> ShowAsync(byte[] content,
+        TextColumnEncoding encoding = TextColumnEncoding.Utf8)
     {
         var path = Path.Combine(_tempDir, Guid.NewGuid().ToString("N") + ".bin");
         File.WriteAllBytes(path, content);
 
         var vm = CreateViewModel();
         await vm.OpenFileAsync(path);
-        await vm.SetTextEncodingCommand.ExecuteAsync(TextColumnEncoding.Utf8);
+        await vm.SetTextEncodingCommand.ExecuteAsync(encoding);
         var window = new MainWindow { DataContext = vm, Width = 1000, Height = 600 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -99,6 +100,28 @@ public sealed class HexViewControlTextEncodingTests : IDisposable
         finally { await CloseAsync(vm, window); }
     });
 
+    [Theory]
+    [InlineData(TextColumnEncoding.ShiftJis)]
+    [InlineData(TextColumnEncoding.Utf16Le)]
+    [InlineData(TextColumnEncoding.Utf16Be)]
+    public Task Render_OtherEncodings_DoesNotThrow(TextColumnEncoding encoding) => HeadlessTestApp.RunAsync(async () =>
+    {
+        byte[][] files =
+        [
+            [], [0x82], [0x41, 0x00, 0x3D], [0x3D, 0xD8, 0xFC, 0xDD], [0xB1, 0xDF],
+            [.. Enumerable.Range(0, 0x1001).Select(i => (byte)(i * 167))],
+        ];
+        foreach (var content in files)
+        {
+            var (vm, window) = await ShowAsync(content, encoding);
+            try
+            {
+                Render(window.HexView);
+            }
+            finally { await CloseAsync(vm, window); }
+        }
+    });
+
     [Fact]
     public Task Render_Utf8_ScrolledIntoTheMiddleOfACharacter_DoesNotThrow() => HeadlessTestApp.RunAsync(async () =>
     {
@@ -143,6 +166,22 @@ public sealed class HexViewControlTextEncodingTests : IDisposable
 
             Assert.Equal(new TextCell(TextCellKind.Continuation, 0x3042, 3, 1), cells[0]);
             Assert.Equal(new TextCell(TextCellKind.Continuation, 0x3042, 3, 2), cells[1]);
+        }
+        finally { await CloseAsync(vm, window); }
+    });
+
+    [Fact]
+    public Task DecodeTextCells_ShiftJisRowStartingAtATrailByte_IsContinuation() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var content = new byte[0x100];
+        content[0x0F] = 0x95;
+        content[0x10] = 0x5C;
+        var (vm, window) = await ShowAsync(content, TextColumnEncoding.ShiftJis);
+        try
+        {
+            var cells = DecodeRow(window.HexView, 0x10);
+
+            Assert.Equal(new TextCell(TextCellKind.Continuation, '表', 2, 1), cells[0]);
         }
         finally { await CloseAsync(vm, window); }
     });

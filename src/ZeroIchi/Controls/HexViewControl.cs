@@ -445,7 +445,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
                     var bytesToRead = (int)Math.Min(visibleBytes, dataLength - startOffset);
                     if (bytesToRead > 0)
                         buffer.ReadBytes(startOffset, rentedBuffer, 0, bytesToRead);
-                    if (TextEncoding == TextColumnEncoding.Utf8 && bytesToRead > 0)
+                    if (TextEncoding != TextColumnEncoding.Ascii && bytesToRead > 0)
                     {
                         textCells = ArrayPool<TextCell>.Shared.Rent(bytesToRead);
                         DecodeTextCells(startOffset, bytesToRead, textCells);
@@ -468,7 +468,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
                                 FillRowBrushes(rentedBuffer, bufferOffset, byteOffset, bytesInLine);
                                 DrawHexBytes(context, rentedBuffer, bufferOffset, bytesInLine, textY);
                                 if (textCells is not null)
-                                    DrawUtf8Text(context, textCells.AsSpan(bufferOffset, bytesInLine), textY);
+                                    DrawDecodedText(context, textCells.AsSpan(bufferOffset, bytesInLine), textY);
                                 else
                                     DrawAscii(context, rentedBuffer, bufferOffset, bytesInLine, textY);
                                 DrawModifiedUnderlines(context, byteOffset, bytesInLine, y);
