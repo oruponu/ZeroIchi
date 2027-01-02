@@ -117,6 +117,9 @@ public sealed class HexViewControlTextEncodingTests : IDisposable
             try
             {
                 Render(window.HexView);
+
+                window.HexView.IsUtf16Shifted = true;
+                Render(window.HexView);
             }
             finally { await CloseAsync(vm, window); }
         }
@@ -182,6 +185,25 @@ public sealed class HexViewControlTextEncodingTests : IDisposable
             var cells = DecodeRow(window.HexView, 0x10);
 
             Assert.Equal(new TextCell(TextCellKind.Continuation, '表', 2, 1), cells[0]);
+        }
+        finally { await CloseAsync(vm, window); }
+    });
+
+    [Fact]
+    public Task DecodeTextCells_AfterTogglingTheUtf16Shift_ReadsTextAtOddOffsets() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var content = new byte[0x100];
+        content[0x0F] = 0x71;
+        content[0x10] = 0x67;
+        var (vm, window) = await ShowAsync(content, TextColumnEncoding.Utf16Le);
+        try
+        {
+            Assert.NotEqual('東', DecodeRow(window.HexView, 0x10)[0].CodePoint);
+
+            vm.ToggleUtf16ShiftCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(new TextCell(TextCellKind.Continuation, '東', 2, 1), DecodeRow(window.HexView, 0x10)[0]);
         }
         finally { await CloseAsync(vm, window); }
     });

@@ -623,6 +623,7 @@
                                                      Document="{Binding Document}"
                                                      IsInsertMode="{Binding IsInsertMode}"
                                                      IsReadOnly="{Binding IsBusy}"
+                                                     IsUtf16Shifted="{Binding IsUtf16Shifted}"
                                                      SearchMatchLength="{Binding SearchMatchLength}"
                                                      SearchMatchOffsets="{Binding SearchMatchOffsets}"
                                                      SelectionLength="{Binding SelectionLength}"

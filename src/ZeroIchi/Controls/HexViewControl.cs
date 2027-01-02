@@ -55,6 +55,9 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     public static readonly StyledProperty<TextColumnEncoding> TextEncodingProperty =
         AvaloniaProperty.Register<HexViewControl, TextColumnEncoding>(nameof(TextEncoding));
 
+    public static readonly StyledProperty<bool> IsUtf16ShiftedProperty =
+        AvaloniaProperty.Register<HexViewControl, bool>(nameof(IsUtf16Shifted));
+
     public static readonly StyledProperty<int> BytesPerLineProperty =
         AvaloniaProperty.Register<HexViewControl, int>(nameof(BytesPerLine), defaultValue: DefaultBytesPerLine,
             validate: value => value is >= 1 and <= MaxBytesPerLine);
@@ -100,7 +103,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         AffectsRender<HexViewControl>(DocumentProperty, DataVersionProperty, CursorPositionProperty,
             SelectionStartProperty, SelectionLengthProperty,
             SearchMatchOffsetsProperty, SearchMatchLengthProperty, CurrentSearchMatchOffsetProperty,
-            StructureColorsProperty, TextEncodingProperty, BytesPerLineProperty, FontSizeProperty);
+            StructureColorsProperty, TextEncodingProperty, IsUtf16ShiftedProperty, BytesPerLineProperty, FontSizeProperty);
         AffectsMeasure<HexViewControl>(DocumentProperty, DataVersionProperty, BytesPerLineProperty, FontSizeProperty);
     }
 
@@ -226,6 +229,12 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     {
         get => GetValue(TextEncodingProperty);
         set => SetValue(TextEncodingProperty, value);
+    }
+
+    public bool IsUtf16Shifted
+    {
+        get => GetValue(IsUtf16ShiftedProperty);
+        set => SetValue(IsUtf16ShiftedProperty, value);
     }
 
     public int BytesPerLine

@@ -392,7 +392,7 @@ public partial class HexViewControl
     internal void DecodeTextCells(long offset, int count, Span<TextCell> cells)
     {
         if (Buffer is { } buffer)
-            TextColumnDecoder.Decode(buffer, TextEncoding, offset, cells[..count]);
+            TextColumnDecoder.Decode(buffer, TextEncoding, offset, cells[..count], IsUtf16Shifted);
     }
 
     private void DrawDecodedText(DrawingContext context, ReadOnlySpan<TextCell> row, double y)
