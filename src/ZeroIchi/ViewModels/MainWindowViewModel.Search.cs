@@ -53,8 +53,15 @@ public partial class MainWindowViewModel
     public partial bool IsHexGoToOffset { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSearchResultsVisible))]
     [NotifyCanExecuteChangedFor(nameof(CloseOverlayCommand))]
     public partial bool IsSearchVisible { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSearchResultsVisible))]
+    public partial bool IsSearchResultsOpen { get; set; }
+
+    public bool IsSearchResultsVisible => IsSearchVisible && IsSearchResultsOpen;
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";

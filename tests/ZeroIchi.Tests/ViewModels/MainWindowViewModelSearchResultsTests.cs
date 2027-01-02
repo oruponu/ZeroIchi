@@ -184,4 +184,31 @@ public sealed class MainWindowViewModelSearchResultsTests : IDisposable
         Assert.Equal(2, vm.SearchMatchLength);
         Assert.Equal(50, vm.CursorPosition);
     }, isGated: true);
+
+    [Fact]
+    public Task Visibility_FollowsTheSearchBar() => RunAsync(vm =>
+    {
+        var notifications = 0;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.IsSearchResultsVisible)) notifications++;
+        };
+
+        vm.IsSearchResultsOpen = true;
+        Assert.False(vm.IsSearchResultsVisible);
+
+        vm.OpenSearchCommand.Execute(null);
+        Assert.True(vm.IsSearchResultsVisible);
+
+        vm.CloseSearchCommand.Execute(null);
+        Assert.False(vm.IsSearchResultsVisible);
+
+        vm.OpenSearchCommand.Execute(null);
+        Assert.True(vm.IsSearchResultsVisible);
+
+        vm.OpenGoToOffsetCommand.Execute(null);
+        Assert.False(vm.IsSearchResultsVisible);
+        Assert.Equal(5, notifications);
+        return Task.CompletedTask;
+    });
 }
