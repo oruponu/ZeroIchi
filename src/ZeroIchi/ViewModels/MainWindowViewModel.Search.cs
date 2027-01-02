@@ -71,6 +71,9 @@ public partial class MainWindowViewModel
     public partial int SearchMatchLength { get; set; }
 
     [ObservableProperty]
+    public partial SearchResultList SearchResults { get; private set; } = SearchResultList.Empty;
+
+    [ObservableProperty]
     public partial int CurrentSearchMatchIndex { get; set; } = -1;
 
     [ObservableProperty]
@@ -202,6 +205,7 @@ public partial class MainWindowViewModel
         if (SearchEncodingNameOf(oldValue) == SearchEncodingNameOf(newValue)) return;
 
         if (_searchTextBeforeModeSwitch != SearchText) _searchTextBeforeModeSwitch = null;
+        SearchResults = CreateSearchResults();
         if (IsSearchVisible && !IsHexSearch) StartSearch(SearchDirection.Forward);
     }
 
@@ -268,6 +272,7 @@ public partial class MainWindowViewModel
         _pendingSearchMove = null;
         SearchMatchOffsets = [];
         SearchMatchLength = 0;
+        SearchResults = SearchResultList.Empty;
         CurrentSearchMatchOffset = -1;
         CurrentSearchMatchIndex = -1;
         SetSearchStatus(null);
@@ -397,15 +402,22 @@ public partial class MainWindowViewModel
             SearchMatchLength = patternLength;
             CurrentSearchMatchOffset = -1;
             SearchMatchOffsets = set.ToArray();
+            SearchResults = CreateSearchResults();
         }
         else if (set.Count != SearchMatchOffsets.Length)
         {
             SearchMatchOffsets = set.ToArray();
+            SearchResults.Extend(SearchMatchOffsets, _searchStart);
         }
 
         ResolvePendingSearchMove(set);
         UpdateSearchStatus(set);
     }
+
+    private SearchResultList CreateSearchResults() =>
+        Document?.Buffer is { } buffer && SearchMatchOffsets.Length > 0
+            ? new SearchResultList(buffer, SearchMatchOffsets, SearchMatchLength, TextEncoding)
+            : SearchResultList.Empty;
 
     private void ResolvePendingSearchMove(SearchMatchSet set)
     {
