@@ -136,4 +136,52 @@ public sealed class MainWindowViewModelSearchResultsTests : IDisposable
 
         Assert.Equal("東京", vm.SearchResults[0].Preview.TextMatch);
     });
+
+    [Fact]
+    public Task SelectSearchMatch_MovesToTheMatch() => RunAsync(async vm =>
+    {
+        await SearchAsync(vm, "AB");
+
+        vm.SelectSearchMatch(1);
+
+        Assert.Equal(50, vm.CursorPosition);
+        Assert.Equal((50, 1), (vm.SelectionStart, vm.SelectionLength));
+        Assert.Equal(1, vm.CurrentSearchMatchIndex);
+        Assert.Equal("2/2", vm.SearchStatusText);
+
+        vm.FindNextCommand.Execute(null);
+        Assert.Equal(10, vm.CursorPosition);
+    });
+
+    [Fact]
+    public Task SelectSearchMatch_OutOfRange_DoesNothing() => RunAsync(async vm =>
+    {
+        vm.SelectSearchMatch(0);
+        Assert.Equal(0, vm.CursorPosition);
+
+        await SearchAsync(vm, "AB");
+        vm.SelectSearchMatch(-1);
+        vm.SelectSearchMatch(2);
+
+        Assert.Equal(10, vm.CursorPosition);
+        Assert.Equal("1/2", vm.SearchStatusText);
+    });
+
+    [Fact]
+    public Task SelectSearchMatch_WhileTheNextSearchRuns_StaysThere() => RunAsync(async vm =>
+    {
+        vm.SearchText = "AB";
+        _gates[0].OpenAll();
+        await vm.SearchUpdate;
+
+        vm.SearchText = "AB 00";
+        vm.SelectSearchMatch(1);
+        Assert.Equal(50, vm.CursorPosition);
+
+        _gates[1].OpenAll();
+        await vm.SearchUpdate;
+
+        Assert.Equal(2, vm.SearchMatchLength);
+        Assert.Equal(50, vm.CursorPosition);
+    }, isGated: true);
 }

@@ -434,6 +434,15 @@ public partial class MainWindowViewModel
         if (target.Offset >= 0) MoveToSearchMatch(target.Offset);
     }
 
+    public void SelectSearchMatch(int index)
+    {
+        if (_searchSet is not { } set || index < 0 || index >= SearchMatchOffsets.Length) return;
+
+        _pendingSearchMove = null;
+        MoveToSearchMatch(SearchMatchOffsets[index]);
+        UpdateSearchStatus(set);
+    }
+
     private void MoveToSearchMatch(long offset)
     {
         CursorPosition = offset;
