@@ -230,6 +230,16 @@
         <Setter Property="Background" Value="#1FFFFFFF"/>
     </Style>
 
+    <Style Selector="ToggleButton.search-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ToggleButton.search-toggle:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#1FFFFFFF"/>
+    </Style>
+    <Style Selector="ToggleButton.search-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#40FFFFFF"/>
+    </Style>
+
     <Style Selector="Button.pane-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent"/>
     </Style>

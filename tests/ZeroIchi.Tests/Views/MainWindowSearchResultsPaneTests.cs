@@ -92,6 +92,15 @@ public sealed class MainWindowSearchResultsPaneTests : IDisposable
         RunLayout();
     }
 
+    private static void ClickToggle(MainWindow window)
+    {
+        var toggle = window.SearchResultsToggle;
+        var center = toggle.TranslatePoint(new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseUp(center, MouseButton.Left);
+        RunLayout();
+    }
+
     private static void Resize(MainWindow window, double height)
     {
         window.Height = height;
@@ -116,6 +125,20 @@ public sealed class MainWindowSearchResultsPaneTests : IDisposable
 
         vm.IsSearchResultsOpen = false;
         RunLayout();
+        Assert.Equal((660, 0), Heights(window));
+    });
+
+    [Fact]
+    public Task Toggle_ShowsAndHidesTheList() => RunAsync((vm, window) =>
+    {
+        OpenSearch(vm);
+
+        ClickToggle(window);
+        Assert.True(window.SearchResultsToggle.IsChecked);
+        Assert.Equal((436, 218), Heights(window));
+
+        ClickToggle(window);
+        Assert.False(window.SearchResultsToggle.IsChecked);
         Assert.Equal((660, 0), Heights(window));
     });
 

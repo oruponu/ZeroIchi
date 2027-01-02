@@ -514,8 +514,7 @@
                                     <Grid Classes="search-side"
                                           ColumnDefinitions="*,Auto"
                                           ColumnSpacing="4">
-                                        <TextBlock MinWidth="36"
-                                                   Margin="4,0"
+                                        <TextBlock Margin="4,0"
                                                    VerticalAlignment="Center"
                                                    Classes="search-status"
                                                    FontSize="11"
@@ -571,8 +570,7 @@
                                     <Grid Classes="search-side"
                                           ColumnDefinitions="*,Auto,Auto"
                                           ColumnSpacing="4">
-                                        <TextBlock MinWidth="36"
-                                                   Margin="4,0"
+                                        <TextBlock Margin="4,0"
                                                    VerticalAlignment="Center"
                                                    Classes="search-status"
                                                    FontSize="11"
@@ -588,6 +586,16 @@
                                         <StackPanel Grid.Column="2"
                                                     Orientation="Horizontal"
                                                     Spacing="4">
+                                            <ToggleButton x:Name="SearchResultsToggle"
+                                                          AutomationProperties.Name="{l:Localize SearchResultsToggle}"
+                                                          Classes="search-toggle"
+                                                          IsChecked="{Binding IsSearchResultsOpen}"
+                                                          ToolTip.Tip="{l:Localize SearchResultsToggle}">
+                                                <PathIcon Width="10"
+                                                          Height="10"
+                                                          Classes="icon"
+                                                          Data="{StaticResource IconList}"/>
+                                            </ToggleButton>
                                             <Button Classes="search-button"
                                                     Command="{Binding FindPreviousCommand}"
                                                     ToolTip.Tip="{l:Localize SearchPrevious}">

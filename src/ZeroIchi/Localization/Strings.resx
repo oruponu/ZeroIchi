@@ -313,6 +313,9 @@
   <data name="SearchSearching" xml:space="preserve">
     <value>Searching</value>
   </data>
+  <data name="SearchResultsToggle" xml:space="preserve">
+    <value>Search Results List</value>
+  </data>
   <data name="SearchPrevious" xml:space="preserve">
     <value>Find Previous (Shift+F3)</value>
   </data>

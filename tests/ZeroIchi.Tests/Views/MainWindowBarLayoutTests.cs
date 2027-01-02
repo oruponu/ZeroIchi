@@ -103,18 +103,18 @@ public sealed class MainWindowBarLayoutTests : IDisposable
     [Theory]
     [InlineData(false, 1280, false, false, 756, 41)]
     [InlineData(true, 1280, false, false, 756, 41)]
-    [InlineData(false, 1005, false, false, 481, 41)]
-    [InlineData(true, 1005, false, false, 481, 41)]
-    [InlineData(false, 1004, false, false, 480, 73)]
-    [InlineData(true, 1004, false, false, 480, 73)]
+    [InlineData(false, 1037, false, false, 513, 41)]
+    [InlineData(true, 1037, false, false, 513, 41)]
+    [InlineData(false, 1036, false, false, 512, 73)]
+    [InlineData(true, 1036, false, false, 512, 73)]
     [InlineData(false, 600, false, false, 200, 73)]
     [InlineData(true, 600, false, false, 200, 73)]
-    [InlineData(false, 1027, true, false, 481, 41)]
-    [InlineData(true, 1027, true, false, 481, 41)]
-    [InlineData(false, 1026, true, false, 480, 73)]
-    [InlineData(true, 1026, true, false, 480, 73)]
-    [InlineData(false, 1005, false, true, 481, 45)]
-    [InlineData(true, 1005, false, true, 481, 45)]
+    [InlineData(false, 1059, true, false, 513, 41)]
+    [InlineData(true, 1059, true, false, 513, 41)]
+    [InlineData(false, 1058, true, false, 512, 73)]
+    [InlineData(true, 1058, true, false, 512, 73)]
+    [InlineData(false, 1037, false, true, 513, 45)]
+    [InlineData(true, 1037, false, true, 513, 45)]
     [InlineData(false, 600, false, true, 200, 77)]
     [InlineData(true, 600, false, true, 200, 77)]
     public Task Bars_TakeARowAboveTheColumnHeaders(bool goToOffset, double windowWidth, bool isLinux,
@@ -166,8 +166,8 @@ public sealed class MainWindowBarLayoutTests : IDisposable
 
     [Theory]
     [InlineData(1280)]
-    [InlineData(1005)]
-    [InlineData(1004)]
+    [InlineData(1037)]
+    [InlineData(1036)]
     [InlineData(600)]
     public Task LongText_DoesNotMoveTheButtons(double windowWidth) => RunAsync(windowWidth, async (vm, window) =>
     {
@@ -186,7 +186,7 @@ public sealed class MainWindowBarLayoutTests : IDisposable
     });
 
     [Fact]
-    public Task LongError_LeavesRoomForTheInput() => RunAsync(1005, async (vm, window) =>
+    public Task LongError_LeavesRoomForTheInput() => RunAsync(1037, async (vm, window) =>
     {
         Localizer.Instance.SetCulture(CultureInfo.GetCultureInfo("en-US"));
         try
@@ -331,6 +331,7 @@ public sealed class MainWindowBarLayoutTests : IDisposable
             window.SearchTextBox,
             buttons.Single(b => b.Content as string == "Hex"),
             buttons.Single(b => b.Content is TextBlock { Text: "UTF-8" }),
+            window.SearchResultsToggle,
             buttons.Single(b => b.Command == vm.FindPreviousCommand),
             buttons.Single(b => b.Command == vm.FindNextCommand),
             buttons.Single(b => b.Command == vm.CloseSearchCommand),

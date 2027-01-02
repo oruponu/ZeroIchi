@@ -3,6 +3,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ZeroIchi.Controls;
 using ZeroIchi.Localization;
 using ZeroIchi.Models.Text;
 using ZeroIchi.Views;
@@ -94,7 +95,7 @@ public sealed class MainWindowTextEncodingMenuTests
                 await vm.SetTextEncodingCommand.ExecuteAsync(encoding);
                 Dispatcher.UIThread.RunJobs();
 
-                var button = window.SearchBar.GetVisualDescendants().OfType<ToggleButton>().Last();
+                var button = window.SearchBar.GetVisualDescendants().OfType<ModeToggleButton>().Last();
                 var text = Assert.Single(button.GetVisualDescendants().OfType<TextBlock>());
                 Assert.IsNotType<AccessText>(text);
                 Assert.Equal(name, text.Text);

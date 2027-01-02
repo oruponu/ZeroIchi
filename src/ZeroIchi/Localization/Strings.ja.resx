@@ -313,6 +313,9 @@
   <data name="SearchSearching" xml:space="preserve">
     <value>検索中</value>
   </data>
+  <data name="SearchResultsToggle" xml:space="preserve">
+    <value>検索結果の一覧</value>
+  </data>
   <data name="SearchPrevious" xml:space="preserve">
     <value>前を検索 (Shift+F3)</value>
   </data>

@@ -13,6 +13,7 @@ public sealed class IconResourceTests
         "IconChromeMinimize", "IconChromeMaximize", "IconChromeRestore", "IconClose", "IconChevronUp",
         "IconChevronDown", "IconCopy", "IconGo", "IconCaretUp", "IconCaretDown", "IconCaretLeft", "IconCaretRight",
         "IconCollapseAll", "IconStructureGroup", "IconStructureText", "IconStructureNumber", "IconStructureBytes",
+        "IconList",
     ];
 
     [Fact]

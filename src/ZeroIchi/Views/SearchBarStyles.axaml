@@ -37,12 +37,13 @@
         <Setter Property="Margin" Value="4,0,0,0"/>
     </Style>
     <Style Selector="TextBlock.search-status">
+        <Setter Property="MinWidth" Value="36"/>
         <Setter Property="MaxWidth" Value="170"/>
         <Setter Property="TextAlignment" Value="Center"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
-    <ContainerQuery Name="editor" Query="max-width:480">
+    <ContainerQuery Name="editor" Query="max-width:512">
         <Style Selector="Grid.search-side">
             <Setter Property="Grid.Row" Value="1"/>
             <Setter Property="Grid.Column" Value="0"/>
@@ -50,6 +51,7 @@
             <Setter Property="Margin" Value="0,4,0,0"/>
         </Style>
         <Style Selector="TextBlock.search-status">
+            <Setter Property="MinWidth" Value="0"/>
             <Setter Property="MaxWidth" Value="Infinity"/>
             <Setter Property="TextAlignment" Value="Left"/>
         </Style>
@@ -91,7 +93,7 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
 
-    <Style Selector="Button.search-button">
+    <Style Selector="Button.search-button, ToggleButton.search-toggle">
         <Setter Property="Width" Value="28"/>
         <Setter Property="Height" Value="28"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -108,6 +110,14 @@
     </Style>
     <Style Selector="Button.search-button:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="#0AFFFFFF"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+    <Style Selector="ToggleButton.search-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#30FFFFFF"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+    <Style Selector="ToggleButton.search-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#20FFFFFF"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
 </Styles>
