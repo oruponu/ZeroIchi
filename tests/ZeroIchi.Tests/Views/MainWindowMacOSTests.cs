@@ -54,7 +54,7 @@ public sealed class MainWindowMacOSTests
         Dispatcher.UIThread.RunJobs();
 
         var panes = window.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("pane")).ToList();
-        Assert.Equal(3, panes.Count);
+        Assert.Equal(4, panes.Count);
         Assert.All(panes, pane => Assert.Equal(new CornerRadius(8), pane.CornerRadius));
         await HeadlessTestApp.CloseAsync(window);
     });

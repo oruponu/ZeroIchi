@@ -29,4 +29,35 @@
             <Setter Property="Opacity" Value="1"/>
         </Style>
     </ControlTheme>
+
+    <ControlTheme x:Key="PanelRowGripTheme" TargetType="GridSplitter">
+        <Setter Property="Height" Value="6"/>
+        <Setter Property="Cursor" Value="SizeNorthSouth"/>
+        <Setter Property="ResizeDirection" Value="Rows"/>
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="FocusAdorner" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel Background="Transparent">
+                    <Border Name="Line"
+                            Height="2"
+                            VerticalAlignment="Center"
+                            Background="#30FFFFFF"
+                            CornerRadius="1"
+                            IsHitTestVisible="False"
+                            Opacity="0"/>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:pointerover /template/ Border#Line">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="^:pressed /template/ Border#Line">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="^:focus-visible /template/ Border#Line">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+    </ControlTheme>
 </ResourceDictionary>

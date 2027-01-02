@@ -286,6 +286,9 @@
   <data name="StructureCollapseAll" xml:space="preserve">
     <value>すべて折りたたむ</value>
   </data>
+  <data name="SearchResultsTitle" xml:space="preserve">
+    <value>検索結果</value>
+  </data>
   <data name="InspectorTitle" xml:space="preserve">
     <value>インスペクター</value>
   </data>

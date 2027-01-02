@@ -61,6 +61,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         DecreaseFontSizeItem.Command = _decreaseFontSizeCommand;
         ResetFontSizeItem.Command = _resetFontSizeCommand;
         SidePanels = new SidePanels(PanelGrid, StructurePane, StructureGrip, InspectorPane, InspectorGrip, HexView);
+        _ = new SearchResultsSplitter(EditorGrid, SearchResultsPane, SearchResultsGrip);
         HexView.UsesMacKeys = isMacOS;
         HexView.AddHandler(HexViewControl.ByteModifiedEvent, OnByteModified);
         HexView.AddHandler(HexViewControl.BytesDeletedEvent, OnBytesDeleted);
@@ -71,6 +72,8 @@ public sealed partial class MainWindow : Window, IShellWindow
         GoToOffsetTextBox.KeyDown += OnGoToOffsetTextBoxKeyDown;
         SearchBar.PropertyChanged += OnBarPropertyChanged;
         GoToOffsetBar.PropertyChanged += OnBarPropertyChanged;
+        SearchResultsPane.PropertyChanged += OnBarPropertyChanged;
+        SearchResultsGrip.GettingFocus += CancelPointerFocus;
         StructureTreeList.Tapped += OnStructureTreeTapped;
         StructureTreeList.ContainerClearing += OnStructureTreeContainerClearing;
         InspectorList.GettingFocus += CancelPointerFocus;

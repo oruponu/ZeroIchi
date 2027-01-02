@@ -56,6 +56,14 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </ControlTheme>
 
+    <ControlTheme x:Key="SearchResultRowTheme"
+                  BasedOn="{StaticResource StructureTreeRowTheme}"
+                  TargetType="ListBoxItem">
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </ControlTheme>
+
     <ControlTheme x:Key="PaneButtonTheme" TargetType="Button">
         <Setter Property="Width" Value="20"/>
         <Setter Property="Height" Value="20"/>

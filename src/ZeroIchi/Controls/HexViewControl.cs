@@ -76,7 +76,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
     private const int DefaultBytesPerLine = 16;
     private const int BytesPerGroup = 8;
     private const int HexCharsPerGroup = BytesPerGroup * 3 + 1;
-    private const string MonoFontFamily = "fonts:App#Roboto Mono";
+    internal const string MonoFontFamily = "fonts:App#Roboto Mono";
     private const double CellPaddingX = 4;
     private const double CellPaddingY = 2;
     private const double HighlightCornerRadius = 4;

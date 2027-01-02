@@ -286,6 +286,9 @@
   <data name="StructureCollapseAll" xml:space="preserve">
     <value>Collapse All</value>
   </data>
+  <data name="SearchResultsTitle" xml:space="preserve">
+    <value>Search Results</value>
+  </data>
   <data name="InspectorTitle" xml:space="preserve">
     <value>Inspector</value>
   </data>
