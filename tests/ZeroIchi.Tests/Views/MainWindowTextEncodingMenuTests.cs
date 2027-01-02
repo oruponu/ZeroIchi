@@ -25,10 +25,13 @@ public sealed class MainWindowTextEncodingMenuTests
         var menu = TextEncodingMenu(window);
         var view = Assert.IsType<MenuItem>(menu.Parent);
 
+        var items = menu.Items.OfType<MenuItem>().ToList();
+
         Assert.Same(menu, view.Items.OfType<MenuItem>().Last());
-        Assert.Equal(["ASCII", "UTF-8", "Shift__JIS", "UTF-16 LE", "UTF-16 BE"],
-            menu.Items.OfType<MenuItem>().Select(item => item.Header));
-        Assert.All(menu.Items.OfType<MenuItem>(), item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
+        Assert.Equal(["ASCII", "UTF-8", "Shift__JIS", "UTF-16 LE", "UTF-16 BE", Strings.MenuViewUtf16Shift],
+            items.Select(item => item.Header));
+        Assert.All(items[..^1], item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
+        Assert.Equal(MenuItemToggleType.CheckBox, items[^1].ToggleType);
         return Task.CompletedTask;
     });
 
@@ -37,7 +40,7 @@ public sealed class MainWindowTextEncodingMenuTests
     {
         var vm = CreateViewModel();
         var window = new MainWindow(isMacOS: false) { DataContext = vm };
-        var items = TextEncodingMenu(window).Items.OfType<MenuItem>().ToList();
+        var items = TextEncodingMenu(window).Items.OfType<MenuItem>().SkipLast(1).ToList();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal([true, false, false, false, false], items.Select(item => item.IsChecked));
 
@@ -52,6 +55,26 @@ public sealed class MainWindowTextEncodingMenuTests
             Assert.Equal([item], items.Where(i => i.IsChecked));
         }
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Utf16ShiftItem_FollowsTheViewModel() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var vm = CreateViewModel();
+        var window = new MainWindow(isMacOS: false) { DataContext = vm };
+        var item = TextEncodingMenu(window).Items.OfType<MenuItem>().Last();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(vm.ToggleUtf16ShiftCommand, item.Command);
+        Assert.False(item.Command!.CanExecute(item.CommandParameter));
+
+        await vm.SetTextEncodingCommand.ExecuteAsync(TextColumnEncoding.Utf16Le);
+        Assert.True(item.Command.CanExecute(item.CommandParameter));
+        Assert.False(item.IsChecked);
+
+        item.Command.Execute(item.CommandParameter);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(item.IsChecked);
     });
 
     [Fact]

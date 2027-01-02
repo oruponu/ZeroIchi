@@ -262,6 +262,9 @@
   <data name="MenuViewTextEncoding" xml:space="preserve">
     <value>文字コード(_E)</value>
   </data>
+  <data name="MenuViewUtf16Shift" xml:space="preserve">
+    <value>UTF-16 を奇数アドレスから読み取る(_O)</value>
+  </data>
   <data name="MenuHelp" xml:space="preserve">
     <value>ヘルプ(_H)</value>
   </data>

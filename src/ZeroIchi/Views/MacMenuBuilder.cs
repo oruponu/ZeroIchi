@@ -39,9 +39,11 @@ internal static class MacMenuBuilder
         NativeMenuItem Command(string key, ShellCommand command) =>
             Item(key, window.ResolveCommand(command), Gesture(command));
 
-        NativeMenuItem Check(string key, ShellCommand command, Expression<Func<MainWindowViewModel, bool>> isChecked)
+        NativeMenuItem Check(string key, ShellCommand command, Expression<Func<MainWindowViewModel, bool>> isChecked) =>
+            CheckBox(Command(key, command), isChecked);
+
+        NativeMenuItem CheckBox(NativeMenuItem item, Expression<Func<MainWindowViewModel, bool>> isChecked)
         {
-            var item = Command(key, command);
             item.ToggleType = MenuItemToggleType.CheckBox;
             item.Bind(NativeMenuItem.IsCheckedProperty,
                 CompiledBinding.Create(isChecked, source: viewModel, mode: BindingMode.OneWay));
@@ -117,6 +119,8 @@ internal static class MacMenuBuilder
                     RadioItem("Shift_JIS", viewModel.SetTextEncodingCommand, TextColumnEncoding.ShiftJis, vm => vm.IsShiftJisTextEncoding),
                     RadioItem("UTF-16 LE", viewModel.SetTextEncodingCommand, TextColumnEncoding.Utf16Le, vm => vm.IsUtf16LeTextEncoding),
                     RadioItem("UTF-16 BE", viewModel.SetTextEncodingCommand, TextColumnEncoding.Utf16Be, vm => vm.IsUtf16BeTextEncoding),
+                    new NativeMenuItemSeparator(),
+                    CheckBox(Item("MenuViewUtf16Shift", viewModel.ToggleUtf16ShiftCommand), vm => vm.IsUtf16Shifted),
                 }),
             }, null),
             ("MacWindow", new NativeMenu

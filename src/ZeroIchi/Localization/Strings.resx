@@ -262,6 +262,9 @@
   <data name="MenuViewTextEncoding" xml:space="preserve">
     <value>Text _Encoding</value>
   </data>
+  <data name="MenuViewUtf16Shift" xml:space="preserve">
+    <value>Read UTF-16 from _Odd Addresses</value>
+  </data>
   <data name="MenuHelp" xml:space="preserve">
     <value>_Help</value>
   </data>

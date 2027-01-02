@@ -336,7 +336,7 @@ public sealed class MacMenuBuilderTests
         var (window, vm, _) = Create();
         var view = ItemsOf(MacMenuBuilder.BuildWindowMenu(window, vm)).Single(item => item.Header == "表示").Menu!;
         var menu = ItemsOf(view).Single(item => item.Header == "文字コード").Menu!;
-        var items = ItemsOf(menu).ToList();
+        var items = ItemsOf(menu).SkipLast(1).ToList();
 
         Assert.Equal(["ASCII", "UTF-8", "Shift_JIS", "UTF-16 LE", "UTF-16 BE"], items.Select(item => item.Header));
         Assert.All(items, item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
@@ -351,6 +351,25 @@ public sealed class MacMenuBuilderTests
             Assert.Equal([item], items.Where(i => i.IsChecked));
         }
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Utf16ShiftItem_FollowsTheViewModel() => HeadlessTestApp.RunAsync(async () =>
+    {
+        var (window, vm, _) = Create();
+        var view = ItemsOf(MacMenuBuilder.BuildWindowMenu(window, vm)).Single(item => item.Header == "表示").Menu!;
+        var item = ItemsOf(ItemsOf(view).Single(item => item.Header == "文字コード").Menu!).Last();
+        Assert.Equal("UTF-16 を奇数アドレスから読み取る", item.Header);
+        Assert.Equal(MenuItemToggleType.CheckBox, item.ToggleType);
+        Assert.False(item.IsEnabled);
+
+        await vm.SetTextEncodingCommand.ExecuteAsync(TextColumnEncoding.Utf16Be);
+        Assert.True(item.IsEnabled);
+        Assert.False(item.IsChecked);
+
+        item.Command!.Execute(item.CommandParameter);
+
+        Assert.True(item.IsChecked);
     });
 
     [Fact]

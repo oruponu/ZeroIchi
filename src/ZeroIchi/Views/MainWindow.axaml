@@ -266,6 +266,11 @@
                                       Header="UTF-16 BE"
                                       IsChecked="{Binding IsUtf16BeTextEncoding, Mode=OneWay}"
                                       ToggleType="Radio"/>
+                            <Separator/>
+                            <MenuItem Command="{Binding ToggleUtf16ShiftCommand}"
+                                      Header="{l:Localize MenuViewUtf16Shift}"
+                                      IsChecked="{Binding IsUtf16Shifted, Mode=OneWay}"
+                                      ToggleType="CheckBox"/>
                         </MenuItem>
                     </MenuItem>
                     <MenuItem Header="{l:Localize MenuHelp}">
