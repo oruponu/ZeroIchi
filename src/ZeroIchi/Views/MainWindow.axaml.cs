@@ -62,6 +62,7 @@ public sealed partial class MainWindow : Window, IShellWindow
         ResetFontSizeItem.Command = _resetFontSizeCommand;
         SidePanels = new SidePanels(PanelGrid, StructurePane, StructureGrip, InspectorPane, InspectorGrip, HexView);
         _ = new SearchResultsSplitter(EditorGrid, SearchResultsPane, SearchResultsGrip);
+        _ = new SearchResultsSelection(SearchResultsPane, SearchResultsList, HexView);
         HexView.UsesMacKeys = isMacOS;
         HexView.AddHandler(HexViewControl.ByteModifiedEvent, OnByteModified);
         HexView.AddHandler(HexViewControl.BytesDeletedEvent, OnBytesDeleted);
