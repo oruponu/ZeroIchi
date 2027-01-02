@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.FileStructure;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
@@ -11,8 +10,6 @@ namespace ZeroIchi.Tests.KaitaiConformance;
 
 public sealed class KaitaiConformanceTests
 {
-    static KaitaiConformanceTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "KaitaiConformance");
 
     private const string CustomProcess = "Custom process routines are not supported (spec decision 1)";

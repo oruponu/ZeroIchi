@@ -15,8 +15,6 @@ public sealed class MainWindowViewModelSearchEncodingTests : IDisposable
     private const long Utf16LeOffset = 0x30;
     private const long Utf16BeOffset = 0x41;
 
-    static MainWindowViewModelSearchEncodingTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
     private int _searchCount;
 

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Buffers;
 
@@ -7,8 +6,6 @@ namespace ZeroIchi.Tests;
 
 public sealed class DataInspectorTests
 {
-    static DataInspectorTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private const long HugeLength = 3L * 1024 * 1024 * 1024;
 
     [Fact]

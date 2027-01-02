@@ -1,4 +1,3 @@
-using System.Text;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
 using static ZeroIchi.Tests.Ksy.Model.KsyTestLoader;
@@ -7,8 +6,6 @@ namespace ZeroIchi.Tests.Ksy.Model;
 
 public sealed class KsyModelBuilderAttributeTests
 {
-    static KsyModelBuilderAttributeTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     [Theory]
     [InlineData("meta:\n  id: x\nseq:\n  - id: a\n    type: u1\n    size: 4\n", "/seq/0/size", 6, 5)]
     [InlineData("meta:\n  id: x\nseq:\n  - id: a\n    size: 4\n    encoding: ASCII\n", "/seq/0/encoding", 6, 5)]

@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using System.Text;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -18,8 +17,6 @@ namespace ZeroIchi.Tests.Views;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowStructureTreeTests : IDisposable
 {
-    static MainWindowStructureTreeTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private const string Yaml = """
         meta:
           id: zi

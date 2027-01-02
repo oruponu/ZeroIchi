@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -21,8 +20,6 @@ namespace ZeroIchi.Tests.Views;
 public sealed class MainWindowBarLayoutTests : IDisposable
 {
     private const int FileLength = 0x10000;
-
-    static MainWindowBarLayoutTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 

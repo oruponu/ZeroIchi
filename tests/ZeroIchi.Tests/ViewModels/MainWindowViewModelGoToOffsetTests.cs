@@ -1,4 +1,3 @@
-using System.Text;
 using ZeroIchi.ViewModels;
 using static ZeroIchi.Tests.ViewModelTestFactory;
 
@@ -6,8 +5,6 @@ namespace ZeroIchi.Tests.ViewModels;
 
 public sealed class MainWindowViewModelGoToOffsetTests : IDisposable
 {
-    static MainWindowViewModelGoToOffsetTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 
     public MainWindowViewModelGoToOffsetTests() => Directory.CreateDirectory(_tempDir);

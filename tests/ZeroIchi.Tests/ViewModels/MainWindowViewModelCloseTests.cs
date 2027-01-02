@@ -1,4 +1,3 @@
-using System.Text;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Services;
 using ZeroIchi.ViewModels;
@@ -8,8 +7,6 @@ namespace ZeroIchi.Tests.ViewModels;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowViewModelCloseTests : IDisposable
 {
-    static MainWindowViewModelCloseTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 
     public MainWindowViewModelCloseTests() => Directory.CreateDirectory(_tempDir);

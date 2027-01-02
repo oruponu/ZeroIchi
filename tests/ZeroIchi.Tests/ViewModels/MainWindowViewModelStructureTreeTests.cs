@@ -1,4 +1,3 @@
-using System.Text;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
 using ZeroIchi.ViewModels;
 using static ZeroIchi.Tests.ViewModelTestFactory;
@@ -7,8 +6,6 @@ namespace ZeroIchi.Tests.ViewModels;
 
 public sealed class MainWindowViewModelStructureTreeTests : IDisposable
 {
-    static MainWindowViewModelStructureTreeTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private const string MagicYaml = """
         meta:
           id: zi

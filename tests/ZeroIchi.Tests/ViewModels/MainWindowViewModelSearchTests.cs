@@ -1,4 +1,3 @@
-using System.Text;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.ViewModels;
 using static ZeroIchi.Tests.ViewModelTestFactory;
@@ -8,8 +7,6 @@ namespace ZeroIchi.Tests.ViewModels;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowViewModelSearchTests : IDisposable
 {
-    static MainWindowViewModelSearchTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private const int ChunkSize = 65536;
     private const int FileSize = ChunkSize * 4;
 

@@ -1,12 +1,9 @@
-using System.Text;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 
 namespace ZeroIchi.Tests.Ksy.Expressions;
 
 public sealed class KsEncodingsTests
 {
-    static KsEncodingsTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     [Theory]
     [InlineData("ASCII")]
     [InlineData("UTF-8")]

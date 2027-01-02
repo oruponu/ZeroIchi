@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -17,8 +16,6 @@ namespace ZeroIchi.Tests.Views;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowStructureRowTests : IDisposable
 {
-    static MainWindowStructureRowTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private const string LongName = "a_rather_long_field_name";
 
     private const string Yaml = $"""

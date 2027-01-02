@@ -1,7 +1,6 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using System.Globalization;
-using System.Text;
 using ZeroIchi.Localization;
 using ZeroIchi.Services;
 using ZeroIchi.ViewModels;
@@ -11,8 +10,6 @@ namespace ZeroIchi.Tests.ViewModels;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowViewModelSaveTests : IDisposable
 {
-    static MainWindowViewModelSaveTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private const int FileSize = 262_144;
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));

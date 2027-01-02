@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
@@ -17,8 +16,6 @@ namespace ZeroIchi.Tests.Controls;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class HexViewControlTextEncodingTests : IDisposable
 {
-    static HexViewControlTextEncodingTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 
     public HexViewControlTextEncodingTests() => Directory.CreateDirectory(_tempDir);

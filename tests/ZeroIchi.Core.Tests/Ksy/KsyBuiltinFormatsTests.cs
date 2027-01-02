@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
 using ZeroIchi.Models.FileStructure.Ksy;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
 using ZeroIchi.Models.FileTypes;
@@ -72,7 +71,6 @@ public sealed class KsyBuiltinFormatsTests
     [Fact]
     public void BuiltinDefinitions_LoadWithoutDiagnostics()
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var source = KsyBuiltinFormats.CreateSource();
         var natives = KsyBuiltinFormats.CreateNativeTypes();
 
@@ -86,7 +84,6 @@ public sealed class KsyBuiltinFormatsTests
     [Fact]
     public void BuiltinDefinitions_LoadWithCrlfLineEndings()
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var embedded = KsyBuiltinFormats.CreateSource();
         var source = new KsyMemoryImportSource();
         foreach (var path in EmbeddedPaths())
@@ -146,7 +143,6 @@ public sealed class KsyBuiltinFormatsTests
     [Fact]
     public void EmbeddedDefinitions_AreRootsOrTheirImports()
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var source = new RecordingSource(KsyBuiltinFormats.CreateSource());
         foreach (var root in KsyBuiltinFormats.Roots)
             KsyModelBuilder.Load(root.Path, source, KsyBuiltinFormats.CreateNativeTypes());

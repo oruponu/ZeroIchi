@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia.Threading;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Services;
@@ -11,8 +10,6 @@ namespace ZeroIchi.Tests.Views;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowSaveTests : IDisposable
 {
-    static MainWindowSaveTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 
     public MainWindowSaveTests() => Directory.CreateDirectory(_tempDir);

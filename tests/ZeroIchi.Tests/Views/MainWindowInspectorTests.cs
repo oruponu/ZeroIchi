@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -23,8 +22,6 @@ namespace ZeroIchi.Tests.Views;
 public sealed class MainWindowInspectorTests : IDisposable
 {
     private const string LongestDouble = "-1.7976931348623157E+308";
-
-    static MainWindowInspectorTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
     private readonly StubClipboardService _clipboard = new();

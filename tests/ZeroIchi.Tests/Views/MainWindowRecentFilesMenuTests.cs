@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
-using System.Text;
 using ZeroIchi.Models;
 using ZeroIchi.ViewModels;
 using ZeroIchi.Views;
@@ -10,8 +9,6 @@ namespace ZeroIchi.Tests.Views;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowRecentFilesMenuTests
 {
-    static MainWindowRecentFilesMenuTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private static (MainWindow Window, MainWindowViewModel Vm, InMemoryRecentFilesStore Store) Create(params string[] files)
     {
         var store = new InMemoryRecentFilesStore { Files = files };

@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -14,8 +13,6 @@ namespace ZeroIchi.Tests.Views;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowSidePanelTests
 {
-    static MainWindowSidePanelTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private static Task RunAsync(Action<MainWindowViewModel, MainWindow> test) => HeadlessTestApp.RunAsync(async () =>
     {
         var vm = CreateViewModel();

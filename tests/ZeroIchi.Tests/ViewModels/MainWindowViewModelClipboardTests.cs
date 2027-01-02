@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using ZeroIchi.Services;
 using ZeroIchi.ViewModels;
 using static ZeroIchi.Tests.ViewModelTestFactory;
@@ -10,8 +9,6 @@ public sealed class MainWindowViewModelClipboardTests : IDisposable
 {
     private const string CopyFailed = "クリップボードにコピーできませんでした";
     private const string PasteFailed = "クリップボードから貼り付けられませんでした";
-
-    static MainWindowViewModelClipboardTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 

@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -18,8 +17,6 @@ namespace ZeroIchi.Tests.Views;
 public sealed class MainWindowSearchResultsPaneTests : IDisposable
 {
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
-
-    static MainWindowSearchResultsPaneTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     public MainWindowSearchResultsPaneTests() => Directory.CreateDirectory(_tempDir);
 

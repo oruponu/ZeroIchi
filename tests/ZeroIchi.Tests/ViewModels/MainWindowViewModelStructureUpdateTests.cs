@@ -1,4 +1,3 @@
-using System.Text;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.Commands;
 using ZeroIchi.Models.FileStructure.Ksy;
@@ -14,8 +13,6 @@ namespace ZeroIchi.Tests.ViewModels;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowViewModelStructureUpdateTests : IDisposable
 {
-    static MainWindowViewModelStructureUpdateTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     internal sealed class GateNative(bool honorsCancellation = true) : IKsyNativeType
     {
         private int _calls;

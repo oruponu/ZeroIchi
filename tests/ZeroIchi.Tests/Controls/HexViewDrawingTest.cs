@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -15,8 +14,6 @@ namespace ZeroIchi.Tests.Controls;
 
 public abstract class HexViewDrawingTest : IDisposable
 {
-    static HexViewDrawingTest() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     protected const long OtherRow = 0x30;
 
     protected static readonly Color CursorColor = Color.Parse("#264F78");

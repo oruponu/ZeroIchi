@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Text;
 using ZeroIchi.Models.Commands;
 using ZeroIchi.ViewModels;
 using static ZeroIchi.Tests.ViewModelTestFactory;
@@ -8,8 +7,6 @@ namespace ZeroIchi.Tests.ViewModels;
 
 public sealed class MainWindowViewModelFileTypeTests : IDisposable
 {
-    static MainWindowViewModelFileTypeTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private static readonly byte[] Png =
     [
         0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,

@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -24,8 +23,6 @@ public sealed class MainWindowSearchResultsListTests : IDisposable
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
     private readonly List<GatedByteBuffer> _gates = [];
-
-    static MainWindowSearchResultsListTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     public MainWindowSearchResultsListTests() => Directory.CreateDirectory(_tempDir);
 

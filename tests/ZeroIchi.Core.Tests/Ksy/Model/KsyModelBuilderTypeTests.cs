@@ -1,4 +1,3 @@
-using System.Text;
 using ZeroIchi.Models.FileStructure;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
@@ -8,8 +7,6 @@ namespace ZeroIchi.Tests.Ksy.Model;
 
 public sealed class KsyModelBuilderTypeTests
 {
-    static KsyModelBuilderTypeTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     [Theory]
     [InlineData("meta:\n  id: x\nfoo: 1\n", "/foo", 3, 1)]
     [InlineData("meta:\n  id: x\n  author: me\n", "/meta/author", 3, 3)]

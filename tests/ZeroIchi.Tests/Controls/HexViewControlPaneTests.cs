@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -15,8 +14,6 @@ namespace ZeroIchi.Tests.Controls;
 public sealed class HexViewControlPaneTests : IDisposable
 {
     private const double RowY = 60;
-
-    static HexViewControlPaneTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 

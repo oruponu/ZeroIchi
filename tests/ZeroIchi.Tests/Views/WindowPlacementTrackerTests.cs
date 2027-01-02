@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -11,8 +10,6 @@ namespace ZeroIchi.Tests.Views;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class WindowPlacementTrackerTests
 {
-    static WindowPlacementTrackerTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private static Window CreateWindow() => new() { Width = 1280, Height = 720 };
 
     private static async Task<WindowPlacement?> ShowAndCloseAsync(Window window, InMemoryWindowPlacementStore store, Action whileShown)

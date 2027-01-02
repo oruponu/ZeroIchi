@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -15,8 +14,6 @@ namespace ZeroIchi.Tests.Controls;
 public abstract class HexViewScrollTest : IDisposable
 {
     protected const int FileLength = 0x10000;
-
-    static HexViewScrollTest() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 

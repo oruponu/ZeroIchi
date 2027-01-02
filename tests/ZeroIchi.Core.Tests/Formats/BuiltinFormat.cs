@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Text;
 using ZeroIchi.Models.Buffers;
 using ZeroIchi.Models.FileStructure;
 using ZeroIchi.Models.FileStructure.Ksy;
@@ -12,8 +11,6 @@ namespace ZeroIchi.Tests.Formats;
 internal static class BuiltinFormat
 {
     private static readonly ConcurrentDictionary<string, KsyFormat> Formats = new();
-
-    static BuiltinFormat() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     public static FileStructureNode Parse(string root, byte[] data) =>
         KsyInterpreter.Parse(Formats.GetOrAdd(root, Load), new ArrayByteBuffer(data));

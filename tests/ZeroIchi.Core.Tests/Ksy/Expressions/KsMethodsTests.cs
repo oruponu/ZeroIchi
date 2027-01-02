@@ -1,12 +1,9 @@
-using System.Text;
 using ZeroIchi.Models.FileStructure.Ksy.Expressions;
 
 namespace ZeroIchi.Tests.Ksy.Expressions;
 
 public sealed class KsMethodsTests
 {
-    static KsMethodsTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private static KsValue Eval(string source, TestScope? scope = null) =>
         KsEvaluator.Evaluate(KsExpressionParser.Parse(source), scope ?? new TestScope());
 

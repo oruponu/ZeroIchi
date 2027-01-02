@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Text;
@@ -11,8 +10,6 @@ namespace ZeroIchi.Tests.ViewModels;
 public sealed class MainWindowViewModelSearchResultsTests : IDisposable
 {
     private const int ChunkSize = 65536;
-
-    static MainWindowViewModelSearchResultsTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
     private readonly List<GatedByteBuffer> _gates = [];

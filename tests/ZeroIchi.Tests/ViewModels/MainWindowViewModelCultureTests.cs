@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Text;
 using ZeroIchi.Localization;
 using ZeroIchi.Models.FileStructure.Ksy.Model;
 using ZeroIchi.ViewModels;
@@ -11,8 +10,6 @@ namespace ZeroIchi.Tests.ViewModels;
 [Collection(HeadlessTestApp.Collection)]
 public sealed class MainWindowViewModelCultureTests : IDisposable
 {
-    static MainWindowViewModelCultureTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
 
     public MainWindowViewModelCultureTests() => Directory.CreateDirectory(_tempDir);
