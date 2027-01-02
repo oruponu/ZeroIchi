@@ -1,4 +1,6 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:ZeroIchi.Controls">
     <Styles.Resources>
         <SolidColorBrush x:Key="TextControlBackground" Color="#0FFFFFFF"/>
         <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#15FFFFFF"/>
@@ -28,7 +30,7 @@
         <Setter Property="Padding" Value="6,4"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="CornerRadius" Value="4"/>
-        <Setter Property="FontFamily" Value="fonts:App#Roboto Mono"/>
+        <Setter Property="FontFamily" Value="{x:Static controls:TextColumnFonts.Family}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Foreground" Value="#D4D4D4"/>
     </Style>

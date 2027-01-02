@@ -455,7 +455,7 @@
                                             <TextBlock Margin="8,0,0,0"
                                                        Classes="structure-value"
                                                        Classes.structure-gray="{Binding IsGray}"
-                                                       FontFamily="fonts:App#Roboto Mono"
+                                                       FontFamily="{x:Static controls:TextColumnFonts.Family}"
                                                        FontSize="11"
                                                        FontStyle="{Binding FontStyle}"
                                                        IsVisible="{Binding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -762,7 +762,7 @@
                                                               DockPanel.Dock="Left"/>
                                                     <TextBlock VerticalAlignment="Center"
                                                                Classes="value"
-                                                               FontFamily="fonts:App#Roboto Mono"
+                                                               FontFamily="{x:Static controls:TextColumnFonts.Family}"
                                                                FontSize="11"
                                                                Text="{Binding Value, TargetNullValue=—}"
                                                                TextTrimming="CharacterEllipsis"/>
