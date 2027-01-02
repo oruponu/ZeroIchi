@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ZeroIchi.Localization;
 using ZeroIchi.Models.Text;
@@ -22,6 +23,7 @@ public sealed class MainWindowSearchResultsListTests : IDisposable
     private const int MatchInterval = 0x1000;
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
+    private readonly List<GatedByteBuffer> _gates = [];
 
     static MainWindowSearchResultsListTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -29,12 +31,21 @@ public sealed class MainWindowSearchResultsListTests : IDisposable
 
     public void Dispose() => Directory.Delete(_tempDir, recursive: true);
 
-    private Task RunAsync(Func<MainWindowViewModel, MainWindow, Task> test, bool isListOpen = true) =>
+    private Task RunAsync(Func<MainWindowViewModel, MainWindow, Task> test, bool isGated = false, int firstMatch = 0,
+        bool isListOpen = true) =>
         HeadlessTestApp.RunAsync(async () =>
         {
             var path = Path.Combine(_tempDir, "a.bin");
-            File.WriteAllBytes(path, CreateBytes());
+            File.WriteAllBytes(path, CreateBytes(firstMatch));
             var vm = CreateViewModel();
+            vm.SearchFlushInterval = TimeSpan.FromMilliseconds(10);
+            vm.SearchSource = snapshot =>
+            {
+                var gate = new GatedByteBuffer(snapshot);
+                if (!isGated) gate.OpenAll();
+                _gates.Add(gate);
+                return gate;
+            };
             await vm.OpenFileAsync(path);
             var theme = new FluentTheme();
             Application.Current!.Styles.Add(theme);
@@ -49,16 +60,18 @@ public sealed class MainWindowSearchResultsListTests : IDisposable
             }
             finally
             {
+                foreach (var gate in _gates) gate.OpenAll();
+                await vm.SearchUpdate;
                 await vm.DisposeDocumentAsync();
                 await HeadlessTestApp.CloseAsync(window);
                 Application.Current!.Styles.Remove(theme);
             }
         });
 
-    private static byte[] CreateBytes()
+    private static byte[] CreateBytes(int firstMatch)
     {
         var bytes = new byte[FileSize];
-        for (var offset = 0; offset < FileSize; offset += MatchInterval) bytes[offset] = 0xAB;
+        for (var offset = firstMatch; offset < FileSize; offset += MatchInterval) bytes[offset] = 0xAB;
         return bytes;
     }
 
@@ -68,6 +81,16 @@ public sealed class MainWindowSearchResultsListTests : IDisposable
         await vm.SearchUpdate;
         RunLayout();
     }
+
+    private async Task ScanChunkAsync(MainWindowViewModel vm, int expectedMatches)
+    {
+        _gates[0].Allow(1);
+        await WaitUntilAsync(() => vm.SearchResults.Count == expectedMatches);
+        RunLayout();
+    }
+
+    private static long[] WithRowsAbove(MainWindowViewModel vm, int count) =>
+        [.. Enumerable.Range(0, count).Select(i => (long)i * MatchInterval), .. vm.SearchMatchOffsets];
 
     private static void Scroll(MainWindow window, double y)
     {
@@ -83,6 +106,12 @@ public sealed class MainWindowSearchResultsListTests : IDisposable
             .Select(row => ((SearchResult)row.DataContext!, row.TranslatePoint(default, viewer)!.Value.Y))
             .Where(row => row.Y > -22 && row.Y < viewer.Viewport.Height)
             .OrderBy(row => row.Y);
+    }
+
+    private static (string Address, double Y) FirstRow(MainWindow window)
+    {
+        var (result, y) = VisibleRows(window).First();
+        return (result.Address, y);
     }
 
     private static void AssertFullyVisible(MainWindow window, long offset)
@@ -298,6 +327,127 @@ public sealed class MainWindowSearchResultsListTests : IDisposable
         Assert.Equal(0x4000, vm.CursorPosition);
         Assert.Equal(63, vm.SearchResults.Count);
     });
+
+    [Fact]
+    public Task RowsInsertedAbove_DoNotMoveTheVisibleRows() => RunAsync(async (vm, window) =>
+    {
+        vm.CursorPosition = 0x20000;
+        vm.SearchText = "AB";
+        window.SearchTextBox.Focus();
+        await ScanChunkAsync(vm, 16);
+        await ScanChunkAsync(vm, 32);
+        Scroll(window, 50);
+        Assert.Equal(("00022000", -6), FirstRow(window));
+
+        await ScanChunkAsync(vm, 48);
+        Assert.Equal(402, window.SearchResultsList.Scroll!.Offset.Y);
+        Assert.Equal(("00022000", -6), FirstRow(window));
+
+        await ScanChunkAsync(vm, 64);
+        Assert.Equal(754, window.SearchResultsList.Scroll!.Offset.Y);
+        Assert.Equal(("00022000", -6), FirstRow(window));
+        Assert.Same(window.SearchTextBox, FocusedElement(window));
+    }, isGated: true);
+
+    [Fact]
+    public Task RowsInsertedTwiceBeforeLayout_DoNotMoveTheVisibleRows() => RunAsync(async (vm, window) =>
+    {
+        vm.CursorPosition = 0x20000;
+        await SearchAsync(vm);
+        Assert.Equal(32, vm.SearchResults.Count);
+        Scroll(window, 50);
+
+        vm.SearchResults.Extend(WithRowsAbove(vm, 16), 0x20000);
+        vm.SearchResults.Extend(WithRowsAbove(vm, 32), 0x20000);
+        RunLayout();
+
+        Assert.Equal(754, window.SearchResultsList.Scroll!.Offset.Y);
+        Assert.Equal(("00022000", -6), FirstRow(window));
+    }, firstMatch: 0x20000);
+
+    [Theory]
+    [InlineData(1.25)]
+    [InlineData(1.75)]
+    public Task RowsInsertedAbove_AtAFractionalScale_DoNotMoveTheVisibleRows(double scaling) => RunAsync(async (vm, window) =>
+    {
+        window.SetRenderScaling(scaling);
+        vm.CursorPosition = 0x20000;
+        await SearchAsync(vm);
+        Scroll(window, 40);
+        var (address, y) = FirstRow(window);
+
+        vm.SearchResults.Extend(WithRowsAbove(vm, 32), 0x20000);
+        RunLayout();
+
+        Assert.Equal(address, FirstRow(window).Address);
+        Assert.Equal(y, FirstRow(window).Y, 0.01);
+    }, firstMatch: 0x20000);
+
+    [Fact]
+    public Task RowsInsertedJustBelow_AtAFractionalScale_KeepTheScrollPosition() => RunAsync(async (vm, window) =>
+    {
+        window.SetRenderScaling(1.25);
+        vm.CursorPosition = 0x20000;
+        await SearchAsync(vm);
+        long[] above = [.. Enumerable.Range(0, 100)];
+        long[] below = vm.SearchMatchOffsets;
+        vm.SearchResults.Extend([.. above, .. below], 0x20000);
+        RunLayout();
+        window.SearchResultsList.ScrollIntoView(99);
+        RunLayout();
+        Scroll(window, window.SearchResultsList.Scroll!.Offset.Y + VisibleRows(window).Single(row => row.Result.Offset == 99).Y);
+        var before = FirstRow(window);
+        Assert.Equal("00000063", before.Address);
+
+        vm.SearchResults.Extend([.. above, .. Enumerable.Range(100, 10), .. below], 0x20000);
+        RunLayout();
+
+        Assert.Equal(before, FirstRow(window));
+    }, firstMatch: 0x20000);
+
+    [Fact]
+    public Task RowsInsertedAbove_AreScrolledPastBeforeTheNextFrame() => RunAsync(async (vm, window) =>
+    {
+        vm.CursorPosition = 0x20000;
+        await SearchAsync(vm);
+        Scroll(window, 50);
+        double? offsetOnRender = null;
+        Dispatcher.UIThread.Post(() => offsetOnRender = window.SearchResultsList.Scroll!.Offset.Y, DispatcherPriority.Render);
+
+        vm.SearchResults.Extend(WithRowsAbove(vm, 16), 0x20000);
+        RunLayout();
+
+        Assert.Equal(402, offsetOnRender);
+    }, firstMatch: 0x20000);
+
+    [Fact]
+    public Task RowsInsertedBelow_KeepTheScrollPosition() => RunAsync(async (vm, window) =>
+    {
+        vm.CursorPosition = 0x20000;
+        await SearchAsync(vm);
+        vm.SearchResults.Extend(WithRowsAbove(vm, 16), 0x20000);
+        RunLayout();
+        Scroll(window, 50);
+
+        vm.SearchResults.Extend(WithRowsAbove(vm, 32), 0x20000);
+        RunLayout();
+
+        Assert.Equal(50, window.SearchResultsList.Scroll!.Offset.Y);
+        Assert.Equal(("00002000", -6), FirstRow(window));
+    }, firstMatch: 0x20000);
+
+    [Fact]
+    public Task RowsAppendedBelow_KeepTheScrollPosition() => RunAsync(async (vm, window) =>
+    {
+        vm.CursorPosition = 0x20000;
+        vm.SearchText = "AB";
+        await ScanChunkAsync(vm, 16);
+        Scroll(window, 50);
+
+        await ScanChunkAsync(vm, 32);
+
+        Assert.Equal(50, window.SearchResultsList.Scroll!.Offset.Y);
+    }, isGated: true);
 
     [Fact]
     public Task OpeningTheList_ScrollsToTheCurrentMatch() => RunAsync(async (vm, window) =>
