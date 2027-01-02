@@ -10,14 +10,23 @@ public static class TextColumnDecoder
     private const int LookbackChunkSize = 1024;
 
     // Also reads the bytes around the range to recognize characters that cross it
-    public static void Decode(ByteBuffer buffer, TextColumnEncoding encoding, long offset, Span<TextCell> cells)
+    public static void Decode(ByteBuffer buffer, TextColumnEncoding encoding, long offset, Span<TextCell> cells,
+        bool shiftUtf16 = false)
     {
+        var utf16Start = shiftUtf16 && encoding is TextColumnEncoding.Utf16Le or TextColumnEncoding.Utf16Be ? 1 : 0;
+        if (offset < utf16Start && !cells.IsEmpty)
+        {
+            TextCellWriter.WriteDots(cells, 0, 1);
+            cells = cells[1..];
+            offset++;
+        }
         if (cells.IsEmpty) return;
 
         var from = encoding switch
         {
             TextColumnEncoding.ShiftJis => FindShiftJisStart(buffer, offset),
-            TextColumnEncoding.Utf16Le or TextColumnEncoding.Utf16Be => Math.Max(0, offset - offset % 2 - 2),
+            TextColumnEncoding.Utf16Le or TextColumnEncoding.Utf16Be =>
+                Math.Max(utf16Start, offset - (offset - utf16Start) % 2 - 2),
             _ => Math.Max(0, offset - Utf8TextDecoder.Lookaround),
         };
         var to = Math.Min(buffer.Length, offset + cells.Length + Utf8TextDecoder.Lookaround);
