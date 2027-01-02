@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text;
 using ZeroIchi.Localization;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Text;
@@ -9,6 +10,8 @@ namespace ZeroIchi.Tests.ViewModels;
 
 public sealed class MainWindowViewModelTextEncodingTests
 {
+    static MainWindowViewModelTextEncodingTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
     private static (MainWindowViewModel Vm, StubSettingsStore Store, StubDialogService Dialog) Create(AppSettings loaded)
     {
         var store = new StubSettingsStore { Loaded = loaded };
