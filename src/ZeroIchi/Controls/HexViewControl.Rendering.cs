@@ -417,7 +417,7 @@ public partial class HexViewControl
                     break;
                 case TextColumnItemKind.Glyph when item.Span == 1 && item.CodePoint < 0x80:
                     glyphs[glyphCount++] = new TextColumnGlyph(MonospaceTypeface.GlyphTypeface,
-                        _rowBrushes[item.Column], _glyphIndices[item.CodePoint], item.CodePoint, cellX + CellPaddingX);
+                        CharacterBrush(item.Column, item.Span), _glyphIndices[item.CodePoint], item.CodePoint, cellX + CellPaddingX);
                     break;
                 case TextColumnItemKind.Glyph:
                     _textColumnGlyphs.Value.TryResolve(item.CodePoint, out var font, out var glyph, out var emAdvance);
@@ -452,7 +452,7 @@ public partial class HexViewControl
         {
             if (!ReferenceEquals(_rowBrushes[i], ZeroByteBrush)) return _rowBrushes[i];
         }
-        return ZeroByteBrush;
+        return TextBrush;
     }
 
     private void DrawTextColumnRun(DrawingContext context, TextColumnGlyph[] glyphs, ReadOnlySpan<int> run, double y)
