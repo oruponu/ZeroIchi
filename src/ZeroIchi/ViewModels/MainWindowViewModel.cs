@@ -116,6 +116,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAsciiTextEncoding), nameof(IsUtf8TextEncoding), nameof(IsShiftJisTextEncoding),
         nameof(IsUtf16LeTextEncoding), nameof(IsUtf16BeTextEncoding), nameof(SearchEncodingName))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleUtf16ShiftCommand))]
     public partial TextColumnEncoding TextEncoding { get; private set; }
 
     public bool IsAsciiTextEncoding => TextEncoding == TextColumnEncoding.Ascii;
@@ -128,12 +129,24 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     public bool IsUtf16BeTextEncoding => TextEncoding == TextColumnEncoding.Utf16Be;
 
+    [ObservableProperty]
+    public partial bool IsUtf16Shifted { get; private set; }
+
+    private bool IsUtf16TextEncoding => IsUtf16LeTextEncoding || IsUtf16BeTextEncoding;
+
+    [RelayCommand(CanExecute = nameof(IsUtf16TextEncoding))]
+    private void ToggleUtf16Shift()
+    {
+        IsUtf16Shifted = !IsUtf16Shifted;
+    }
+
     [RelayCommand]
     private async Task SetTextEncodingAsync(TextColumnEncoding value)
     {
         if (value == TextEncoding) return;
 
         TextEncoding = value;
+        if (!IsUtf16TextEncoding) IsUtf16Shifted = false;
         await SaveSettingsAsync(_settings.Current with { TextEncoding = value });
     }
 
@@ -209,6 +222,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (newValue is not null)
             newValue.Changed += OnDocumentContentChanged;
 
+        IsUtf16Shifted = false;
         ClearAnalysis();
         _isFirstTreePending = true;
         ScheduleStructureUpdate(immediate: true);

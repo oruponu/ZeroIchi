@@ -95,4 +95,86 @@ public sealed class MainWindowViewModelTextEncodingTests
         var error = Assert.Single(dialog.Errors);
         Assert.Equal(Strings.SettingsSaveFailed, error.Message);
     }
+
+    [Fact]
+    public async Task ToggleUtf16Shift_IsAvailableOnlyForUtf16()
+    {
+        var (vm, _, _) = Create(AppSettings.Default);
+        var notified = 0;
+        vm.ToggleUtf16ShiftCommand.CanExecuteChanged += (_, _) => notified++;
+        Assert.False(vm.ToggleUtf16ShiftCommand.CanExecute(null));
+
+        foreach (var (encoding, expected) in ((TextColumnEncoding, bool)[])[
+            (TextColumnEncoding.Utf16Le, true), (TextColumnEncoding.Utf8, false), (TextColumnEncoding.Utf16Be, true),
+            (TextColumnEncoding.ShiftJis, false)])
+        {
+            notified = 0;
+            await vm.SetTextEncodingCommand.ExecuteAsync(encoding);
+
+            Assert.Equal(expected, vm.ToggleUtf16ShiftCommand.CanExecute(null));
+            Assert.NotEqual(0, notified);
+        }
+    }
+
+    [Fact]
+    public void ToggleUtf16Shift_SwitchesWithoutSaving()
+    {
+        var (vm, store, _) = Create(new AppSettings { TextEncoding = TextColumnEncoding.Utf16Le });
+        Assert.False(vm.IsUtf16Shifted);
+
+        vm.ToggleUtf16ShiftCommand.Execute(null);
+        Assert.True(vm.IsUtf16Shifted);
+
+        vm.ToggleUtf16ShiftCommand.Execute(null);
+        Assert.False(vm.IsUtf16Shifted);
+        Assert.Equal(0, store.SaveCount);
+    }
+
+    [Fact]
+    public async Task SetTextEncoding_KeepsTheUtf16ShiftOnlyWithinUtf16()
+    {
+        var (vm, _, _) = Create(new AppSettings { TextEncoding = TextColumnEncoding.Utf16Le });
+        vm.ToggleUtf16ShiftCommand.Execute(null);
+
+        await vm.SetTextEncodingCommand.ExecuteAsync(TextColumnEncoding.Utf16Be);
+        Assert.True(vm.IsUtf16Shifted);
+
+        await vm.SetTextEncodingCommand.ExecuteAsync(TextColumnEncoding.Utf8);
+        Assert.False(vm.IsUtf16Shifted);
+    }
+
+    [Fact]
+    public async Task NewFile_TurnsOffTheUtf16Shift()
+    {
+        var (vm, _, _) = Create(new AppSettings { TextEncoding = TextColumnEncoding.Utf16Le });
+        vm.ToggleUtf16ShiftCommand.Execute(null);
+        Assert.True(vm.IsUtf16Shifted);
+
+        await vm.NewFileCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsUtf16Shifted);
+        Assert.Equal(TextColumnEncoding.Utf16Le, vm.TextEncoding);
+    }
+
+    [Fact]
+    public async Task OpenFile_TurnsOffTheUtf16Shift()
+    {
+        var (vm, _, _) = Create(new AppSettings { TextEncoding = TextColumnEncoding.Utf16Le });
+        vm.ToggleUtf16ShiftCommand.Execute(null);
+        Assert.True(vm.IsUtf16Shifted);
+        var path = Path.Combine(Path.GetTempPath(), "ZeroIchiTests_" + Guid.NewGuid().ToString("N"));
+        File.WriteAllBytes(path, [0x41]);
+        try
+        {
+            await vm.OpenFileAsync(path);
+
+            Assert.Equal(path, vm.Document!.FilePath);
+            Assert.False(vm.IsUtf16Shifted);
+        }
+        finally
+        {
+            await vm.DisposeDocumentAsync();
+            File.Delete(path);
+        }
+    }
 }
