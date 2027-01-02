@@ -63,6 +63,16 @@ public partial class MainWindowViewModel
 
     public bool IsSearchResultsVisible => IsSearchVisible && IsSearchResultsOpen;
 
+    public string SearchResultsMessage
+    {
+        get
+        {
+            if (SearchMatchOffsets.Length > 0 || Document is null || string.IsNullOrEmpty(SearchText)) return "";
+            if (_searchSet is { } set) return set.IsComplete ? Strings.SearchResultsNone : "";
+            return _searchStatusFormat is null ? Strings.SearchResultsCleared : "";
+        }
+    }
+
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
 
@@ -323,6 +333,7 @@ public partial class MainWindowViewModel
         _searchSwapped = false;
         _pendingSearchMove = InitialSearchMove(direction, start);
         _searchCts = new CancellationTokenSource();
+        OnPropertyChanged(nameof(SearchResultsMessage));
         SearchUpdate = RunSearchAsync(document, pattern, start, set, _searchCts.Token);
     }
 
@@ -477,6 +488,7 @@ public partial class MainWindowViewModel
     {
         _searchStatusFormat = format;
         SearchStatusText = format?.Invoke() ?? "";
+        OnPropertyChanged(nameof(SearchResultsMessage));
     }
 
     private void RefreshSearchText()
@@ -485,5 +497,6 @@ public partial class MainWindowViewModel
         if (_searchStatusFormat is { } searchStatus) SearchStatusText = searchStatus();
         OnPropertyChanged(nameof(GoToOffsetError));
         OnPropertyChanged(nameof(SearchStatusText));
+        OnPropertyChanged(nameof(SearchResultsMessage));
     }
 }

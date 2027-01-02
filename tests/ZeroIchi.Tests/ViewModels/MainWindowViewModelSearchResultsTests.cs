@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text;
+using ZeroIchi.Localization;
 using ZeroIchi.Models;
 using ZeroIchi.Models.Text;
 using ZeroIchi.ViewModels;
@@ -61,6 +63,16 @@ public sealed class MainWindowViewModelSearchResultsTests : IDisposable
     {
         vm.SearchText = text;
         await vm.SearchUpdate;
+    }
+
+    private static Func<string> TrackMessage(MainWindowViewModel vm)
+    {
+        var message = vm.SearchResultsMessage;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.SearchResultsMessage)) message = vm.SearchResultsMessage;
+        };
+        return () => message;
     }
 
     private static IEnumerable<long> Offsets(MainWindowViewModel vm) => vm.SearchResults.Select(result => result.Offset);
@@ -210,5 +222,73 @@ public sealed class MainWindowViewModelSearchResultsTests : IDisposable
         Assert.False(vm.IsSearchResultsVisible);
         Assert.Equal(5, notifications);
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Message_TellsWhyTheListIsEmpty() => RunAsync(async vm =>
+    {
+        var message = TrackMessage(vm);
+        Assert.Equal("", message());
+
+        vm.SearchText = "zz";
+        Assert.Equal("", message());
+
+        vm.SearchText = "CD";
+        Assert.Equal("", message());
+
+        _gates[0].OpenAll();
+        await vm.SearchUpdate;
+        Assert.Equal(Strings.SearchResultsNone, message());
+
+        vm.SearchText = "";
+        Assert.Equal("", message());
+    }, isGated: true);
+
+    [Fact]
+    public Task Message_AfterEditing_StaysUntilTheNextSearchStarts() => RunAsync(async vm =>
+    {
+        var message = TrackMessage(vm);
+        vm.SearchText = "AB";
+        _gates[0].OpenAll();
+        await vm.SearchUpdate;
+        Assert.Equal("", message());
+
+        vm.OnByteModified(0, 0xFF, cursorPositionAfter: 0);
+        Assert.Equal(Strings.SearchResultsCleared, message());
+
+        vm.FindNextCommand.Execute(null);
+        Assert.Equal("", message());
+
+        _gates[1].OpenAll();
+        await vm.SearchUpdate;
+        Assert.Equal("", message());
+    }, isGated: true);
+
+    [Fact]
+    public Task Message_WithoutAFile_IsEmpty() => HeadlessTestApp.RunAsync(() =>
+    {
+        var vm = ViewModelTestFactory.CreateViewModel();
+
+        vm.SearchText = "AB";
+
+        Assert.Equal("", vm.SearchResultsMessage);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Message_FollowsTheLanguage() => RunAsync(async vm =>
+    {
+        await SearchAsync(vm, "CD");
+        var message = TrackMessage(vm);
+        try
+        {
+            Localizer.Instance.SetCulture(CultureInfo.GetCultureInfo("en-US"));
+
+            Assert.Equal("No matches", message());
+        }
+        finally
+        {
+            Localizer.Instance.SetCulture(CultureInfo.GetCultureInfo("ja"));
+        }
     });
 }

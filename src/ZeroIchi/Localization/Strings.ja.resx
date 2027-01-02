@@ -181,6 +181,12 @@
   <data name="SearchFailed" xml:space="preserve">
     <value>検索できませんでした</value>
   </data>
+  <data name="SearchResultsNone" xml:space="preserve">
+    <value>一致する箇所はありません</value>
+  </data>
+  <data name="SearchResultsCleared" xml:space="preserve">
+    <value>検索結果は、編集や保存などの操作で消去されます。「次を検索」でもう一度検索できます。</value>
+  </data>
   <data name="MenuFile" xml:space="preserve">
     <value>ファイル(_F)</value>
   </data>
