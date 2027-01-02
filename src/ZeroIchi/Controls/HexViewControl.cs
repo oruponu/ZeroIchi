@@ -358,13 +358,6 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         UpdateHover();
     }
 
-    internal static int OffsetCharsFor(long length)
-    {
-        var digits = 1;
-        for (var v = length; v >= 16; v >>= 4) digits++;
-        return Math.Clamp((digits + 1) / 2 * 2, 8, 16);
-    }
-
     private void EnsureMetrics()
     {
         if (_metricsValid) return;
@@ -377,7 +370,7 @@ public sealed partial class HexViewControl : Control, ILogicalScrollable
         if (_glyphIndices.Length == 0) _glyphIndices = BuildGlyphIndices();
         _rowHeight = _lineHeight + 2 * CellPaddingY;
         _dataTop = _rowHeight + ColumnGap - 2 * CellPaddingX;
-        _offsetChars = OffsetCharsFor(Buffer?.Length ?? 0);
+        _offsetChars = OffsetText.DigitsFor(Buffer?.Length ?? 0);
         _offsetFormat = "X" + _offsetChars;
         _hexStartX = CellPaddingX + _offsetChars * _charWidth + ColumnGap;
         _hexEndX = _hexStartX + (_bytesPerLine * 3 + (_bytesPerLine - 1) / BytesPerGroup) * _charWidth;
